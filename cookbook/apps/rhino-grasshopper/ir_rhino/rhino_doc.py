@@ -14,7 +14,7 @@ from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 import numpy as np
 
-from .site import Site, north_rad
+from .site import Site, site_from_anchor
 
 LAYER = "Infrared"
 TAG = "infrared"  # user string key; "result" on every drawn result
@@ -37,29 +37,18 @@ def read_site(doc: Any, lat: Optional[float] = None, lon: Optional[float] = None
     """
     import Rhino  # type: ignore
 
-    unit_m = float(Rhino.RhinoMath.UnitScale(doc.ModelUnitSystem, Rhino.UnitSystem.Meters))
     anchor = doc.EarthAnchorPoint
     is_set = bool(anchor.EarthLocationIsSet())
-    north = anchor.ModelNorth if is_set else None
-    turn = north_rad(float(north.X), float(north.Y)) if north is not None else 0.0
-    base = anchor.ModelBasePoint if is_set else None
-    base_xyz = (float(base.X), float(base.Y), float(base.Z)) if base is not None else (0.0, 0.0, 0.0)
-    if (lat is None) != (lon is None):
-        raise ValueError("Give both lat and lon, or neither.")
-    if lat is not None and lon is not None:
-        return Site(float(lon), float(lat), turn, base_xyz, unit_m, "command")
-    if not is_set:
-        raise ValueError(
-            "The model has no location. Set it with the Rhino command EarthAnchorPoint, "
-            "or add lat and lon to the command, for example: svf lat 48.2085 lon 16.3721"
-        )
-    return Site(
-        float(anchor.EarthBasepointLongitude),
-        float(anchor.EarthBasepointLatitude),
-        turn,
-        base_xyz,
-        unit_m,
-        "rhino",
+    north, base = (anchor.ModelNorth, anchor.ModelBasePoint) if is_set else (None, None)
+    return site_from_anchor(
+        float(Rhino.RhinoMath.UnitScale(doc.ModelUnitSystem, Rhino.UnitSystem.Meters)),
+        is_set,
+        float(anchor.EarthBasepointLongitude) if is_set else 0.0,
+        float(anchor.EarthBasepointLatitude) if is_set else 0.0,
+        (float(north.X), float(north.Y)) if north is not None else (0.0, 1.0),
+        (float(base.X), float(base.Y), float(base.Z)) if base is not None else (0.0, 0.0, 0.0),
+        lat,
+        lon,
     )
 
 

@@ -18,7 +18,7 @@ import numpy as np
 from ir_dynamo import summary
 
 from . import core, layer_shapes, rhino_doc, shapes
-from .site import Site, site_m_to_model
+from .site import Site, model_to_site_m, site_m_to_model
 
 MESH_VERSION = 5  # 2: one memory copy per colour instead of one call per vertex; 3: trees and ground;
 # 4: the public buildings grey; 5: lit by face direction
@@ -105,15 +105,45 @@ def colour(kept: Dict[str, Any], cmd: Any, site: Site) -> List[str]:
     """Colour the kept results with the legend of ``cmd``; the meshes are made again. Free:
     a new legend or gradient on a kept result needs no run. Returns the colour notes."""
     kept["tris"], kept["values"], kept["legend"], notes = [], [], [], []
+    scales, all_m = [], []
     for surface, result, analysis_type, unit in kept["results"]:
         tri_m, rgb, legend, more = shapes.coloured(result, analysis_type, cmd.legend, cmd.gradient)
         kept["tris"].append((site_m_to_model(tri_m.reshape(-1), site).reshape(-1, 3, 3), rgb))
         kept["values"] += [float(v) for v in result["values"]]
         kept["legend"] += ["[%s]" % surface] + summary.legend_count_lines(legend, result["values"], unit, cmd.legend)
+        scales.append((legend, unit, "%s, %s" % (analysis_type, surface)))
+        all_m.append(np.asarray(tri_m, dtype=np.float64).reshape(-1, 3))
         notes += more
+    # One bar per surface, side by side west of all results and their context buildings, which
+    # would hide it ("both": ground, then facades), at the height of the ground result (or the
+    # foot of the facades).
+    extent = np.concatenate(all_m) if all_m else np.zeros((0, 3))
+    ground = [m for m, r in zip(all_m, kept["results"]) if r[0] == "ground" and len(m)]
+    z = float(ground[0][:, 2].max()) if ground else (float(extent[:, 2].min()) if len(extent) else 0.0)
+    context = kept.get("context")
+    west = (float(model_to_site_m(np.asarray(context).reshape(-1), site).reshape(-1, 3)[:, 0].min())
+            if context is not None and len(context) else None)
+    kept["legend_bar"] = legend_model(
+        [shapes.legend_bar(legend, unit, title, extent, slot, z, west)
+         for slot, (legend, unit, title) in enumerate(scales)],
+        site)
     kept["text"] = cmd.text
     kept.pop("mesh_version", None)
     return notes
+
+
+def legend_model(bars: List[Dict[str, Any]], site: Site) -> Dict[str, Any]:
+    """The colour bars of ``shapes.legend_bar`` in model units: plain data, kept and pickled."""
+    tri = [b["tri"] for b in bars if len(b["tri"])]
+    flat = np.concatenate(tri).reshape(-1) if tri else np.zeros(0)
+    texts = [t for b in bars for t in b["texts"]]
+    at = site_m_to_model(np.asarray([t[:3] for t in texts], dtype=np.float64).reshape(-1), site).reshape(-1, 3)
+    return {
+        "tri": site_m_to_model(flat, site).reshape(-1, 3, 3) if len(flat) else np.zeros((0, 3, 3)),
+        "rgb": np.concatenate([b["rgb"] for b in bars if len(b["tri"])]) if tri else np.zeros((0, 3), dtype=np.int64),
+        "texts": [(float(p[0]), float(p[1]), float(p[2]), t[3]) for p, t in zip(at, texts)],
+        "size": max([b["size"] for b in bars] or [1.0]) / site.unit_m,
+    }
 
 
 def context_mesh(tri: Optional[np.ndarray]) -> Any:

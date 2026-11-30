@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from typing import Sequence, Tuple
+from typing import Optional, Sequence, Tuple
 
 import numpy as np
 
@@ -72,3 +72,37 @@ def site_m_to_model(xyz_m: Sequence[float], site: Site) -> np.ndarray:
     out /= site.unit_m
     out += np.asarray(site.base, dtype=np.float64)
     return out.reshape(-1)
+
+
+def site_from_anchor(
+    unit_m: float,
+    is_set: bool,
+    lon: float = 0.0,
+    lat: float = 0.0,
+    north_xy: Tuple[float, float] = (0.0, 1.0),
+    base: Tuple[float, float, float] = (0.0, 0.0, 0.0),
+    command_lat: Optional[float] = None,
+    command_lon: Optional[float] = None,
+) -> Site:
+    """The site of a model: its EarthAnchorPoint, or ``command_lat`` and ``command_lon``.
+
+    The values are what RhinoCommon gives (``RhinoMath.UnitScale``, ``EarthAnchorPoint``);
+    pure, so the Rhino 7 worker builds the same site from what IronPython read.
+
+    Raises
+    ------
+    ValueError
+        When the model has no location and the command gives none.
+    """
+    turn = north_rad(float(north_xy[0]), float(north_xy[1])) if is_set else 0.0
+    base_xyz = tuple(float(v) for v in base) if is_set else (0.0, 0.0, 0.0)
+    if (command_lat is None) != (command_lon is None):
+        raise ValueError("Give both lat and lon, or neither.")
+    if command_lat is not None and command_lon is not None:
+        return Site(float(command_lon), float(command_lat), turn, base_xyz, float(unit_m), "command")
+    if not is_set:
+        raise ValueError(
+            "The model has no location. Set it with the Rhino command EarthAnchorPoint, "
+            "or add lat and lon to the command, for example: svf lat 48.2085 lon 16.3721"
+        )
+    return Site(float(lon), float(lat), turn, base_xyz, float(unit_m), "rhino")

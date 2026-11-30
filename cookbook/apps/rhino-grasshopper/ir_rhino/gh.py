@@ -9,12 +9,17 @@ Inputs: ``geometry`` (List Access, Breps or Meshes: the SDK ``buildings``), ``co
 solids), ``ground`` (closed curves, surfaces or meshes) and ``material`` (one of
 asphalt, concrete, soil, vegetation, water; one for all or one per ground item),
 see ``own_inputs``. Outputs: ``mesh``, ``context``, ``values``, ``legend``, ``log``,
-``vegetation`` (the trees sent, one mesh) and ``materials`` (the ground materials sent,
-one coloured mesh per material).
+``vegetation`` (the trees sent, one mesh), ``materials`` (the ground materials sent,
+one coloured mesh per material), and the colour scale beside the result: ``legend_bar``
+(a mesh), ``legend_at``, ``legend_tags`` and ``legend_size`` for a Text Tag 3D component
+(``legend_outputs``).
 
 The rules that keep a paid run from running twice are in ``decide`` (pure, tested):
 
 * a free preview runs when the geometry or the command changes;
+* the optional Boolean input ``preview`` (a Boolean Toggle): True = the free preview,
+  False = run (paid); it replaces the word ``run`` of the command
+  (``ir_rhino7.rules.with_preview``), so switching it to False is a change of the text;
 * a paid run starts only when the command text CHANGES to one with ``run``. A
   change of the geometry, a slider, or opening the file never starts one; the
   first solve after the file opens has no earlier text, so it never runs;
@@ -34,6 +39,7 @@ import numpy as np
 
 from ir_dynamo import command as command_line
 from ir_dynamo import command_help, summary
+from ir_rhino7.rules import for_toggle, preview_input, to_run_hint, with_preview
 
 from . import gh_results, own_inputs, rhino_doc, shapes
 from .site import Site, model_to_site_m
@@ -192,18 +198,52 @@ def solve(ghenv: Any, geometry: Any, command: Any, trees: Any = None, ground: An
     _log(out[4] + ["(mesh: %s, context: %s, values: %d, trees: %s, materials: %d)" % (
         "yes" if out[0] else "no", "yes" if out[1] is not None else "no", len(out[2]),
         "yes" if out[5] is not None else "no", len(out[6]))])
-    # A component of the earlier code has 5 outputs and unpacks 5 values: give it those, so it
-    # keeps working (without trees and ground) until its code is updated.
-    if "vegetation" not in [p.Name for p in ghenv.Component.Params.Output]:
+    # A component of the earlier code has 5 or 7 outputs and unpacks that many values: give it
+    # those, so it keeps working until its code is updated.
+    names = [p.Name for p in ghenv.Component.Params.Output]
+    if "vegetation" not in names:
         return out[:5]
-    return out
+    if "legend_bar" not in names:
+        return out
+    hide_preview(ghenv.Component, "legend_at")
+    kept = _state(ghenv.Component).get("result") or {}
+    return out + legend_outputs(kept.get("legend_bar") if out[0] else None)
+
+
+def hide_preview(component: Any, name: str) -> None:
+    """No preview for the output ``name``: the planes of ``legend_at`` would draw a grid over
+    the tags (``HideParameter`` of the Grasshopper SDK sets the same flag)."""
+    for p in component.Params.Output:
+        if p.Name == name and not getattr(p, "Hidden", True):
+            try:
+                p.Hidden = True
+            except Exception:
+                pass  # a preview that cannot be hidden must not stop the solve
+
+
+def legend_outputs(bar: Optional[Dict[str, Any]]) -> Tuple[Any, List[Any], List[str], float]:
+    """``(legend_bar, legend_at, legend_tags, legend_size)``: the colour bar beside the result
+    (a mesh) and its tags for a Text Tag 3D component (planes, texts, the text height).
+
+    A tag's place is a plane parallel to the world XY plane (x east, y north), not a point,
+    so the text reads in the Top view, whatever plane a point would give."""
+    import Rhino  # type: ignore
+
+    if not bar or not bar.get("texts"):
+        return None, [], [], 1.0
+    if "mesh" not in bar:  # made once, on the UI thread
+        bar["mesh"] = rhino_doc._mesh(np.asarray(bar["tri"]), np.asarray(bar["rgb"]))
+    g = Rhino.Geometry
+    at = [g.Plane(g.Point3d(x, y, z), g.Vector3d.XAxis, g.Vector3d.YAxis) for x, y, z, _ in bar["texts"]]
+    return bar["mesh"], at, [t[3] for t in bar["texts"]], float(bar["size"])
 
 
 def _solve(ghenv: Any, geometry: Any, command: Any, trees: Any = None, ground: Any = None,
            material: Any = None) -> Tuple[Any, ...]:
     component = ghenv.Component
     state = _state(component)
-    text = str(command or "").strip()
+    toggle = preview_input(component)
+    text = with_preview(str(command or "").strip(), toggle)
     seen = state.get("seen")  # set only by a solve that reaches decide, see below
     kept = state.get("result")
     if not text:
@@ -284,14 +324,13 @@ def _solve(ghenv: Any, geometry: Any, command: Any, trees: Any = None, ground: A
     if action in ("show", "blocked"):
         lines = list((kept or {}).get("lines") or ["Command: %s" % cmd.text])
         if action == "blocked":
-            lines.append("Not run: the file was opened with run in the command. To run it (paid), "
-                         "edit the command, for example remove run and type it again.")
+            lines.append("Not run: the file was opened %s. %s" % (
+                "with preview False" if toggle is not None else "with run in the command", to_run_hint(toggle)))
         elif not kept or kept.get("text") != cmd.text:  # kept: the normalised text
-            lines.append("Not run: this command has no result yet. To run it (paid), edit the command, "
-                         "for example remove run and type it again.")
+            lines.append("Not run: this command has no result yet. " + to_run_hint(toggle))
         elif kept.get("key") != key:
             lines.append("Warning: the geometry or the location changed after this run; the result is of "
-                         "the earlier one. To run again (paid), edit the command.")
+                         "the earlier one. " + to_run_hint(toggle))
         meshes, context = gh_results.meshes(kept)
         trees_mesh, ground = gh_results.layer_meshes(kept)
         _message(component, "done" if kept else "not run", lines)
@@ -309,5 +348,6 @@ def _solve(ghenv: Any, geometry: Any, command: Any, trees: Any = None, ground: A
         preview["context_mesh"] = gh_results.context_mesh(preview["context"])
     trees_mesh, ground = gh_results.layer_meshes(preview)
     _message(component, "preview: %d tokens" % preview["tokens"], preview["lines"])
-    return (None, preview["context_mesh"], [], [], preview["lines"] + gh_results.layer_lines(preview) + notes,
+    lines = for_toggle(preview["lines"], toggle)
+    return (None, preview["context_mesh"], [], [], lines + gh_results.layer_lines(preview) + notes,
             trees_mesh, ground)

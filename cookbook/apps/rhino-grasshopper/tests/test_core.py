@@ -98,3 +98,30 @@ def test_without_a_legend_word_the_range_is_the_sdk_default() -> None:
     b = shapes.with_look(command.parse("utci gradient legend trimmed run"), "utci gradient legend trimmed run")
     assert shapes.without_look(a) == shapes.without_look(b) and a != b
     assert shapes.without_look(a) != shapes.without_look(command.parse("utci months jul run"))
+
+
+def test_the_legend_bar_stands_west_of_the_result_and_its_context_highest_on_top() -> None:
+    from ir_dynamo.colors import Bin, Legend
+    from ir_rhino.shapes import CHAR_WIDTH, legend_bar
+
+    bins = [Bin((0, 0, 255), 0.0, 0.5), Bin((255, 0, 0), 0.5, 1.0)]
+    legend = Legend("sky-view-factors", bins, np.array([0.0, 1.0]), np.array([0, 1]), "registry")
+    extent = np.array([[0.0, 0.0, 1.5], [100.0, 50.0, 1.5]])  # 100 m east-west, 50 m north-south
+    bar = legend_bar(legend, "", "sky-view-factors, ground", extent)
+    assert bar["tri"].shape == (4, 3, 3)  # two triangles per bin
+    # East edge of the bar: 4 % of the width west of the result, and room for the tags ("0.5").
+    room = (0.3 + CHAR_WIDTH * 3) * bar["size"]
+    assert bar["tri"][:, :, 0].max() == pytest.approx(-4.0 - room)
+    assert all(t[0] < 0.0 for t in bar["texts"][:-1])  # the tags stay off the result
+    assert bar["tri"][:, :, 1].max() == pytest.approx(50.0) and bar["tri"][:, :, 1].min() == pytest.approx(35.0)
+    top = bar["tri"][bar["tri"][:, :, 1].mean(axis=1).argmax()]
+    assert tuple(bar["rgb"][bar["tri"][:, :, 1].mean(axis=1).argmax()]) == (255, 0, 0) and top[:, 2].max() > 1.5
+    assert [t[3] for t in bar["texts"]] == ["0", "0.5", "1", "sky-view-factors, ground"]
+    second = legend_bar(legend, "m/s", "wind, facades", extent, slot=1, z=0.0)
+    assert second["tri"][:, :, 0].max() == pytest.approx(-26.0 - room) and second["texts"][-1][3] == "wind, facades (m/s)"
+    # Context buildings further west: the bar stays west of them too, so they do not hide it.
+    beyond = legend_bar(legend, "", "sky-view-factors, ground", extent, west=-30.0)
+    assert beyond["tri"][:, :, 0].max() == pytest.approx(-34.0 - room)
+    classes = Legend("pedestrian-wind-comfort", bins, np.array([0.0, 1.0]), np.array([0, 1]), "registry",
+                     ("A", "B"))
+    assert [t[3] for t in legend_bar(classes, "", "pwc, ground", extent)["texts"]] == ["A", "B", "pwc, ground"]
