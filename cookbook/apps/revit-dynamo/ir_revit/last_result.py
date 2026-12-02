@@ -75,12 +75,7 @@ def _take_lock() -> Tuple[str, str]:
                 return "none", ""  # no folder, or no rights: the write says what is wrong
             try:
                 if time.time() - os.path.getmtime(lock) > LOCK_STALE_S:
-                    # Only one window takes the lock of a Revit that is gone: the rename
-                    # is one step, and a second window finds no file with that name. A
-                    # remove and a new lock are two steps, and both windows would hold it.
-                    stale = "%s.stale.%d.%d" % (lock, os.getpid(), int(time.time() * 1000))
-                    os.rename(lock, stale)
-                    os.remove(stale)
+                    _drop_stale(lock)
                     continue
             except OSError:
                 pass
@@ -95,6 +90,26 @@ def _take_lock() -> Tuple[str, str]:
         finally:
             os.close(handle)
         return "held", mark
+
+
+def _drop_stale(lock: str) -> None:
+    """Delete the lock of a Revit that is gone, and only that lock.
+
+    The rename is one step: a second window that reads the same old lock finds no
+    file with that name. (A remove and a new lock are two steps, and both windows
+    would hold the lock.) The age is read again after the rename, because another
+    window can make a new lock between the first read and the rename. A new lock
+    goes back to its name.
+    """
+    stale = "%s.stale.%d.%d" % (lock, os.getpid(), int(time.time() * 1000))
+    os.rename(lock, stale)
+    if time.time() - os.path.getmtime(stale) > LOCK_STALE_S:
+        os.remove(stale)
+        return
+    try:
+        os.rename(stale, lock)  # it is the lock of a window that works now
+    except OSError:
+        os.remove(stale)
 
 
 def _lock_mark() -> str:
@@ -126,6 +141,12 @@ def save(entries: List[Dict[str, Any]]) -> Optional[str]:
     # The pid is in the name: two Revit processes of the same user save at the same
     # time, and one temporary file for both would mix the two writes.
     temp = "%s.%d.new" % (FILE, os.getpid())
+    try:
+        # A user folder with no .infrared yet: the key can come from the environment,
+        # and then no other part of the script made the folder.
+        os.makedirs(os.path.dirname(FILE), exist_ok=True)
+    except OSError as error:
+        return str(error) or error.__class__.__name__
     state, mark = _take_lock()
     if state == "busy":
         # Writing without the lock would take the result of the other window with it.

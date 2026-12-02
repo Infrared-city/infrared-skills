@@ -97,10 +97,20 @@ def test_two_runs_in_one_minute_are_not_the_same_run() -> None:
 
 def test_a_save_that_fails_is_reported(saved: Any, tmp_path: Any) -> None:
     """The user paid for the result: a save that fails must not look like a save."""
-    last_result.FILE = str(tmp_path / "no-such-folder" / "last-result.json")
+    blocked = tmp_path / "a-file-not-a-folder"
+    blocked.write_text("")
+    last_result.FILE = str(blocked / "last-result.json")
     assert last_result.save([an_entry("ground", "B.rvt")])  # the text of the error
     last_result.FILE = saved.path
     assert last_result.save([an_entry("ground", "B.rvt")]) is None
+
+
+def test_a_save_makes_the_folder_of_a_fresh_user(saved: Any, tmp_path: Any) -> None:
+    """With the key in the environment, no other part of the script makes .infrared."""
+    last_result.FILE = str(tmp_path / ".infrared" / "last-result.json")
+    assert last_result.save([an_entry("ground", "B.rvt")]) is None
+    assert last_result.load()["entries"][0]["target"] == "ground"
+    last_result.FILE = saved.path
 
 
 def test_the_lock_is_free_after_a_save(saved: Any) -> None:
@@ -183,3 +193,16 @@ def test_a_saved_entry_holds_what_show_last_and_the_legend_need() -> None:
     assert item["target"] == "ground" and item["document"] == "B.rvt"
     assert item["label"] == "svf run (2026-12-02 10.00.00)"
     assert item["info"][0] == "Command: svf run" and "Weather:" in item["info"][2]
+
+
+def test_a_lock_made_again_between_the_check_and_the_rename_stays(saved: Any) -> None:
+    """Window B reads an old lock; window A takes it and makes a new one first."""
+    lock = saved.path + ".lock"
+    with open(lock, "w", encoding="utf-8") as handle:
+        handle.write("9999 1.0")  # the new lock of window A
+    last_result._drop_stale(lock)
+    assert os.path.isfile(lock), "a lock that works was deleted"
+    os.utime(lock, (0, 0))  # now it is the lock of a Revit that is gone
+    last_result._drop_stale(lock)
+    assert not os.path.isfile(lock)
+    assert [f for f in os.listdir(os.path.dirname(lock)) if ".stale." in f] == []
