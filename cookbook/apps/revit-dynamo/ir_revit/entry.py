@@ -266,7 +266,11 @@ def _analysis(cmd: Any, elements: Any) -> List[str]:
     )  # fmt: skip
     lines = payloads.default_location_note(site.lat, site.lon, site.source)
     lines += [location, "Terrain: %d element(s) with geometry." % len(terrain_m)] + skipped
+    # Seconds too: delete_same_run reads the label as the id of the run, and two runs
+    # of the same command in one minute would share it (the second would delete the first).
+    stamp = datetime.datetime.now().strftime("%Y-%m-%d %H.%M.%S")
     outs: Dict[str, Dict[str, Any]] = {}
+    entries: List[Dict[str, Any]] = []
     for surface in to_run:
         _progress("%s: preparing and sending" % surface)
         try:
@@ -292,6 +296,18 @@ def _analysis(cmd: Any, elements: Any) -> List[str]:
             # A failed second target must not hide a first one that was paid for, whatever
             # the error is (the network and the disk raise OSError, not ValueError).
             lines.append("Error on %s: %s" % (surface, error))
+            continue
+        if outs[surface]["ran"]:
+            # The result is saved before the next target starts: a Revit that stops
+            # during the second run must not take the first paid result with it.
+            item = _entry(surface, outs[surface], site, doc, cmd, location, stamp)
+            entries.append(item)
+            problem = last_result.save([item])
+            if problem:
+                lines.append(
+                    "Warning: the %s result is drawn, but it was not saved for show-last "
+                    "(%s). A new run would cost again." % (surface, problem)
+                )
     lines += picked_notes + notes
     if not cmd.paid and outs:
         lines += last_result.already(outs, doc.PathName or doc.Title)
@@ -300,40 +316,32 @@ def _analysis(cmd: Any, elements: Any) -> List[str]:
             "%s of both targets: %s."
             % ("Cost" if cmd.paid else "Preview", targets.combined_cost(outs))
         )
-    # Seconds too: delete_same_run reads the label as the id of the run, and two runs
-    # of the same command in one minute would share it (the second would delete the first).
-    stamp = datetime.datetime.now().strftime("%Y-%m-%d %H.%M.%S")
-    entries = []
     for surface, out in outs.items():
         lines += ["[%s] %s" % (surface, out["status"])] + [
             "[%s] %s" % (surface, w) for w in out["warnings"]
         ]
-        if out["ran"]:
-            weather = [w for w in out["warnings"] if w.startswith("Weather:")]
-            entries.append(
-                {
-                    "target": surface,
-                    "result": out["result"],
-                    "title": out["title"],
-                    "unit": out["unit"],
-                    "analysis_type": out["analysis_type"],
-                    "true_north_rad": site.true_north_rad,
-                    "document": doc.PathName or doc.Title,
-                    # For the legend view and the Comments of the shape.
-                    "info": ["Command: %s" % cmd.text, location] + weather + ["Run: %s" % stamp],
-                    "label": "%s (%s)" % (cmd.text, stamp),
-                }
-            )
-    if entries:
-        # Paid results are kept: "show-last" draws them again for free.
-        problem = last_result.save(entries)
-        if problem:
-            lines.append(
-                "Warning: this result is drawn, but it was not saved for show-last (%s). "
-                "A new run would cost again." % problem
-            )
-        lines += [_show(entry, cmd.legend, cmd.gradient) for entry in entries]
+    # Paid results are kept: "show-last" draws them again for free.
+    lines += [_show(item, cmd.legend, cmd.gradient) for item in entries]
     return lines
+
+
+def _entry(
+    surface: str, out: Dict[str, Any], site: Any, doc: Any, cmd: Any, location: str, stamp: str
+) -> Dict[str, Any]:
+    """One saved result: what show-last draws again, and what the legend says."""
+    weather = [w for w in out["warnings"] if w.startswith("Weather:")]
+    return {
+        "target": surface,
+        "result": out["result"],
+        "title": out["title"],
+        "unit": out["unit"],
+        "analysis_type": out["analysis_type"],
+        "true_north_rad": site.true_north_rad,
+        "document": doc.PathName or doc.Title,
+        # For the legend view and the Comments of the shape.
+        "info": ["Command: %s" % cmd.text, location] + weather + ["Run: %s" % stamp],
+        "label": "%s (%s)" % (cmd.text, stamp),
+    }
 
 
 def _show(entry: Dict[str, Any], range_mode: str, gradient: bool) -> str:

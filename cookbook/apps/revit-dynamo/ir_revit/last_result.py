@@ -75,7 +75,12 @@ def _take_lock() -> Tuple[str, str]:
                 return "none", ""  # no folder, or no rights: the write says what is wrong
             try:
                 if time.time() - os.path.getmtime(lock) > LOCK_STALE_S:
-                    os.remove(lock)
+                    # Only one window takes the lock of a Revit that is gone: the rename
+                    # is one step, and a second window finds no file with that name. A
+                    # remove and a new lock are two steps, and both windows would hold it.
+                    stale = "%s.stale.%d.%d" % (lock, os.getpid(), int(time.time() * 1000))
+                    os.rename(lock, stale)
+                    os.remove(stale)
                     continue
             except OSError:
                 pass

@@ -115,6 +115,8 @@ def test_a_lock_of_a_revit_that_is_gone_does_not_stop_a_save(saved: Any) -> None
     os.utime(lock, (0, 0))  # older than LOCK_STALE_S
     assert last_result.save([an_entry("ground", "B.rvt")]) is None
     assert last_result.load()["entries"][0]["target"] == "ground"
+    # The lock of the Revit that is gone is taken in one step and leaves no file.
+    assert [f for f in os.listdir(os.path.dirname(lock)) if ".stale." in f] == []
 
 
 def test_a_second_save_keeps_the_target_of_the_first(saved: Any) -> None:
@@ -162,3 +164,22 @@ def test_the_preview_says_a_paid_result_of_the_same_analysis_is_saved(saved: Any
     assert last_result.already(outs, "C.rvt") == []
     assert last_result.already({"facades": {"analysis_type": "sky-view-factors"}}, "B.rvt") == []
     assert last_result.already({"ground": {"analysis_type": "wind-speed"}}, "B.rvt") == []
+
+
+def test_a_saved_entry_holds_what_show_last_and_the_legend_need() -> None:
+    """Each target is saved on its own, as soon as its run is done."""
+    out = {
+        "result": {"values": [1.0]},
+        "title": "Sky view factor",
+        "unit": "%",
+        "analysis_type": "sky-view-factors",
+        "ran": True,
+        "warnings": ["Weather: station X, 1.2 km from the site."],
+    }
+    site = SimpleNamespace(true_north_rad=0.5)
+    doc = SimpleNamespace(PathName="B.rvt", Title="B")
+    cmd = SimpleNamespace(text="svf run")
+    item = entry._entry("ground", out, site, doc, cmd, "Location: ...", "2026-12-02 10.00.00")
+    assert item["target"] == "ground" and item["document"] == "B.rvt"
+    assert item["label"] == "svf run (2026-12-02 10.00.00)"
+    assert item["info"][0] == "Command: svf run" and "Weather:" in item["info"][2]
