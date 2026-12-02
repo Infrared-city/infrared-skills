@@ -52,3 +52,32 @@ def test_the_sdk_rule_wins_when_the_hole_sits_where_the_rule_says() -> None:
     shifted = np.roll(np.roll(no_data, 1, axis=0), 1, axis=1)  # the hole one cell NE
     found, _ = grid_check.scores(shifted, (0.0, 0.0), (1.0, 1.0), pts)
     assert max(found, key=found.get) == (-1, -1)
+
+
+def _one_big_roof(side: float, z: float = 10.0) -> dict:
+    """One flat roof of ``side`` by ``side`` metres, as two triangles."""
+    xyz = [0.0, 0.0, z, side, 0.0, z, side, side, z, 0.0, side, z]
+    return {"coordinates": xyz, "indices": [0, 1, 2, 0, 2, 3]}
+
+
+def test_a_small_roof_keeps_the_fine_lattice() -> None:
+    assert grid_check._step(np.array([20.0, 20.0])) == grid_check.LATTICE_M
+
+
+def test_a_roof_of_kilometres_does_not_fill_the_memory() -> None:
+    """At 0.5 m a 5 km roof would be 100 million points for one triangle."""
+    side = 5000.0
+    step = grid_check._step(np.array([side, side]))
+    assert step > grid_check.LATTICE_M
+    points = grid_check.building_points({"a": _one_big_roof(side)})
+    # Two triangles, each at most MAX_LATTICE_POINTS, plus the centre and inner points.
+    assert len(points) < 2 * grid_check.MAX_LATTICE_POINTS + 100
+    # The lattice still covers the roof: points in every quarter of it.
+    for x0, y0 in ((0, 0), (side / 2, 0), (0, side / 2), (side / 2, side / 2)):
+        quarter = (
+            (points[:, 0] >= x0)
+            & (points[:, 0] < x0 + side / 2)
+            & (points[:, 1] >= y0)
+            & (points[:, 1] < y0 + side / 2)
+        )
+        assert quarter.any()

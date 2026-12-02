@@ -28,15 +28,32 @@ ABOVE_M = 0.5  # flat triangles at the ground (a slab on grade) are not used
 LATTICE_M = 0.5
 MARGIN = 0.05  # warn only when a shift fits clearly better (two live runs: 84 % vs 85 %)
 MAX_LATTICE_TRIANGLES = 20000  # the largest ones; enough for a check
+MAX_LATTICE_POINTS = 250000  # of one triangle: a larger one gets a wider step
+MAX_POINTS = 4000000  # of all the lattices together
 COVER_CELL_M = 2.0  # the grid of covered_share
 
 
+def _step(span: np.ndarray) -> float:
+    """``LATTICE_M``, or the wider step that holds the lattice of a large triangle."""
+    cells = (span[0] / LATTICE_M + 1.0) * (span[1] / LATTICE_M + 1.0)
+    if cells <= MAX_LATTICE_POINTS:
+        return LATTICE_M
+    return max(LATTICE_M, float(np.sqrt(span[0] * span[1] / MAX_LATTICE_POINTS)))
+
+
 def _lattice(tri: np.ndarray) -> np.ndarray:
-    """Points of a ``LATTICE_M`` lattice (offset half a step) inside one triangle (xy)."""
+    """Points of a ``LATTICE_M`` lattice (offset half a step) inside one triangle (xy).
+
+    One triangle of an imported site can be kilometres wide. At ``LATTICE_M`` it would
+    make millions of points and fill the memory of Revit, also in the free preview. The
+    step grows for such a triangle, so that its lattice stays at ``MAX_LATTICE_POINTS``.
+    The check reads where the result grid sits, so a wider step is enough for it.
+    """
     a, b, c = tri[0, :2], tri[1, :2], tri[2, :2]
     low, high = tri[:, :2].min(axis=0), tri[:, :2].max(axis=0)
-    xs = np.arange(low[0] + LATTICE_M / 2, high[0], LATTICE_M)
-    ys = np.arange(low[1] + LATTICE_M / 2, high[1], LATTICE_M)
+    step = _step(high - low)
+    xs = np.arange(low[0] + step / 2, high[0], step)
+    ys = np.arange(low[1] + step / 2, high[1], step)
     if xs.size == 0 or ys.size == 0:
         return np.zeros((0, 2))
     p = np.stack(np.meshgrid(xs, ys), axis=-1).reshape(-1, 2)
@@ -54,6 +71,7 @@ def _lattice(tri: np.ndarray) -> np.ndarray:
 def building_points(buildings: Dict[str, dict]) -> np.ndarray:
     """``(n, 2)`` points, SDK-frame metres, inside the building footprints."""
     out = []
+    total = 0
     for mesh in buildings.values():
         xyz = np.asarray(mesh["coordinates"], dtype=np.float64).reshape(-1, 3)
         tri = xyz[np.asarray(mesh["indices"], dtype=np.int64).reshape(-1, 3)]
@@ -70,7 +88,11 @@ def building_points(buildings: Dict[str, dict]) -> np.ndarray:
         for k in np.argsort(-area)[:MAX_LATTICE_TRIANGLES]:
             if area[k] < LATTICE_M * LATTICE_M:
                 break
-            out.append(_lattice(tri[k]))
+            if total >= MAX_POINTS:  # a model of many large roofs
+                break
+            points = _lattice(tri[k])
+            total += len(points)
+            out.append(points)
     return np.concatenate(out) if out else np.zeros((0, 2))
 
 
