@@ -74,6 +74,12 @@ def ask_and_save() -> bool:
                 os.makedirs(folder)
             with open(KEY_FILE, "w") as handle:
                 handle.write(key)
+            try:
+                # The user profile protects the file on Windows; this adds the file mode
+                # where the system has one, and does nothing where it has not.
+                os.chmod(KEY_FILE, 0o600)
+            except OSError:
+                pass
             saved = True
     box.Text = ""
     form.Dispose()

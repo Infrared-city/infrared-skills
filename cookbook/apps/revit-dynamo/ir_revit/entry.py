@@ -300,7 +300,9 @@ def _analysis(cmd: Any, elements: Any) -> List[str]:
             "%s of both targets: %s."
             % ("Cost" if cmd.paid else "Preview", targets.combined_cost(outs))
         )
-    stamp = datetime.datetime.now().strftime("%Y-%m-%d %H.%M")
+    # Seconds too: delete_same_run reads the label as the id of the run, and two runs
+    # of the same command in one minute would share it (the second would delete the first).
+    stamp = datetime.datetime.now().strftime("%Y-%m-%d %H.%M.%S")
     entries = []
     for surface, out in outs.items():
         lines += ["[%s] %s" % (surface, out["status"])] + [
@@ -328,17 +330,33 @@ def _analysis(cmd: Any, elements: Any) -> List[str]:
     return lines
 
 
-def _save_last(entries: List[Dict[str, Any]]) -> None:
-    """Write the entries; entries of a target that did not run now are kept."""
+def _load_last() -> Any:
+    """The saved data, or None when the file is missing or damaged."""
+    if not os.path.isfile(LAST_RESULT_FILE):
+        return None
     try:
-        old = None
-        if os.path.isfile(LAST_RESULT_FILE):
-            with open(LAST_RESULT_FILE, "r", encoding="utf-8") as handle:
-                old = json.load(handle)
-        with open(LAST_RESULT_FILE, "w", encoding="utf-8") as handle:
-            json.dump(targets.merge_entries(old, entries), handle)
+        with open(LAST_RESULT_FILE, "r", encoding="utf-8") as handle:
+            return json.load(handle)
+    except (OSError, ValueError):
+        return None  # the next save writes the file again
+
+
+def _save_last(entries: List[Dict[str, Any]]) -> None:
+    """Write the entries; entries of a target that did not run now are kept.
+
+    The write goes to a temporary file and takes the place of the old one in one step,
+    so a full disk or a closed Revit cannot leave a half file: the paid results stay.
+    """
+    temp = LAST_RESULT_FILE + ".new"
+    try:
+        with open(temp, "w", encoding="utf-8") as handle:
+            json.dump(targets.merge_entries(_load_last(), entries), handle)
+        os.replace(temp, LAST_RESULT_FILE)
     except (OSError, TypeError, ValueError):
-        pass
+        try:
+            os.remove(temp)
+        except OSError:
+            pass
 
 
 def _show(entry: Dict[str, Any], range_mode: str, gradient: bool) -> str:
@@ -359,13 +377,30 @@ def _show(entry: Dict[str, Any], range_mode: str, gradient: bool) -> str:
 
 
 def _show_last(cmd: Any) -> List[str]:
-    """Draw the saved results again, without a new run (``show-last``)."""
-    if not os.path.isfile(LAST_RESULT_FILE):
+    """Draw the saved results of this model again, without a new run (``show-last``)."""
+    data = _load_last()
+    if data is None:
         return ["There is no saved result yet. Run an analysis first."]
-    with open(LAST_RESULT_FILE, "r", encoding="utf-8") as handle:
-        entries = targets.load_entries(json.load(handle))
+    entries = targets.load_entries(data)
     if not entries:
         return ["The saved result file has no result. Run an analysis first."]
-    return ["Showing the last saved result(s) (no new run)."] + [
-        _show(e, cmd.legend, cmd.gradient) for e in entries
-    ]
+    doc = _document()
+    here = doc.PathName or doc.Title
+    # A result of another model would come in the metre frame of that model.
+    # An entry of an earlier version has no document: draw it.
+    mine: List[Dict[str, Any]] = []
+    others: List[str] = []
+    for item in entries:
+        if item.get("document", here) in ("", here):
+            mine.append(item)
+        else:
+            others.append(item.get("document") or "")
+    if not mine:
+        return [
+            "The saved result(s) are of another model (%s)." % (others[0] or "no name"),
+            "Open that model and type show-last again, or run the analysis in this model.",
+        ]
+    lines = ["Showing the last saved result(s) (no new run)."]
+    if others:
+        lines.append("%d saved result(s) of another model are left out." % len(others))
+    return lines + [_show(e, cmd.legend, cmd.gradient) for e in mine]
