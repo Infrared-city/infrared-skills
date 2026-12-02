@@ -52,7 +52,9 @@ def is_class_scale(configs: Dict[str, Any], key: str) -> bool:
     return bool(steps) and all(isinstance(s, str) for s in steps)
 
 
-def class_colours(key: str, configs: Dict[str, Any]) -> Tuple[List[Tuple[int, int, int]], List[str]]:
+def class_colours(
+    key: str, configs: Dict[str, Any]
+) -> Tuple[List[Tuple[int, int, int]], List[str]]:
     """``(colours, labels)`` of a class scale: one per class code, from the SDK renderer.
 
     The label is the letter and the registry name, for example ``"A Frequent Sitting"``.

@@ -105,14 +105,11 @@ def _weather_rows(
     )
     if not stations:
         raise RuntimeError(
-            "No weather station within %d km of %.4f, %.4f."
-            % (WEATHER_RADIUS_KM, lon, lat)
+            "No weather station within %d km of %.4f, %.4f." % (WEATHER_RADIUS_KM, lon, lat)
         )
     if notes is not None:  # the SDK gives the nearest station first
         notes.append(station_line(stations[0], lat, lon))
-    return client.weather.filter_weather_data(
-        identifier=stations[0]["uuid"], time_period=period
-    )
+    return client.weather.filter_weather_data(identifier=stations[0]["uuid"], time_period=period)
 
 
 def build_payload(
@@ -198,9 +195,7 @@ def _request(
     notes: Optional[List[str]] = None,
 ) -> Any:
     extra = _surface_fields(surfaces, grid_m) if surface == "facades" else {}
-    period = (
-        TimePeriod(**parse_period(months, hours)) if analysis.needs_period else None
-    )
+    period = TimePeriod(**parse_period(months, hours)) if analysis.needs_period else None
     kind = AnalysesName(analysis.sdk_type)
     if analysis.key == "svf":
         return SvfModelRequest(analysis_type=kind, latitude=lat, longitude=lon, **extra)
@@ -237,9 +232,7 @@ def _request(
             weather_data=rows,
         )
     if analysis.key == "solar":
-        base = BaseAnalysisPayload[Literal[AnalysesName.solar_radiation]](
-            analysis_type=kind
-        )
+        base = BaseAnalysisPayload[Literal[AnalysesName.solar_radiation]](analysis_type=kind)
         request = SolarRadiationModelRequest.from_weatherfile_payload(
             payload=base, location=location, time_period=period, weather_data=rows
         )

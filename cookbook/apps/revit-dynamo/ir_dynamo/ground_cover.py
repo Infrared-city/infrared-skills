@@ -102,20 +102,29 @@ def leave_out(
     if not cover:
         return soups, z_offset, sampler, []
     if not out:
-        return soups, z_offset, sampler, [
-            "Warning: every selected element lies flat on the ground (no part more than "
-            "%.0f m above it), so they are sent as buildings and cover the ground. Select "
-            "the buildings too." % GROUND_COVER_M
-        ]
+        return (
+            soups,
+            z_offset,
+            sampler,
+            [
+                "Warning: every selected element lies flat on the ground (no part more than "
+                "%.0f m above it), so they are sent as buildings and cover the ground. Select "
+                "the buildings too." % GROUND_COVER_M
+            ],
+        )
     flat_tri = np.concatenate(cover)
     if sampler is not None:
-        draw_z, draw_sampler = z_offset, terrain_mod.Sampler(np.concatenate([sampler.tri, flat_tri]))
+        draw_z, draw_sampler = (
+            z_offset,
+            terrain_mod.Sampler(np.concatenate([sampler.tri, flat_tri])),
+        )
     else:
         draw_z, draw_sampler = max(z_offset, float(flat_tri[:, :, 2].max())), None
     lines = [
         "Left out of the ground run, as they lie flat on the ground (no part more than "
         "%.0f m above it; roads, lawns, ground sheets) and as buildings would cover it: "
-        "%d triangle(s). The ground result is drawn on top of them." % (GROUND_COVER_M, len(flat_tri))
+        "%d triangle(s). The ground result is drawn on top of them."
+        % (GROUND_COVER_M, len(flat_tri))
     ]
     for text, ids in (
         ("whole element(s)", whole),

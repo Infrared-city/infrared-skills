@@ -14,7 +14,17 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
-from . import env, grid_check, ground_cover, meshes, own_layers, payloads, results, settings, variants
+from . import (
+    env,
+    grid_check,
+    ground_cover,
+    meshes,
+    own_layers,
+    payloads,
+    results,
+    settings,
+    variants,
+)
 from . import terrain as terrain_mod
 from . import frame as frame_mod
 
@@ -217,8 +227,12 @@ def run_analysis(
         warnings.insert(
             0,
             "Area: %.0f x %.0f m (the selection and a margin of %.0f m%s)."
-            % (frame.size_m[0], frame.size_m[1], buffer,
-               "; set it with the word margin" if buffer_m is None else ""),
+            % (
+                frame.size_m[0],
+                frame.size_m[1],
+                buffer,
+                "; set it with the word margin" if buffer_m is None else "",
+            ),
         )
         warnings += own_layers.notes(row.sdk_type, trees_m or [], ground_m or {})
         vegetation = own_layers.trees_geojson(frame, trees_m) if trees_m else None
@@ -227,9 +241,7 @@ def run_analysis(
             warnings += settings.window_note(row, months, hours)
         if fetch_context:
             say("reading public buildings")
-            fetched = client.buildings.get_area(
-                frame.polygon, analysis_type=row.sdk_type
-            )
+            fetched = client.buildings.get_area(frame.polygon, analysis_type=row.sdk_type)
             buildings, added = meshes.merge_context(buildings, dict(fetched.buildings))
             warnings.append(
                 "%d public building(s) added as context. The result covers them too, "
@@ -286,7 +298,9 @@ def run_analysis(
             "result": None,
             # The public buildings of ``context``, for a host that draws them (Rhino).
             "context_m": (
-                _context_soups(frame, buildings, z_offset) if fetch_context and return_context else {}
+                _context_soups(frame, buildings, z_offset)
+                if fetch_context and return_context
+                else {}
             ),
         }
         if preview_only:
@@ -313,9 +327,7 @@ def run_analysis(
             except Exception as error:
                 warnings.append("Grid alignment check failed: %s" % error)
         else:
-            out["result"] = results.facade_triangles(
-                frame, run, z_offset, box_m=frame.size_m
-            )
+            out["result"] = results.facade_triangles(frame, run, z_offset, box_m=frame.size_m)
             gone = out["result"].pop("left_out")
             if gone["outside"]:
                 warnings.append(

@@ -141,7 +141,9 @@ def vocabulary() -> List[str]:
         set(ANALYSIS_WORDS)
         | variants
         | set(settings.VARIANT_ALIASES)
-        | set(HELP_WORDS + SET_KEY_WORDS + SHOW_LAST_WORDS + EXPORT_WORDS + SELECT_WORDS + LINK_WORDS)
+        | set(
+            HELP_WORDS + SET_KEY_WORDS + SHOW_LAST_WORDS + EXPORT_WORDS + SELECT_WORDS + LINK_WORDS
+        )
         | set(CLEAR_WORDS + IGNORED_WORDS)
         | set(TARGET_WORDS)
         | set(VALUE_WORDS)
@@ -174,7 +176,8 @@ def parse(line: Any) -> Command:
     def put(field: str, value: Any, word: str) -> None:
         if field in found and found[field] != value:
             raise ValueError(
-                "%s is given twice (%r and %r). Keep one." % (field.replace("_", " "), found[field], value)
+                "%s is given twice (%r and %r). Keep one."
+                % (field.replace("_", " "), found[field], value)
             )
         found[field] = value
 
@@ -184,7 +187,10 @@ def parse(line: Any) -> Command:
         i += 1
         if word in VALUE_WORDS:
             if i >= len(words):
-                raise ValueError("%r needs a value after it, for example %s." % (word, cv.EXAMPLES[VALUE_WORDS[word]]))
+                raise ValueError(
+                    "%r needs a value after it, for example %s."
+                    % (word, cv.EXAMPLES[VALUE_WORDS[word]])
+                )
             put(VALUE_WORDS[word], words[i], word)
             i += 1
         elif word in SET_KEY_WORDS:
@@ -221,7 +227,9 @@ def parse(line: Any) -> Command:
                 i += 1
         elif word in ANALYSIS_WORDS:
             put("analysis", ANALYSIS_WORDS[word], word)
-        elif word in settings.VARIANT_ALIASES or any(word in a.variants for a in settings.ANALYSES.values()):
+        elif word in settings.VARIANT_ALIASES or any(
+            word in a.variants for a in settings.ANALYSES.values()
+        ):
             put("variant", word, word)
         else:
             raise _unknown(word)
@@ -243,7 +251,9 @@ def _resolve(found: Dict[str, Any]) -> Command:
     if action:
         return _other_action(action, found)
     if found.pop("all", False):
-        raise ValueError("'all' alone is not clear: write both (ground and facades) or surfaces all.")
+        raise ValueError(
+            "'all' alone is not clear: write both (ground and facades) or surfaces all."
+        )
     if found.get("scope") == "link":
         raise ValueError("link goes with select: select link picks elements inside a linked model.")
     row = settings.ANALYSES[found.pop("analysis")]
@@ -270,7 +280,9 @@ def _resolve(found: Dict[str, Any]) -> Command:
         )
     surfaces = found.pop("surfaces", "all")
     if surfaces not in SURFACE_VALUES:
-        raise ValueError("surfaces must be one of %s, not %r." % (", ".join(SURFACE_VALUES), surfaces))
+        raise ValueError(
+            "surfaces must be one of %s, not %r." % (", ".join(SURFACE_VALUES), surfaces)
+        )
     if surfaces != "all" and target == "ground":
         raise ValueError("surfaces (%s) is for facades only; the target is ground." % surfaces)
     command = Command(
@@ -299,7 +311,9 @@ def _look_and_place(found: Dict[str, Any]) -> Dict[str, Any]:
         out["gradient"] = True
     lat, lon = found.pop("lat", None), found.pop("lon", None)
     if (lat is None) != (lon is None):
-        raise ValueError("Give both lat and lon, or neither (then the Revit project location is used).")
+        raise ValueError(
+            "Give both lat and lon, or neither (then the Revit project location is used)."
+        )
     if lat is not None:
         out["lat"], out["lon"] = cv.coordinate(lat, "lat", 90.0), cv.coordinate(lon, "lon", 180.0)
     return out
@@ -311,7 +325,8 @@ def _other_action(action: str, found: Dict[str, Any]) -> Command:
     if extra:
         takes = ", ".join(allowed) if allowed else "nothing else"
         raise ValueError(
-            "%s takes %s; remove: %s." % (action, takes, ", ".join(k.replace("_", " ") for k in extra))
+            "%s takes %s; remove: %s."
+            % (action, takes, ", ".join(k.replace("_", " ") for k in extra))
         )
     export_all = bool(found.pop("all", False))
     scope = found.pop("scope", "")

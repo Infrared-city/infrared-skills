@@ -76,7 +76,9 @@ def sync(doc: Any, labels: Sequence[str], show: str = "", hide: Sequence[str] = 
     )
     from System.Collections.Generic import List as NetList  # type: ignore
 
-    filters = {revit_legend.element_name(f): f for f in revit_legend._by_class(doc, ParameterFilterElement)}
+    filters = {
+        revit_legend.element_name(f): f for f in revit_legend._by_class(doc, ParameterFilterElement)
+    }
     create, delete = plan(labels, list(filters))
     for name in delete:
         doc.Delete(filters.pop(name).Id)
@@ -109,7 +111,8 @@ def sync(doc: Any, labels: Sequence[str], show: str = "", hide: Sequence[str] = 
         return (
             "View filters: %d result filter(s) made, but not set in the view %r (%s). The results "
             "lie in the same place: in a 3D view, add the filters in Visibility/Graphics (VG) > "
-            "Filters > Add and clear Visibility of the results to hide." % (len(ours), view_name, error)
+            "Filters > Add and clear Visibility of the results to hide."
+            % (len(ours), view_name, error)
         )
     return (
         "View filters: %d result(s) in the view %r; %d earlier result(s) of this target are hidden "

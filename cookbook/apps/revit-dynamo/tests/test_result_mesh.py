@@ -56,13 +56,23 @@ def test_cells_of_one_colour_join_into_regions_without_holes() -> None:
     assert sum(_signed_area(r) for r in ring) == 32.0  # 36 m2 less the 4 m2 hole
     (centre,) = [loops[0] for k, loops in regions if k == 1]
     assert len(centre) == 4  # no corners on the straight edges
-    assert sorted(map(tuple, centre[:, :2].tolist())) == [(2.0, 2.0), (2.0, 4.0), (4.0, 2.0), (4.0, 4.0)]
+    assert sorted(map(tuple, centre[:, :2].tolist())) == [
+        (2.0, 2.0),
+        (2.0, 4.0),
+        (4.0, 2.0),
+        (4.0, 4.0),
+    ]
     assert np.allclose(ring[0][:, 2], rm.GROUND_LIFT_M)
 
 
 def test_regions_only_on_a_flat_ground() -> None:
     assert rm.ground_regions([[0.0, 0.0, 0.0], [1.0, 0.0, 0.5]], 1.0, [0, 0]) is None
-    result = {"kind": "points", "points": [[0.0, 0.0, 0.0]], "cell_m": 1.0, "corner_z": [[0, 0, 0, 0]]}
+    result = {
+        "kind": "points",
+        "points": [[0.0, 0.0, 0.0]],
+        "cell_m": 1.0,
+        "corner_z": [[0, 0, 0, 0]],
+    }
     assert rm.coloured_regions(result, [0]) is None
     assert rm.coloured_regions({"kind": "triangles"}, [0]) is None
 

@@ -19,6 +19,7 @@ from . import terrain as terrain_mod
 
 Soup = Dict[str, Sequence[float]]
 
+
 def _array(flat: Sequence[float], name: str) -> np.ndarray:
     array = np.asarray(flat, dtype=np.float64).reshape(-1)
     if array.size == 0 or array.size % 9 != 0:
@@ -38,9 +39,7 @@ def soup_bbox(soups: Soup) -> Tuple[float, float, float, float]:
     boxes = []
     for name, flat in soups.items():
         xyz = _array(flat, name).reshape(-1, 3)
-        boxes.append(
-            (xyz[:, 0].min(), xyz[:, 1].min(), xyz[:, 0].max(), xyz[:, 1].max())
-        )
+        boxes.append((xyz[:, 0].min(), xyz[:, 1].min(), xyz[:, 0].max(), xyz[:, 1].max()))
     return (
         float(min(b[0] for b in boxes)),
         float(min(b[1] for b in boxes)),
@@ -95,7 +94,7 @@ def build_buildings(
     every = np.concatenate(list(arrays.values())) if arrays else np.zeros((0, 3, 3))
     gone_all = terrain_mod.buried(every, sampler, z_offset)
     for (name, tri), end in zip(arrays.items(), ends):
-        gone = gone_all[end - len(tri):end]
+        gone = gone_all[end - len(tri) : end]
         below += int(gone.sum())
         if gone.all():
             buried_ids.append(str(name))
@@ -111,7 +110,9 @@ def build_buildings(
             "indices": cleaned.indices.astype(np.int64).tolist(),
         }
     for line in (
-        summary.id_list_line("building(s) are entirely below the ground and are skipped", buried_ids),
+        summary.id_list_line(
+            "building(s) are entirely below the ground and are skipped", buried_ids
+        ),
         summary.id_list_line("building(s) have no usable triangle and are skipped", unusable_ids),
     ):
         if line:
@@ -119,9 +120,7 @@ def build_buildings(
     if not buildings:
         raise ValueError("No building has a usable triangle above the ground.")
     if below:
-        warnings.append(
-            "%d triangle(s) below the ground (foundations) were left out." % below
-        )
+        warnings.append("%d triangle(s) below the ground (foundations) were left out." % below)
     return buildings, float(z_offset), warnings
 
 

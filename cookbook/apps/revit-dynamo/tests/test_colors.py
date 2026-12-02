@@ -237,7 +237,9 @@ def test_ramp_colours_match_what_the_renderer_draws_for_real_data(
     assert (off > 6).mean() < 0.01, (off > 6).mean()
     # And the legend bin colour is the ramp colour at the bin: same range, same bins.
     legend, _ = colors.make_legend(analysis_type, data_low, data_high, VC, data.ravel(), "platform")
-    assert legend.ramp_values[0] == pytest.approx(low) and legend.ramp_values[-1] == pytest.approx(high)
+    assert legend.ramp_values[0] == pytest.approx(low) and legend.ramp_values[-1] == pytest.approx(
+        high
+    )
 
 
 def test_fixed_range_wins_over_the_result_range(monkeypatch) -> None:

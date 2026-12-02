@@ -217,8 +217,7 @@ def _split_variant(text: str) -> Tuple[str, str]:
     word = VARIANT_ALIASES.get(word, word)
     if word not in row.variants:
         raise ValueError(
-            "%s: %r is not known. Use one of: %s."
-            % (row.title, words[-1], ", ".join(row.variants))
+            "%s: %r is not known. Use one of: %s." % (row.title, words[-1], ", ".join(row.variants))
         )
     return base, word
 
@@ -298,9 +297,7 @@ def parse_months(text: str) -> Tuple[int, int]:
     """
     parts = [p for p in _RANGE.split(str(text).strip()) if p]
     if not parts or len(parts) > 2:
-        raise ValueError(
-            "Months %r: write one month or a range, like 6-8 or Jun-Aug." % (text,)
-        )
+        raise ValueError("Months %r: write one month or a range, like 6-8 or Jun-Aug." % (text,))
     return _month(parts[0]), _month(parts[-1])
 
 

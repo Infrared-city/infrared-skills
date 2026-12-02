@@ -83,7 +83,11 @@ def clear(doc: Any) -> List[str]:
         ("result shape(s)", [s for s, _, _ in results(doc)]),
         (
             "legend view(s)",
-            [v for v in revit_legend._drafting_views(doc) if name(v).startswith(revit_legend.VIEW_PREFIX)],
+            [
+                v
+                for v in revit_legend._drafting_views(doc)
+                if name(v).startswith(revit_legend.VIEW_PREFIX)
+            ],
         ),
         (
             "view filter(s)",
@@ -108,7 +112,8 @@ def clear(doc: Any) -> List[str]:
     lines = ["Deleted %s." % ", ".join(done)]
     if failed:
         lines.append(
-            "Not deleted: %s. Make a 3D view the active view and run clear again." % "; ".join(failed)
+            "Not deleted: %s. Make a 3D view the active view and run clear again."
+            % "; ".join(failed)
         )
     return lines + [
         "The saved results stay on disk: show-last draws the last result of each target again.",

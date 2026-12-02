@@ -100,13 +100,23 @@ def test_parse_export_labels() -> None:
 
 
 def test_building_categories_by_builtin_or_english_name() -> None:
-    for builtin in ("OST_Walls", "OST_StructuralColumns", "OST_StructuralFraming",
-                    "OST_CurtainWallPanels", "OST_CurtainWallMullions", "OST_Roofs"):
+    for builtin in (
+        "OST_Walls",
+        "OST_StructuralColumns",
+        "OST_StructuralFraming",
+        "OST_CurtainWallPanels",
+        "OST_CurtainWallMullions",
+        "OST_Roofs",
+    ):
         assert ox.is_building(builtin, "Wände")
     assert ox.is_building("", "Curtain Panels") and ox.is_building("", "windows")
-    for builtin, name in (("OST_Doors", "Doors"), ("OST_Stairs", "Stairs"),
-                          ("OST_LightingFixtures", "Lighting Fixtures"),
-                          ("OST_GenericModel", "Generic Models"), ("", "")):
+    for builtin, name in (
+        ("OST_Doors", "Doors"),
+        ("OST_Stairs", "Stairs"),
+        ("OST_LightingFixtures", "Lighting Fixtures"),
+        ("OST_GenericModel", "Generic Models"),
+        ("", ""),
+    ):
         assert not ox.is_building(builtin, name) and ox.not_building(builtin, name)
 
 
@@ -139,6 +149,7 @@ def test_cut_follows_a_sloped_terrain() -> None:
     def ramp(h=50.0, slope=0.1):
         v = [(-h, -h, slope * -h), (h, -h, slope * -h), (h, h, slope * h), (-h, h, slope * h)]
         return [c for t in ((0, 1, 2), (0, 2, 3)) for i in t for c in v[i]]
+
     scene = ox.prepare_scene({"b": box_soup(-5, -5, -10, 10, 10, 30)}, {"t": ramp()})
     tri = scene.buildings["b"].reshape(-1, 3)
     ground = 0.1 * tri[:, 1]  # the ramp rises to the north

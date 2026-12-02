@@ -49,8 +49,7 @@ def _materials(doc: Any, analysis_type: str, palette: List[Tuple[int, int, int]]
     from Autodesk.Revit.DB import Color, FilteredElementCollector, Material  # type: ignore
 
     known = {
-        m.Name: m
-        for m in list(FilteredElementCollector(doc).OfClass(clr.GetClrType(Material)))
+        m.Name: m for m in list(FilteredElementCollector(doc).OfClass(clr.GetClrType(Material)))
     }
     ids = []
     for rgb in palette:
@@ -67,7 +66,9 @@ def _materials(doc: Any, analysis_type: str, palette: List[Tuple[int, int, int]]
 def _sync_filters(doc: Any, target: str, comment: str) -> str:
     """A filter for each result; the earlier results of ``target`` are hidden in the view."""
     doc.Regenerate()  # the collector must see the new shape and not the deleted ones
-    found = [(c, revit_results.target_of(data_id, c)) for _, c, data_id in revit_results.results(doc)]
+    found = [
+        (c, revit_results.target_of(data_id, c)) for _, c, data_id in revit_results.results(doc)
+    ]
     labels = sorted({c for c, _ in found if c} | ({comment} if comment else set()))
     hide = sorted({c for c, t in found if c and c != comment and t == target})
     return revit_filters.sync(doc, labels, show=comment, hide=hide)
@@ -141,7 +142,10 @@ def _build_shape(
     shape.SetShape(objects)
     objects = list(objects)
     try:
-        shape.Name = "%s (%s)" % (SHAPE_NAME, target)  # shown in Properties; not every Revit allows it
+        shape.Name = "%s (%s)" % (
+            SHAPE_NAME,
+            target,
+        )  # shown in Properties; not every Revit allows it
     except Exception:
         pass
     try:
@@ -238,7 +242,10 @@ def show(
     try:
         regions_m = result_mesh.coloured_regions(result, index)
     except Exception as error:
-        regions_m, region_note = None, ["Colour regions not joined (%s): one face per cell." % error]
+        regions_m, region_note = (
+            None,
+            ["Colour regions not joined (%s): one face per cell." % error],
+        )
     tri_m, bins = result_mesh.coloured_triangles(result, index)
     feet = revit_location.site_m_to_internal_ft(tri_m.reshape(-1), true_north_rad)
     cell_faces = [(int(k), [t]) for k, t in zip(bins, feet.reshape(-1, 3, 3))]
@@ -253,14 +260,24 @@ def show(
         shape = None
         if regions_m is not None:
             faces = [
-                (k, [revit_location.site_m_to_internal_ft(r.reshape(-1), true_north_rad).reshape(-1, 3) for r in rings])
+                (
+                    k,
+                    [
+                        revit_location.site_m_to_internal_ft(r.reshape(-1), true_north_rad).reshape(
+                            -1, 3
+                        )
+                        for r in rings
+                    ],
+                )
                 for k, rings in regions_m
             ]
             drawn = "%d region(s) of one colour" % len(faces)
             try:
                 shape, check = _build_shape(doc, faces, materials, target, True, comment)
             except Exception as error:  # draw the cells, as before
-                region_note.append("Colour regions failed in Revit (%s): one face per cell." % error)
+                region_note.append(
+                    "Colour regions failed in Revit (%s): one face per cell." % error
+                )
         if shape is None:
             drawn = "%d triangles" % len(cell_faces)
             shape, check = _build_shape(doc, cell_faces, materials, target, False, comment)
@@ -273,10 +290,14 @@ def show(
         warnings += variants.label_check(result.get("labels", []), legend.labels)
         legend_notes = list(info) + list(warnings)
     else:
-        legend_notes = [
-            "Colour range (%s): %.3g - %.3g %s; values outside take the end colours."
-            % (colors.parse_range_mode(range_mode), low, high, unit)
-        ] + list(info) + warnings
+        legend_notes = (
+            [
+                "Colour range (%s): %.3g - %.3g %s; values outside take the end colours."
+                % (colors.parse_range_mode(range_mode), low, high, unit)
+            ]
+            + list(info)
+            + warnings
+        )
     try:  # a legend that fails must not take the result with it
         legend_line = revit_legend.draw_legend(
             doc, legend, title, unit, target, legend_notes, label, reuse=bool(removed)

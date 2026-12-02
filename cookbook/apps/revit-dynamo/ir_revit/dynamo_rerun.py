@@ -47,7 +47,9 @@ def live_command() -> Optional[str]:
     String node of the graph.
     """
     try:
-        strings = [n for n in list(_model().CurrentWorkspace.Nodes) if n.GetType().Name == "StringInput"]
+        strings = [
+            n for n in list(_model().CurrentWorkspace.Nodes) if n.GetType().Name == "StringInput"
+        ]
         named = [n for n in strings if str(n.Name).strip().lower() == "command"]
         nodes = named or strings
         if len(nodes) != 1:

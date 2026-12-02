@@ -1,4 +1,4 @@
-﻿"""Terrain maths (ir_dynamo.terrain), the ground reference, burying and the SDK payload."""
+"""Terrain maths (ir_dynamo.terrain), the ground reference, burying and the SDK payload."""
 
 from __future__ import annotations
 
@@ -96,7 +96,9 @@ def test_build_buildings_keeps_a_straddling_box_and_refuses_a_buried_one() -> No
     f = frame.make_frame(16.371, 48.208, meshes.soup_bbox(soups), 5.0)
     buildings, z_offset, warnings = meshes.build_buildings(f, soups)
     assert z_offset == 0.0
-    assert min(buildings["b"]["coordinates"][2::3]) == pytest.approx(-3.0)  # walls cross the ground: kept
+    assert min(buildings["b"]["coordinates"][2::3]) == pytest.approx(
+        -3.0
+    )  # walls cross the ground: kept
     assert any("2 triangle(s) below the ground" in w for w in warnings)  # the underside
     low = {"b": box_soup(-10, -10, -9, 20, 20, 6)}  # -9 .. -3: entirely buried
     with pytest.raises(ValueError, match="above the ground"):

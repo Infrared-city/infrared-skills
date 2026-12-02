@@ -183,7 +183,9 @@ def value_colors(
     )
     image = decode_png(png)
     if image.shape[0] != len(grid) or image.shape[1] != size:
-        raise ValueError("The rendered ramp has the size %s, not %d x %d." % (image.shape[:2], len(grid), size))
+        raise ValueError(
+            "The rendered ramp has the size %s, not %d x %d." % (image.shape[:2], len(grid), size)
+        )
     return ramp, image[0, :, :3].astype(int)
 
 
@@ -359,7 +361,9 @@ def make_legend(
         configs = load_configurations(visual_configurations, analysis_type)
         if variants.is_class_scale(configs, analysis_type):
             return class_legend(analysis_type, configs), []
-        low, high, configs, warnings = resolve_range(analysis_type, low, high, values, mode, configs)
+        low, high, configs, warnings = resolve_range(
+            analysis_type, low, high, values, mode, configs
+        )
         if gradient:
             configs = without_steps(configs, analysis_type)
         ramp, rgb = value_colors(analysis_type, low, high, configs)
@@ -368,7 +372,9 @@ def make_legend(
             bins, ramp_bin = _evenly(ramp, FALLBACK_BINS)
             for k in range(len(bins)):  # keep the registry colour at each bin's middle
                 mid = np.nonzero(ramp_bin == k)[0]
-                bins[k] = Bin(tuple(int(c) for c in rgb[mid[len(mid) // 2]]), bins[k].low, bins[k].high)
+                bins[k] = Bin(
+                    tuple(int(c) for c in rgb[mid[len(mid) // 2]]), bins[k].low, bins[k].high
+                )
             if gradient:  # the user asked for it; the platform shows flat bins
                 note = "Drawn as a smooth gradient (gradient = True); the platform shows %s in flat bins."
             else:

@@ -35,7 +35,8 @@ def test_flat_parts_go_and_the_result_is_drawn_on_top() -> None:
 
 def test_on_terrain_the_result_follows_the_terrain_and_the_flat_parts() -> None:
     plane = np.array(
-        [[-100, -100, 0, 100, -100, 0, 100, 100, 0], [-100, -100, 0, 100, 100, 0, -100, 100, 0]], float
+        [[-100, -100, 0, 100, -100, 0, 100, 100, 0], [-100, -100, 0, 100, 100, 0, -100, 100, 0]],
+        float,
     )
     sampler = terrain.Sampler(plane.reshape(-1, 3, 3))
     soups = {"b1": box_soup(-10, -10, 0, 20, 20, 15), "road": box_soup(-40, -40, 0, 80, 6, 0.3)}
@@ -46,7 +47,9 @@ def test_on_terrain_the_result_follows_the_terrain_and_the_flat_parts() -> None:
 
 def test_a_sloping_terrain_decides_what_is_flat() -> None:
     # Terrain rises 0 -> 20 m over x 0..100; a sheet 0.3 m above it is flat, a tower is not.
-    ramp = np.array([[0, -50, 0, 100, -50, 20, 100, 50, 20], [0, -50, 0, 100, 50, 20, 0, 50, 0]], float)
+    ramp = np.array(
+        [[0, -50, 0, 100, -50, 20, 100, 50, 20], [0, -50, 0, 100, 50, 20, 0, 50, 0]], float
+    )
     sampler = terrain.Sampler(ramp.reshape(-1, 3, 3))
     sheet = [10, 0, 2.3, 60, 0, 12.3, 60, 10, 12.3]
     soups = {"sheet": sheet, "tower": box_soup(80, 0, 16, 5, 5, 10)}

@@ -30,7 +30,9 @@ def test_a_far_station_asks_to_check_the_location() -> None:
 
 
 def test_a_row_without_location_data_gives_its_file_name() -> None:
-    assert payloads.station_line({"uuid": "u", "fileName": "F.epw"}, 0, 0) == "Weather: station F.epw."
+    assert (
+        payloads.station_line({"uuid": "u", "fileName": "F.epw"}, 0, 0) == "Weather: station F.epw."
+    )
     assert payloads.station_line({"uuid": "station"}, 0, 0) == "Weather: station station."
 
 
@@ -42,8 +44,12 @@ def test_a_weather_analysis_adds_the_line_to_the_notes() -> None:
     )
     notes: list = []
     row = settings.find_analysis("utci", "ground")
-    payloads.build_payload(row, "ground", 48.2085, 16.3721, months="6-6", hours="8-18", client=client, notes=notes)
-    assert notes == ["Weather: station Wien-Innere.Stadt, AUT (110340, TMYx), 1.2 km from the site."]
+    payloads.build_payload(
+        row, "ground", 48.2085, 16.3721, months="6-6", hours="8-18", client=client, notes=notes
+    )
+    assert notes == [
+        "Weather: station Wien-Innere.Stadt, AUT (110340, TMYx), 1.2 km from the site."
+    ]
 
 
 def test_an_analysis_without_weather_adds_no_line() -> None:

@@ -61,7 +61,9 @@ def checked_speed(text: Optional[str]) -> float:
         return DEFAULT_WIND_SPEED
     value = speed(text)
     if value is None or not 0.0 < value <= 60.0:
-        raise ValueError("Wind speed %r: write metres per second, more than 0, for example wind 5 270." % text)
+        raise ValueError(
+            "Wind speed %r: write metres per second, more than 0, for example wind 5 270." % text
+        )
     return value
 
 

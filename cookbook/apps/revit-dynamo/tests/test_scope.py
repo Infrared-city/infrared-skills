@@ -8,7 +8,7 @@ from typing import Any
 import numpy as np
 from boxes import box_soup
 
-from ir_dynamo import frame, grid_check, meshes, payloads, results, run, summary
+from ir_dynamo import frame, grid_check, payloads, results, run, summary
 from ir_revit import revit_filters, revit_legend, revit_results, revit_selection
 
 LON, LAT = 16.3701, 48.1983
@@ -29,7 +29,9 @@ def test_the_context_margin_fills_the_tile_for_the_same_cost() -> None:
 class _Client:
     def preview_area(self, polygon: Any, **kw: Any) -> Any:
         self.buildings = kw["buildings"]
-        return SimpleNamespace(tile_count=1, would_bill_jobs=1, estimated_cost_tokens=10, sensor_count=None)
+        return SimpleNamespace(
+            tile_count=1, would_bill_jobs=1, estimated_cost_tokens=10, sensor_count=None
+        )
 
 
 def test_the_buildings_are_sent_and_size_the_area() -> None:
@@ -37,14 +39,20 @@ def test_the_buildings_are_sent_and_size_the_area() -> None:
     own = {"b1": box_soup(-10, -10, 0, 20, 20, 15)}
     out = run.run_analysis("ground", "svf", own, LON, LAT, client=client)
     assert sorted(client.buildings) == ["b1"]
-    assert out["warnings"][0] == "Area: 80 x 80 m (the selection and a margin of 30 m; set it with the word margin)."
+    assert (
+        out["warnings"][0]
+        == "Area: 80 x 80 m (the selection and a margin of 30 m; set it with the word margin)."
+    )
     out = run.run_analysis("ground", "svf", own, LON, LAT, buffer_m=100.0, client=client)
     assert out["warnings"][0] == "Area: 220 x 220 m (the selection and a margin of 100 m)."
 
 
 def test_a_ground_run_warns_when_most_of_the_area_is_under_buildings() -> None:
     client = _Client()
-    own = {"b1": box_soup(-10, -10, 8, 20, 20, 15), "podium": box_soup(-60, -60, 8, 120, 120, 2.0)}  # not flat
+    own = {
+        "b1": box_soup(-10, -10, 8, 20, 20, 15),
+        "podium": box_soup(-60, -60, 8, 120, 120, 2.0),
+    }  # not flat
     out = run.run_analysis("ground", "wind", own, LON, LAT, buffer_m=5.0, client=client)
     warning = [w for w in out["warnings"] if "of the area is under buildings" in w]
     # 120 x 120 m of a 130 x 130 m area: 85 %, a little more on 2 m cells.
@@ -94,14 +102,28 @@ def test_a_selection_of_flat_elements_only_is_sent_with_a_warning() -> None:
 def test_the_public_buildings_come_back_only_when_asked() -> None:
     class _WithContext(_Client):
         def __init__(self) -> None:
-            tri = {"coordinates": [0, 0, 0, 10, 0, 0, 0, 10, 0, 0, 0, 12], "indices": [0, 1, 2, 0, 1, 3]}
-            self.buildings = SimpleNamespace(get_area=lambda polygon, **kw: SimpleNamespace(buildings={"p1": tri}))
+            tri = {
+                "coordinates": [0, 0, 0, 10, 0, 0, 0, 10, 0, 0, 0, 12],
+                "indices": [0, 1, 2, 0, 1, 3],
+            }
+            self.buildings = SimpleNamespace(
+                get_area=lambda polygon, **kw: SimpleNamespace(buildings={"p1": tri})
+            )
 
     own = {"b1": box_soup(-10, -10, 0, 20, 20, 15)}
-    out = run.run_analysis("ground", "svf", own, LON, LAT, fetch_context=True, client=_WithContext())
+    out = run.run_analysis(
+        "ground", "svf", own, LON, LAT, fetch_context=True, client=_WithContext()
+    )
     assert out["context_m"] == {}  # Revit: not asked
     out = run.run_analysis(
-        "ground", "svf", own, LON, LAT, fetch_context=True, client=_WithContext(), return_context=True
+        "ground",
+        "svf",
+        own,
+        LON,
+        LAT,
+        fetch_context=True,
+        client=_WithContext(),
+        return_context=True,
     )
     soup = out["context_m"]["ctx-p1"]
     assert len(soup) == 18 and max(soup[2::3]) == 12.0  # two triangles, Revit-frame metres
@@ -166,7 +188,13 @@ def test_the_revit_default_location_gives_a_warning() -> None:
 
 
 def test_warnings_first_keeps_the_order_of_the_rest() -> None:
-    lines = ["a", "[ground] Warning: x", "b", "Weather: station S, 33 km. Warning: that is far.", "Error on facades: y"]
+    lines = [
+        "a",
+        "[ground] Warning: x",
+        "b",
+        "Weather: station S, 33 km. Warning: that is far.",
+        "Error on facades: y",
+    ]
     out = summary.warnings_first(lines)
     assert out[0] == "Warnings (3):" and out[4:] == ["---", "a", "b"]
     assert summary.warnings_first(["a", "b"]) == ["a", "b"]
@@ -194,7 +222,9 @@ def test_a_shape_tells_its_run_and_its_target() -> None:
     assert revit_results.same_run(label, "ground", "ground", label)  # drawn by an earlier version
     assert not revit_results.same_run(ground, "ground", "facades", label)
     assert not revit_results.same_run(label, "kept", "ground", label)
-    assert not revit_results.same_run(ground, "ground", "ground", "wind 5 25 run (2026-11-13 09.20)")
+    assert not revit_results.same_run(
+        ground, "ground", "ground", "wind 5 25 run (2026-11-13 09.20)"
+    )
     assert not revit_results.same_run("", "kept", "ground", "")
 
 
@@ -205,7 +235,10 @@ def test_a_legend_view_has_the_run_in_its_name() -> None:
     assert revit_legend.view_name("ground", "", []) == base  # a result without a label
     # The view of the result in the model: by its label, the last one of that label.
     assert revit_legend.current_view_name("ground", old, [base, name]) == name
-    assert revit_legend.current_view_name("ground", old, [name, name + " (2)", name + " (x)"]) == name + " (2)"
+    assert (
+        revit_legend.current_view_name("ground", old, [name, name + " (2)", name + " (x)"])
+        == name + " (2)"
+    )
     # A view of an earlier version has the target only. The view of another run is not it.
     other = "Infrared legend - ground - " + new
     assert revit_legend.current_view_name("ground", old, [base, other]) == base
@@ -231,11 +264,15 @@ def test_a_selected_result_shape_does_not_replace_the_last_selection(monkeypatch
     mass, floor = SimpleNamespace(ApplicationId=None), SimpleNamespace(ApplicationId=None)
     saved: dict = {"picks": ([mass, floor], [])}
     monkeypatch.setattr(revit_selection, "_saved", lambda doc: saved["picks"])
-    monkeypatch.setattr(revit_selection, "_remember", lambda doc, h, links: saved.update(picks=(h, links)))
+    monkeypatch.setattr(
+        revit_selection, "_remember", lambda doc, h, links: saved.update(picks=(h, links))
+    )
     monkeypatch.setattr(revit_selection, "_current", lambda doc: ([shape], []))
     host, linked, notes = revit_selection.read(None)
     assert host == [mass, floor] and saved["picks"] == ([mass, floor], [])
-    assert notes[0].startswith("The selection in Revit holds only 1 Infrared result shape(s): the last")
+    assert notes[0].startswith(
+        "The selection in Revit holds only 1 Infrared result shape(s): the last"
+    )
     # A building with the shape: the building is the new selection, the shape is left out.
     monkeypatch.setattr(revit_selection, "_current", lambda doc: ([shape, mass], []))
     assert revit_selection.read(None) == ([mass], [], []) and saved["picks"] == ([mass], [])
@@ -249,5 +286,8 @@ def test_the_last_selection_is_kept_for_its_own_model(tmp_path: Any) -> None:
     path = str(tmp_path / "sub" / "selection.json")
     assert revit_selection.recall(path, "a.rvt") is None
     revit_selection.remember(path, "a.rvt", ["u1", "u2"], [["link", "u3"]])
-    assert revit_selection.recall(path, "a.rvt") == {"host": ["u1", "u2"], "linked": [["link", "u3"]]}
+    assert revit_selection.recall(path, "a.rvt") == {
+        "host": ["u1", "u2"],
+        "linked": [["link", "u3"]],
+    }
     assert revit_selection.recall(path, "b.rvt") is None

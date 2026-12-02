@@ -100,27 +100,25 @@ def facade_triangles(
     columns = result.columns
     tris = None if columns is None else columns.triangles
     if tris is None:
-        raise RuntimeError(
-            "The result has no cell triangles. Run again with emit_cell_tris."
-        )
-    values = np.asarray(
-        columns.physical_values(0, int(columns.cell_offsets[-1])), dtype=np.float64
-    )
+        raise RuntimeError("The result has no cell triangles. Run again with emit_cell_tris.")
+    values = np.asarray(columns.physical_values(0, int(columns.cell_offsets[-1])), dtype=np.float64)
     per_cell = np.diff(np.asarray(tris.cell_offsets, dtype=np.int64))
     keep = np.isfinite(values) & (np.asarray(tris.drawn) > 0) & (per_cell > 0)
     left_out = {"outside": 0}
     # One array of vertices for all groups, each group moved by its tile anchor.
-    groups = [
-        frame_mod.tile_to_site(pos, tris.anchors[g])
-        for g, pos in enumerate(tris.positions)
-    ]
+    groups = [frame_mod.tile_to_site(pos, tris.anchors[g]) for g, pos in enumerate(tris.positions)]
     xyz = np.concatenate(groups) if groups else np.zeros((0, 3))
     tri_keep = np.repeat(keep, per_cell)
     tri_values = np.repeat(values, per_cell)[tri_keep]
     xyz = xyz.reshape(-1, 3, 3)[tri_keep]
     if box_m is not None and len(xyz):
         centre = xyz.mean(axis=1)
-        inside = (centre[:, 0] >= 0) & (centre[:, 0] <= box_m[0]) & (centre[:, 1] >= 0) & (centre[:, 1] <= box_m[1])
+        inside = (
+            (centre[:, 0] >= 0)
+            & (centre[:, 0] <= box_m[0])
+            & (centre[:, 1] >= 0)
+            & (centre[:, 1] <= box_m[1])
+        )
         left_out["outside"] = int((~inside).sum())
         xyz, tri_values = xyz[inside], tri_values[inside]
     xyz = xyz.reshape(-1, 3)

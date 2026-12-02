@@ -28,9 +28,7 @@ def parse_target(text: Any) -> List[str]:
         return [word]
     if word in BOTH_WORDS:
         return list(SURFACES)
-    raise ValueError(
-        "target %r is not valid. Use one of: %s." % (text, ", ".join(VALID_TARGETS))
-    )
+    raise ValueError("target %r is not valid. Use one of: %s." % (text, ", ".join(VALID_TARGETS)))
 
 
 def all_labels() -> List[str]:
@@ -58,7 +56,8 @@ def plan_runs(target: Any, label: str) -> Tuple[List[str], List[str]]:
     if not run:
         raise ValueError(
             "Analysis %r is unknown. Use one of: %s; or show-last to draw the last "
-            "result again (free); or export-obj to write an OBJ file for the platform (free)." % (label, ", ".join(all_labels()))
+            "result again (free); or export-obj to write an OBJ file for the platform (free)."
+            % (label, ", ".join(all_labels()))
         )
     skipped = [
         "Skipped %s: the analysis %r does not run on %s (it runs on %s only)."
@@ -118,9 +117,7 @@ def merge_entries(old: Any, new: List[Dict[str, Any]]) -> Dict[str, Any]:
     fresh = {e["target"] for e in new}
     documents = {e.get("document") for e in new}
     kept = [
-        e
-        for e in load_entries(old)
-        if e["target"] not in fresh and e.get("document") in documents
+        e for e in load_entries(old) if e["target"] not in fresh and e.get("document") in documents
     ]
     ordered = sorted(kept + list(new), key=lambda e: SURFACES.index(e["target"]))
     return {"entries": ordered}

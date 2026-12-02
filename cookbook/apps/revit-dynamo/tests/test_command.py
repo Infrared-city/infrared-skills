@@ -135,7 +135,17 @@ def test_scope_and_margin_errors(line: str, message: str) -> None:
 
 def test_help_names_every_analysis() -> None:
     text = "\n".join(h.help_lines())
-    for key in ("svf", "solar", "sun-hours", "daylight", "wind", "pwc", "tcs", "utci", "lawson-lddc"):
+    for key in (
+        "svf",
+        "solar",
+        "sun-hours",
+        "daylight",
+        "wind",
+        "pwc",
+        "tcs",
+        "utci",
+        "lawson-lddc",
+    ):
         assert key in text
 
 

@@ -52,7 +52,9 @@ def trees_geojson(frame: frame_mod.SiteFrame, trees_m: Sequence[Tree]) -> Dict[s
     return out
 
 
-def ground_geojson(frame: frame_mod.SiteFrame, ground_m: Dict[str, Sequence[Ring]]) -> Dict[str, dict]:
+def ground_geojson(
+    frame: frame_mod.SiteFrame, ground_m: Dict[str, Sequence[Ring]]
+) -> Dict[str, dict]:
     """``{material: FeatureCollection of Polygons}`` for the ``ground_materials`` layer."""
     out: Dict[str, dict] = {}
     for material, rings in ground_m.items():
@@ -65,7 +67,11 @@ def ground_geojson(frame: frame_mod.SiteFrame, ground_m: Dict[str, Sequence[Ring
                 continue
             points.append(list(points[0]))
             features.append(
-                {"type": "Feature", "geometry": {"type": "Polygon", "coordinates": [points]}, "properties": {}}
+                {
+                    "type": "Feature",
+                    "geometry": {"type": "Polygon", "coordinates": [points]},
+                    "properties": {},
+                }
             )
         if features:
             out[material_name(material)] = {"type": "FeatureCollection", "features": features}

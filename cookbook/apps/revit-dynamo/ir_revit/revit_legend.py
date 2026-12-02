@@ -63,7 +63,9 @@ def _by_class(doc: Any, cls: Any, view_id: Any = None) -> List[Any]:
     import clr  # type: ignore
     from Autodesk.Revit.DB import FilteredElementCollector  # type: ignore
 
-    collector = FilteredElementCollector(doc) if view_id is None else FilteredElementCollector(doc, view_id)
+    collector = (
+        FilteredElementCollector(doc) if view_id is None else FilteredElementCollector(doc, view_id)
+    )
     return list(collector.OfClass(clr.GetClrType(cls)))
 
 
@@ -146,7 +148,8 @@ def current_view_name(target: str, label: str, names: Sequence[str]) -> str:
         same = [
             n
             for n in names
-            if n == stem or (n.startswith(stem + " (") and n.endswith(")") and n[len(stem) + 2 : -1].isdigit())
+            if n == stem
+            or (n.startswith(stem + " (") and n.endswith(")") and n[len(stem) + 2 : -1].isdigit())
         ]
         if same:
             return max(same, key=lambda n: int(n[len(stem) + 2 : -1]) if n != stem else 1)
@@ -260,7 +263,7 @@ def draw_legend(
     text_type = doc.GetDefaultElementTypeId(ElementTypeGroup.TextNoteType)
     for t in texts:
         TextNote.Create(doc, view.Id, XYZ(t.x * MM_TO_FT, t.y * MM_TO_FT, 0), t.text, text_type)
-    line = "Legend view: \"%s\" (Project Browser > Views > Drafting Views)." % element_name(view)
+    line = 'Legend view: "%s" (Project Browser > Views > Drafting Views).' % element_name(view)
     try:  # the legend is drawn by now: a failing hint must not report it as not drawn
         old = old_legend_views(doc)
     except Exception:

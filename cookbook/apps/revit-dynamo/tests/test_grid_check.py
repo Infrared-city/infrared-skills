@@ -15,7 +15,12 @@ def _roof(x0, y0, x1, y1, z=10.0) -> dict:
 def test_building_points_are_inside_the_roof_and_skip_the_ground_slab() -> None:
     pts = grid_check.building_points({"a": _roof(5, 5, 15, 10), "slab": _roof(0, 0, 50, 50, 0.0)})
     assert len(pts) > 8 * 20 / 2  # a 0.5 m lattice over the 10 x 5 m roof, plus 8
-    assert pts[:, 0].min() > 5 and pts[:, 0].max() < 15 and pts[:, 1].min() > 5 and pts[:, 1].max() < 10
+    assert (
+        pts[:, 0].min() > 5
+        and pts[:, 0].max() < 15
+        and pts[:, 1].min() > 5
+        and pts[:, 1].max() < 10
+    )
 
 
 def test_a_simple_box_roof_tells_the_shifts_apart() -> None:

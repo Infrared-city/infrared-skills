@@ -115,7 +115,9 @@ def ground_regions(
         for part in parts:
             if not isinstance(part, Polygon) or part.is_empty:
                 continue
-            for piece in _without_holes(part.simplify(0)):  # simplify: drop corners on straight edges
+            for piece in _without_holes(
+                part.simplify(0)
+            ):  # simplify: drop corners on straight edges
                 piece = orient(piece, 1.0)
                 regions.append((int(k), [ring(piece.exterior.coords)]))
     return regions
@@ -149,7 +151,9 @@ def coloured_regions(
     return ground_regions(result["points"], result["cell_m"], index)
 
 
-def coloured_triangles(result: Dict[str, Any], index: Sequence[int]) -> Tuple[np.ndarray, np.ndarray]:
+def coloured_triangles(
+    result: Dict[str, Any], index: Sequence[int]
+) -> Tuple[np.ndarray, np.ndarray]:
     """Triangles ``(m, 3, 3)`` in Revit-frame metres and the colour index of each one.
 
     ``index[i]`` is the palette colour of ``result["values"][i]``.

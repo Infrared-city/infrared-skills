@@ -299,7 +299,9 @@ def collect_scene(
             continue
         feet = _terrain_feet(element, options)
         if not feet:
-            warnings.append("Terrain %s (%s) has no geometry. It is skipped." % (key, describe(element)))
+            warnings.append(
+                "Terrain %s (%s) has no geometry. It is skipped." % (key, describe(element))
+            )
             continue
         terrain[key] = revit_location.internal_ft_to_site_m(feet, true_north_rad).tolist()
     own = 0

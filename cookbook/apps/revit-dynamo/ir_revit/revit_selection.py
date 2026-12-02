@@ -197,7 +197,7 @@ def _prepare_view(doc: Any) -> Tuple[Any, List[Any], bool]:
         mass = bool(view.GetCategoryHidden(_mass_category()))
     except Exception:
         mass = False
-    for with_mass in ([True, False] if mass else [False]):  # a view template can lock the category
+    for with_mass in [True, False] if mass else [False]:  # a view template can lock the category
         try:
             if shapes or with_mass:
                 _set_view(doc, view, shapes, with_mass, True)
@@ -207,7 +207,9 @@ def _prepare_view(doc: Any) -> Tuple[Any, List[Any], bool]:
     return view, [], False
 
 
-def pick(doc: Any, in_link: bool = False, progress: Optional[Callable[[str], None]] = None) -> List[str]:
+def pick(
+    doc: Any, in_link: bool = False, progress: Optional[Callable[[str], None]] = None
+) -> List[str]:
     """The ``select`` command: the user clicks the elements in Revit and presses Finish.
 
     The picks are saved as the last selection, so the next commands use them.
@@ -246,7 +248,10 @@ def pick(doc: Any, in_link: bool = False, progress: Optional[Callable[[str], Non
                 try:
                     _set_view(doc, view, hidden, mass, False)
                 except Exception as error:
-                    say("pick: the view was not put back (%s); Reveal Hidden Elements shows the result" % error)
+                    say(
+                        "pick: the view was not put back (%s); Reveal Hidden Elements shows the result"
+                        % error
+                    )
     except Exception as error:
         if "Cancel" in type(error).__name__:
             return [
@@ -262,9 +267,11 @@ def pick(doc: Any, in_link: bool = False, progress: Optional[Callable[[str], Non
     results = [e for e in host if revit_geometry.is_own_result(e)]
     host = [e for e in host if not revit_geometry.is_own_result(e)]
     dropped = (
-        ["Warning: %d picked element(s) are Infrared result shapes, not buildings. They are "
-         "left out. Hide the result shape (Hide in View) or move the pointer to the building "
-         "and press Tab until it is highlighted." % len(results)]
+        [
+            "Warning: %d picked element(s) are Infrared result shapes, not buildings. They are "
+            "left out. Hide the result shape (Hide in View) or move the pointer to the building "
+            "and press Tab until it is highlighted." % len(results)
+        ]
         if results
         else []
     )
@@ -278,9 +285,12 @@ def pick(doc: Any, in_link: bool = False, progress: Optional[Callable[[str], Non
         selection.SetElementIds(ids)
     except Exception:
         pass
-    described = [revit_geometry.describe(e) for e in host] + [revit_geometry.describe(e) for _, e in linked]
+    described = [revit_geometry.describe(e) for e in host] + [
+        revit_geometry.describe(e) for _, e in linked
+    ]
     return dropped + [
-        summary.selection_line("Selected", described) + (" (inside linked models)" if in_link else ""),
+        summary.selection_line("Selected", described)
+        + (" (inside linked models)" if in_link else ""),
         "The next commands use this selection. Type an analysis, for example svf, and press Run.",
     ]
 
@@ -327,9 +337,13 @@ def read(doc: Any, need: bool = True) -> Tuple[List[Any], List[Tuple[Any, Any]],
             if shapes
             else "Nothing is selected in Revit"
         )
-        return saved_host, saved_linked, [
-            "%s: the last selection (%d element(s)) is used again. Select other elements "
-            "in Revit, or use the command select, to change that."
-            % (why, len(saved_host) + len(saved_linked))
-        ]
+        return (
+            saved_host,
+            saved_linked,
+            [
+                "%s: the last selection (%d element(s)) is used again. Select other elements "
+                "in Revit, or use the command select, to change that."
+                % (why, len(saved_host) + len(saved_linked))
+            ],
+        )
     return shapes, [], []  # the run says that a result shape is not a building

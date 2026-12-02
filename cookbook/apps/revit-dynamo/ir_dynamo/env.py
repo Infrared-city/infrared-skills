@@ -107,8 +107,7 @@ def setup(libs_dir: Optional[str] = None) -> str:
         import infrared_sdk
     except ImportError as exc:
         raise RuntimeError(
-            "infrared_sdk is not found. Unzip the libs folder and give its path (%s)."
-            % exc
+            "infrared_sdk is not found. Unzip the libs folder and give its path (%s)." % exc
         )
     version = str(getattr(infrared_sdk, "__version__", "?"))
     if version != PINNED_SDK:
@@ -132,7 +131,5 @@ def read_api_key() -> str:
         with open(KEY_FILE, "r") as handle:
             key = handle.read().strip()
     if not key:
-        raise RuntimeError(
-            "No API key. Set %s or save it with the key dialog." % KEY_ENV
-        )
+        raise RuntimeError("No API key. Set %s or save it with the key dialog." % KEY_ENV)
     return key

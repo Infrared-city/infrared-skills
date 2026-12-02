@@ -87,7 +87,9 @@ def covered_share(
     points = building_points(buildings)
     if len(points) == 0:
         return 0.0
-    inside = (points[:, 0] >= 0) & (points[:, 0] < width) & (points[:, 1] >= 0) & (points[:, 1] < height)
+    inside = (
+        (points[:, 0] >= 0) & (points[:, 0] < width) & (points[:, 1] >= 0) & (points[:, 1] < height)
+    )
     col = np.floor(points[inside, 0] / cell_m).astype(np.int64)
     row = np.floor(points[inside, 1] / cell_m).astype(np.int64)
     return float(np.unique(row * cols + col).size) / float(rows * cols)
@@ -131,7 +133,12 @@ def alignment_lines(
     # a building there scores 100 % for every shift (live run 2026-11-09, context).
     if len(points):
         width, height = frame.size_m
-        inside = (points[:, 0] >= 0) & (points[:, 0] <= width) & (points[:, 1] >= 0) & (points[:, 1] <= height)
+        inside = (
+            (points[:, 0] >= 0)
+            & (points[:, 0] <= width)
+            & (points[:, 1] >= 0)
+            & (points[:, 1] <= height)
+        )
         points = points[inside]
     if grid.size == 0 or len(points) == 0 or result.bounds is None:
         return []
@@ -151,7 +158,5 @@ def alignment_lines(
         % (counted, pct((0, 0)), best[0], best[1], pct(best))
     ]
     if found[best] > found.get((0, 0), 0.0) + MARGIN:
-        lines.append(
-            "Warning: the ground grid may be one cell off here. Please report this line."
-        )
+        lines.append("Warning: the ground grid may be one cell off here. Please report this line.")
     return lines

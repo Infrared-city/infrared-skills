@@ -22,9 +22,7 @@ def _bounds_for_cells(n: int) -> tuple:
 
 def test_ground_points_skip_no_data_and_land_in_the_revit_frame() -> None:
     grid = np.full((512, 512), np.nan)
-    grid[0, 0] = (
-        0.25  # SW cell: centre half a cell in from the grid's SW corner (the SDK rule)
-    )
+    grid[0, 0] = 0.25  # SW cell: centre half a cell in from the grid's SW corner (the SDK rule)
     grid[1, 2] = 0.75
     result = SimpleNamespace(physical_grid=lambda: grid, bounds=_bounds_for_cells(512))
     out = results.ground_points(F, result, z_offset=2.0)
@@ -93,9 +91,7 @@ def test_saved_real_grid_fills_the_polygon_by_the_sdk_rule() -> None:
     """
     import os
 
-    crop = np.load(
-        os.path.join(os.path.dirname(__file__), "data", "ground_svf_crop.npy")
-    )
+    crop = np.load(os.path.join(os.path.dirname(__file__), "data", "ground_svf_crop.npy"))
     full = np.full((512, 512), np.nan)  # the bounds belong to the full 512 cell grid
     full[: crop.shape[0], : crop.shape[1]] = crop
     result = SimpleNamespace(

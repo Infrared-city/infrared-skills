@@ -180,7 +180,9 @@ def collect(
             add(element, link)
     if described or scope != "model":
         notes.append(summary.selection_line("Selection", described))
-    sources: List[Tuple[Any, Optional[Link]]] = [(doc, None)] + [(link.document, link) for link in found]
+    sources: List[Tuple[Any, Optional[Link]]] = [(doc, None)] + [
+        (link.document, link) for link in found
+    ]
     if scope == "model":
         say("reading every building element of the model and %d link(s)" % len(found))
         before = len(result_ft)
@@ -280,7 +282,9 @@ def link_buildings(
         if link is not None:
             add(element, link, True)
     if linked:
-        notes.append("Linked models: %d picked element(s) inside them are exported." % len(feet_by_key))
+        notes.append(
+            "Linked models: %d picked element(s) inside them are exported." % len(feet_by_key)
+        )
     keys = list(dict.fromkeys(rg.element_key(instance) for instance in instances))
     whole = found if every_link else [by_key[key] for key in keys if key in by_key]
     for link in whole:
@@ -288,10 +292,13 @@ def link_buildings(
         for element in building_elements(link.document):
             add(element, link, False)
         notes.append(
-            "Linked model %s: its %d building element(s) are exported." % (link.key, len(feet_by_key) - before)
+            "Linked model %s: its %d building element(s) are exported."
+            % (link.key, len(feet_by_key) - before)
         )
     if skipped:
-        notes.append(summary.selection_line("Left out in linked models (not a building category)", skipped))
+        notes.append(
+            summary.selection_line("Left out in linked models (not a building category)", skipped)
+        )
     if empty:
         notes.append(summary.selection_line("Skipped in linked models, no 3D geometry", empty))
     metres = {
@@ -308,7 +315,9 @@ def _terrain(
     notes: List[str] = []
     if picked:
         elements = picked
-        notes.append("Terrain: the %d Toposolid and Topography element(s) of the selection." % len(picked))
+        notes.append(
+            "Terrain: the %d Toposolid and Topography element(s) of the selection." % len(picked)
+        )
     else:
         elements = [(e, None) for e in rg._document_terrain(doc)]
         in_links = 0
@@ -325,7 +334,10 @@ def _terrain(
     for element, link in elements:
         feet = rg._terrain_feet(element, options)
         if not feet:
-            notes.append("Terrain %s (%s) has no geometry. It is skipped." % (_key(element, link), rg.describe(element)))
+            notes.append(
+                "Terrain %s (%s) has no geometry. It is skipped."
+                % (_key(element, link), rg.describe(element))
+            )
             continue
         out[_key(element, link)] = feet if link is None else link.to_host(feet)
     return out, notes

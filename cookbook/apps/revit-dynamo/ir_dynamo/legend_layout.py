@@ -54,7 +54,9 @@ def range_texts(bins: Sequence[colors.Bin], unit: str) -> List[str]:
     """
     if not bins:
         return []
-    edges = [bins[0].low] + [0.5 * (a.high + b.low) for a, b in zip(bins, bins[1:])] + [bins[-1].high]
+    edges = (
+        [bins[0].low] + [0.5 * (a.high + b.low) for a, b in zip(bins, bins[1:])] + [bins[-1].high]
+    )
     widths = [hi - lo for lo, hi in zip(edges, edges[1:]) if hi > lo]
     digits = max(0, 1 - int(math.floor(math.log10(min(widths))))) if widths else 3
 
@@ -63,7 +65,9 @@ def range_texts(bins: Sequence[colors.Bin], unit: str) -> List[str]:
         out = out.rstrip("0").rstrip(".") if "." in out else out
         return "0" if out in ("-0", "") else out
 
-    return [("%s to %s %s" % (text(lo), text(hi), unit)).rstrip() for lo, hi in zip(edges, edges[1:])]
+    return [
+        ("%s to %s %s" % (text(lo), text(hi), unit)).rstrip() for lo, hi in zip(edges, edges[1:])
+    ]
 
 
 def legend_layout(

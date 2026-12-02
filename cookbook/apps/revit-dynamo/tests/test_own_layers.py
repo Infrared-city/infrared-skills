@@ -40,7 +40,9 @@ def test_an_unknown_material_is_refused() -> None:
 
 def test_ground_materials_warn_outside_the_thermal_analyses() -> None:
     ground = {"water": [[(0.0, 0.0), (1.0, 0.0), (1.0, 1.0)]]}
-    assert own_layers.notes("sky-view-factors", [], ground)[0].startswith("Warning: ground materials")
+    assert own_layers.notes("sky-view-factors", [], ground)[0].startswith(
+        "Warning: ground materials"
+    )
     assert own_layers.notes("thermal-comfort-index", [(0, 0, None, None)], ground) == [
         "Trees: 1 (0 with a size from the geometry; the others 6 m high, 4 m crown).",
         "Ground materials: water 1. Where two overlap, one of them is used.",

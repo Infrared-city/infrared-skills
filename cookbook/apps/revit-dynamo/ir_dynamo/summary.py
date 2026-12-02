@@ -26,8 +26,10 @@ def value_lines(result: Dict[str, Any], target: str, unit: str) -> List[str]:
     """
     v = np.asarray(result["values"], dtype=np.float64)
     finite = v[np.isfinite(v)]
-    lines = ["Result values on %s (%s): %d value(s), %d without a number."
-             % (target, unit, len(v), len(v) - len(finite))]
+    lines = [
+        "Result values on %s (%s): %d value(s), %d without a number."
+        % (target, unit, len(v), len(v) - len(finite))
+    ]
     if len(finite) == 0:
         return lines
     pct = np.percentile(finite, PERCENTILES)
@@ -36,8 +38,7 @@ def value_lines(result: Dict[str, Any], target: str, unit: str) -> List[str]:
         % (_num(finite.min()), _num(finite.max()), _num(finite.mean()), _num(np.median(finite)))
     )
     lines.append(
-        "  percentiles "
-        + ", ".join("p%d %s" % (p, _num(x)) for p, x in zip(PERCENTILES, pct))
+        "  percentiles " + ", ".join("p%d %s" % (p, _num(x)) for p, x in zip(PERCENTILES, pct))
     )
     lo, hi = result.get("legend_min"), result.get("legend_max")
     if lo is not None and hi is not None:
@@ -45,9 +46,7 @@ def value_lines(result: Dict[str, Any], target: str, unit: str) -> List[str]:
     return lines
 
 
-def legend_count_lines(
-    legend: colors.Legend, values: Any, unit: str, range_mode: str
-) -> List[str]:
+def legend_count_lines(legend: colors.Legend, values: Any, unit: str, range_mode: str) -> List[str]:
     """The legend range in use, and per bin: colour, value range, count and share.
 
     For a smooth platform gradient the bin colour is the colour at the bin's
@@ -97,7 +96,11 @@ def selection_line(label: str, descriptions: Sequence[str], top: int = 8) -> str
     rest = len(counts) - len(parts)
     if rest > 0:
         parts.append("%d more categor%s" % (rest, "y" if rest == 1 else "ies"))
-    return "%s: %d element(s)%s" % (label, len(descriptions), (": " + ", ".join(parts)) if parts else "")
+    return "%s: %d element(s)%s" % (
+        label,
+        len(descriptions),
+        (": " + ", ".join(parts)) if parts else "",
+    )
 
 
 def id_list_line(count_text: str, ids: Sequence[str], show: int = 5) -> str:
@@ -150,4 +153,6 @@ def warnings_first(lines: Sequence[str]) -> List[str]:
     if not marked:
         return list(lines)
     rest = [line for line in lines if not is_warning(line)]
-    return ["Warnings (%d):" % len(marked)] + ["  " + line.strip() for line in marked] + ["---"] + rest
+    return (
+        ["Warnings (%d):" % len(marked)] + ["  " + line.strip() for line in marked] + ["---"] + rest
+    )

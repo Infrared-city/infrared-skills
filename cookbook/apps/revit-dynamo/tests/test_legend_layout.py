@@ -10,7 +10,9 @@ from ir_dynamo.colors import Bin, Legend
 
 def _legend() -> Legend:
     bins = [Bin((0, 0, 143), 0.0, 2.0), Bin((60, 255, 135), 2.0, 4.0), Bin((175, 0, 0), 4.0, 6.0)]
-    return Legend("wind-speed", bins, np.linspace(0, 6, 7), np.array([0, 0, 0, 1, 1, 2, 2]), "registry")
+    return Legend(
+        "wind-speed", bins, np.linspace(0, 6, 7), np.array([0, 0, 0, 1, 1, 2, 2]), "registry"
+    )
 
 
 def test_highest_value_is_on_top_and_each_bin_has_a_swatch_and_a_range() -> None:
@@ -30,7 +32,11 @@ def test_rows_do_not_overlap() -> None:
 
 def test_range_texts_round_the_sampled_edges() -> None:
     # Bins from sampled colours: each ends a little before the next one starts.
-    bins = [Bin((0, 0, 143), 0.0, 1.996), Bin((0, 60, 255), 2.035, 3.992), Bin((0, 175, 255), 4.031, 6.0)]
+    bins = [
+        Bin((0, 0, 143), 0.0, 1.996),
+        Bin((0, 60, 255), 2.035, 3.992),
+        Bin((0, 175, 255), 4.031, 6.0),
+    ]
     assert ll.range_texts(bins, "m/s") == ["0 to 2 m/s", "2 to 4 m/s", "4 to 6 m/s"]
     svf = [Bin((0, 0, 0), 0.0, 0.098), Bin((1, 1, 1), 0.102, 0.2)]
     assert ll.range_texts(svf, "") == ["0 to 0.1", "0.1 to 0.2"]

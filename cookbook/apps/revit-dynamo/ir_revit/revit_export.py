@@ -66,9 +66,7 @@ def export_obj(
         buildings.update(more)
         notes += link_notes
     if not buildings:
-        return [
-            "No building geometry found. Select walls, floors, roofs or masses."
-        ] + notes
+        return ["No building geometry found. Select walls, floors, roofs or masses."] + notes
     scene = obj_export.prepare_scene(buildings, terrain_m)
     ox, oy, oz = scene.origin
     o_lon, o_lat = frame.point_lonlat(site.lon, site.lat, ox, oy)
@@ -84,28 +82,32 @@ def export_obj(
     with open(path, "w", encoding="utf-8", newline="\n") as handle:
         handle.write(text)
     size = os.path.getsize(path)
-    return [
-        "OBJ written: %s" % path,
-        "%d object(s): %d building element(s) in one object, %d ground; %d vertices, %d triangles."
-        % (
-            counts["objects"],
-            len(scene.buildings),
-            len(scene.terrain),
-            counts["vertices"],
-            counts["faces"],
-        ),
-        obj_export.size_line(size),
-        summary.share_line(
-            "Triangles by category",
-            _category_triangles(scene.buildings, categories),
-        ),
-        "Place it on the platform map at lon %.6f, lat %.6f (the middle of the buildings). "
-        "The file has no georeference: drag the model there before Save." % (o_lon, o_lat),
-        "Location source: %s, true north %.1f deg. Units: metres, Z up."
-        % (site.source, math.degrees(site.true_north_rad)),
-        "On the platform, in Review model: if the model is upside down, clear "
-        "'Flip vertical'. Up axis must be z.",
-    ] + scene.warnings + notes
+    return (
+        [
+            "OBJ written: %s" % path,
+            "%d object(s): %d building element(s) in one object, %d ground; %d vertices, %d triangles."
+            % (
+                counts["objects"],
+                len(scene.buildings),
+                len(scene.terrain),
+                counts["vertices"],
+                counts["faces"],
+            ),
+            obj_export.size_line(size),
+            summary.share_line(
+                "Triangles by category",
+                _category_triangles(scene.buildings, categories),
+            ),
+            "Place it on the platform map at lon %.6f, lat %.6f (the middle of the buildings). "
+            "The file has no georeference: drag the model there before Save." % (o_lon, o_lat),
+            "Location source: %s, true north %.1f deg. Units: metres, Z up."
+            % (site.source, math.degrees(site.true_north_rad)),
+            "On the platform, in Review model: if the model is upside down, clear "
+            "'Flip vertical'. Up axis must be z.",
+        ]
+        + scene.warnings
+        + notes
+    )
 
 
 def _category_triangles(buildings: Dict[str, Any], categories: Dict[str, str]) -> Dict[str, int]:

@@ -42,11 +42,18 @@ PWC_KEY = "pedestrian-wind-comfort/lawson-lddc"
 
 def test_labels_with_a_criterion_or_subtype() -> None:
     row = settings.find_analysis("pwc", "ground")
-    assert (row.sdk_type, row.variant, row.label) == ("pedestrian-wind-comfort", "lawson-lddc", "pwc lawson-lddc")
+    assert (row.sdk_type, row.variant, row.label) == (
+        "pedestrian-wind-comfort",
+        "lawson-lddc",
+        "pwc lawson-lddc",
+    )
     assert settings.find_analysis("PWC  Lawson_2001", "ground").variant == "lawson-2001"
     assert settings.find_analysis("wind comfort lddc", "ground").variant == "lawson-lddc"
     assert settings.find_analysis("tcs heat", "ground").variant == "heat-stress"
-    assert settings.find_analysis("tcs", "ground").full_title == "Thermal comfort statistics (thermal-comfort)"
+    assert (
+        settings.find_analysis("tcs", "ground").full_title
+        == "Thermal comfort statistics (thermal-comfort)"
+    )
     assert settings.find_analysis("svf", "ground").variant == ""
     with pytest.raises(ValueError, match="lawson-1970"):
         settings.find_analysis("pwc lawson-99", "ground")
@@ -80,19 +87,33 @@ class WeatherClient:
         hours = time_period.end_hour - time_period.start_hour + 1
         fields = dict.fromkeys(WeatherDataPoint.model_fields, 1.0)
         return [
-            dict(fields, windSpeed=3.0 + (i % 5), windDirection=float(i * 10 % 360), dryBulbTemperature=22.0)
+            dict(
+                fields,
+                windSpeed=3.0 + (i % 5),
+                windDirection=float(i * 10 % 360),
+                dryBulbTemperature=22.0,
+            )
             for i in range(days * hours)
         ]
 
 
 def test_pwc_request_has_the_criterion_and_the_wind_series() -> None:
     row = settings.find_analysis("pwc lawson-2001", "ground")
-    request = payloads.build_payload(row, "ground", 48.2, 16.37, months="6-6", hours="0-23", client=WeatherClient())
+    request = payloads.build_payload(
+        row, "ground", 48.2, 16.37, months="6-6", hours="0-23", client=WeatherClient()
+    )
     assert request.criteria == "lawson-2001"
     assert len(request.wind_speed) == len(request.wind_direction) == 30 * 24
     terrain = {"t": {"coordinates": [0.0] * 9, "indices": [0, 1, 2]}}
     lowered = payloads.build_payload(
-        row, "ground", 48.2, 16.37, months="6-6", hours="0-23", ground_geometry=terrain, client=WeatherClient()
+        row,
+        "ground",
+        48.2,
+        16.37,
+        months="6-6",
+        hours="0-23",
+        ground_geometry=terrain,
+        client=WeatherClient(),
     )
     assert lowered.terrain_alignment == "to-ground"  # a wind model: no terrain
     assert not getattr(lowered, "ground_geometry", None)
@@ -100,7 +121,9 @@ def test_pwc_request_has_the_criterion_and_the_wind_series() -> None:
 
 def test_tcs_request_has_the_subtype() -> None:
     row = settings.find_analysis("tcs cold", "ground")
-    request = payloads.build_payload(row, "ground", 48.2, 16.37, months="6-6", hours="8-18", client=WeatherClient())
+    request = payloads.build_payload(
+        row, "ground", 48.2, 16.37, months="6-6", hours="8-18", client=WeatherClient()
+    )
     assert request.subtype == "cold-stress"
     assert request.analysis_type == "thermal-comfort-statistics"
 
@@ -120,12 +143,16 @@ def test_class_legend_cells_and_lines() -> None:
     assert warnings == [] and legend.labels[0] == "A Frequent Sitting"
     assert [b.rgb for b in legend.bins] == [tuple(c) for c in LDDC["colors"]]
     values = [0.0, 0.0, 1.0, 4.0, float("nan")]
-    palette, index, notes = cell_colors.cell_colors(PWC_KEY, values, 0, 4, "trimmed", legend, visual_configurations=VC)
+    palette, index, notes = cell_colors.cell_colors(
+        PWC_KEY, values, 0, 4, "trimmed", legend, visual_configurations=VC
+    )
     assert notes == [] and palette == [(0, 0, 255), (0, 185, 255), (255, 185, 0), (0, 0, 0)]
     assert index.tolist()[:4] == [0, 0, 1, 2]
     lines = summary.legend_count_lines(legend, values, "class", "trimmed")
     assert lines[1].startswith("  A Frequent Sitting  rgb(0, 0, 255): 2 (50.0 %)")
-    _, texts = legend_layout.legend_layout(legend, "Pedestrian wind comfort (lawson-lddc)", "class", "ground")
+    _, texts = legend_layout.legend_layout(
+        legend, "Pedestrian wind comfort (lawson-lddc)", "class", "ground"
+    )
     assert texts[0].text == "Pedestrian wind comfort (lawson-lddc), ground"
     assert texts[1].text == "A Frequent Sitting" and texts[6].text == "S Uncomfortable"
     again = colors.Legend.from_dict(legend.to_dict())
@@ -140,10 +167,15 @@ def test_label_check() -> None:
 
 def test_tcs_takes_its_subtype_colours() -> None:
     key = "thermal-comfort-statistics/heat-stress"
-    legend, warnings = colors.make_legend(key, 0.0, 100.0, VC, values=np.linspace(0, 100, 50), range_mode="exact")
+    legend, warnings = colors.make_legend(
+        key, 0.0, 100.0, VC, values=np.linspace(0, 100, 50), range_mode="exact"
+    )
     assert legend.source == "registry" and not legend.labels
     # No steps: a smooth gradient, sampled at the middle of each bin, so the end bins
     # are near (not at) the end colours of the heat-stress scale.
     assert len(legend.bins) == 10
-    for got, want in ((legend.bins[0].rgb, HEAT["colors"][0]), (legend.bins[-1].rgb, HEAT["colors"][-1])):
+    for got, want in (
+        (legend.bins[0].rgb, HEAT["colors"][0]),
+        (legend.bins[-1].rgb, HEAT["colors"][-1]),
+    ):
         assert max(abs(a - b) for a, b in zip(got, want)) <= 25

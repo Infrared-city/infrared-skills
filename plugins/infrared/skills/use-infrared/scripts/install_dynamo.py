@@ -147,16 +147,12 @@ def clear_target(target: Path, force: bool) -> None:
         return
     known = any((target / name).exists() for name in MARKERS)
     if not known and any(target.iterdir()) and not force:
-        raise SystemExit(
-            "%s holds other files. Give --target, or --force to delete it." % target
-        )
+        raise SystemExit("%s holds other files. Give --target, or --force to delete it." % target)
     say("Delete the earlier install in %s" % target)
     try:
         shutil.rmtree(target)
     except PermissionError:
-        raise SystemExit(
-            "%s is in use. Close Dynamo and Revit, then run this again." % target
-        )
+        raise SystemExit("%s is in use. Close Dynamo and Revit, then run this again." % target)
 
 
 def unzip(zip_path: Path, target: Path) -> None:
@@ -191,9 +187,7 @@ def main() -> None:
     target = options.target or default_target()
     build_only = options.build_only or target is None
     if build_only and options.zip_path is not None:
-        raise SystemExit(
-            "--zip gives a built zip and there is no libs folder to write."
-        )
+        raise SystemExit("--zip gives a built zip and there is no libs folder to write.")
 
     with tempfile.TemporaryDirectory(prefix="infrared-dynamo-") as work:
         if options.zip_path is not None:

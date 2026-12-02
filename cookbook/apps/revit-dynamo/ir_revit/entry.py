@@ -93,7 +93,9 @@ def run(command: Any = "", elements: Any = None, **old: Any) -> List[str]:
     live = _live_command()
     if live is not None and live.strip() != str(command or "").strip():
         # Dynamo runs a marked node with the earlier text first (see dynamo_rerun).
-        _progress("skipped: Dynamo gave the earlier text %r, the command node has %r" % (command, live))
+        _progress(
+            "skipped: Dynamo gave the earlier text %r, the command node has %r" % (command, live)
+        )
         _mark_for_rerun()
         return [
             "Dynamo ran the script with the earlier command text; nothing was done.",
@@ -163,7 +165,9 @@ def _run(command: Any, elements: Any = None) -> List[str]:
         return ["API key saved. Type a command and run again." if saved else "No key saved."]
     try:
         if cmd.action == "select":
-            lines = revit_selection.pick(_document(), in_link=cmd.scope == "link", progress=_progress)
+            lines = revit_selection.pick(
+                _document(), in_link=cmd.scope == "link", progress=_progress
+            )
         elif cmd.action == "show-last":
             lines = _show_last(cmd)
         elif cmd.action == "export-obj":
@@ -252,8 +256,10 @@ def _analysis(cmd: Any, elements: Any) -> List[str]:
     if not buildings:
         only_result = any("Infrared result shape(s) in the selection" in n for n in notes)
         hint = (
-            ["Warning: the selection holds only an Infrared result shape, not a building. "
-             "Select the building under it: hide the shape, or press Tab at the building."]
+            [
+                "Warning: the selection holds only an Infrared result shape, not a building. "
+                "Select the building under it: hide the shape, or press Tab at the building."
+            ]
             if only_result
             else []
         )
@@ -290,7 +296,10 @@ def _analysis(cmd: Any, elements: Any) -> List[str]:
             lines.append("Error on %s: %s" % (surface, error))
     lines += picked_notes + notes
     if len(outs) > 1:
-        lines.append("%s of both targets: %s." % ("Cost" if cmd.paid else "Preview", targets.combined_cost(outs)))
+        lines.append(
+            "%s of both targets: %s."
+            % ("Cost" if cmd.paid else "Preview", targets.combined_cost(outs))
+        )
     stamp = datetime.datetime.now().strftime("%Y-%m-%d %H.%M")
     entries = []
     for surface, out in outs.items():

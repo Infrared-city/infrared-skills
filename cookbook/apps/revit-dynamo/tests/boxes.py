@@ -5,9 +5,7 @@ from __future__ import annotations
 from typing import List
 
 
-def box_soup(
-    x0: float, y0: float, z0: float, dx: float, dy: float, dz: float
-) -> List[float]:
+def box_soup(x0: float, y0: float, z0: float, dx: float, dy: float, dz: float) -> List[float]:
     """12 triangles (flat xyz list) of a closed box, outward winding."""
     x1, y1, z1 = x0 + dx, y0 + dy, z0 + dz
     v = [
