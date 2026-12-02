@@ -121,3 +121,16 @@ def test_a_second_save_keeps_the_target_of_the_first(saved: Any) -> None:
     entry._save_last([an_entry("ground", "B.rvt")])
     entry._save_last([an_entry("facades", "B.rvt")])
     assert sorted(e["target"] for e in entry._load_last()["entries"]) == ["facades", "ground"]
+
+
+def test_a_save_waits_for_the_other_window_and_does_not_erase_it(
+    saved: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A lock that another Revit holds: this save reports it, the file is not touched."""
+    monkeypatch.setattr(entry, "LOCK_WAIT_S", 0.2)
+    entry._save_last([an_entry("ground", "B.rvt")])
+    open(saved.path + ".lock", "w").close()  # the other window is writing now
+    problem = entry._save_last([an_entry("facades", "B.rvt")])
+    assert problem and "another Revit window" in problem
+    assert [e["target"] for e in entry._load_last()["entries"]] == ["ground"]
+    os.remove(saved.path + ".lock")

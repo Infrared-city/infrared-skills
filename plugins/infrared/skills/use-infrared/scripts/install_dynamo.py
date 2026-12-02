@@ -274,14 +274,19 @@ def main() -> None:
         check_zip(zip_path)
         check_target(target, options.force)
         # The new libs are unzipped beside the old ones and take their place at the end.
-        # An unzip that stops (a full disk) leaves the install that works.
-        staging = target.parent / (target.name + ".new")
-        if staging.exists():
-            shutil.rmtree(staging)
-        unzip(zip_path, staging)
-        verify(staging)
-        clear_target(target, options.force)
-        staging.rename(target)
+        # An unzip that stops (a full disk) leaves the install that works. The folder is
+        # made here and has its own name, so no folder of the user and no other run of
+        # this script is touched.
+        target.parent.mkdir(parents=True, exist_ok=True)
+        staging = Path(tempfile.mkdtemp(prefix=target.name + ".new-", dir=str(target.parent)))
+        try:
+            unzip(zip_path, staging)
+            verify(staging)
+            clear_target(target, options.force)
+            staging.rename(target)
+        finally:
+            if staging.exists():
+                shutil.rmtree(staging, ignore_errors=True)
     verify(target)
     say("")
     say("Done. Open this file in Dynamo (Revit: Manage > Dynamo):")
