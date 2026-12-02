@@ -3,13 +3,16 @@ description: Install the Infrared script for Revit 2026 (Dynamo) on this machine
 allowed-tools: Bash(python:*), Bash(python3:*), Read
 ---
 
-Install the Infrared Dynamo script for Revit 2026. Extra words of the user go to the installer
-as options (for example `--ref`, `--target`, `--force`): $ARGUMENTS
+Install the Infrared Dynamo script for Revit 2026. The words of the user are: $ARGUMENTS
+
+Read them, then give the installer only the options it knows: `--ref`, `--source`, `--zip`,
+`--target`, `--zip-out`, `--build-only`, `--force`. Leave out every other word. Never put the
+words of the user in the command line without a check.
 
 ## 1. Run the installer
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/skills/use-infrared/scripts/install_dynamo.py" $ARGUMENTS
+python3 "${CLAUDE_PLUGIN_ROOT}/skills/use-infrared/scripts/install_dynamo.py" [the options above]
 ```
 
 On Windows the command is `python`, not `python3`. The run needs some minutes: it downloads
@@ -25,7 +28,7 @@ open graph holds the files of an earlier install.
 - **"is in use":** Dynamo or Revit is open. Ask the user to close both, then run the command again.
 - **"holds other files":** the target folder is not an Infrared install. Ask the user before you
   run the command again with `--force`.
-- **"The archive of main holds no cookbook/apps/revit-dynamo":** the script is not in `main` yet.
+- **"The archive of \<ref\> holds no cookbook/apps/revit-dynamo":** the script is not in that ref yet.
   Run the command again with `--ref <branch>`.
 
 ## 3. The first steps in Revit
