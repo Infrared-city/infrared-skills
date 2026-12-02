@@ -24,7 +24,7 @@
 ## New in 1.0
 
 - **SDK 1.0, Python and TypeScript.** The skill and every example use `infrared-sdk` 1.0 and `@infrared-city/infrared-sdk` 1.0. The notebooks, scripts and apps ran against the live API.
-- **Start from your goal.** A router sends you to the right path: Grasshopper, notebook, web app, app for many users, or backend.
+- **Start from your goal.** A router sends you to the right path: Grasshopper, Revit (Dynamo), notebook, web app, app for many users, or backend.
 - **Ten case-study notebooks.** Real sites, basemaps, 3D facades, design variants. Your own model first, public data as the fallback.
 - **Web apps in minutes.** A map with a Run button, a 3D facade viewer, and a Cloudflare Worker that keeps your API key secret. Plus a FastAPI backend.
 - **Fast by design.** One page on how to get the most speed: upload once, let the SDK poll, preview first, threads and workers, what one account can do.
@@ -37,7 +37,7 @@ Using SDK 0.5.x? Use branch [`sdk-0.5.x`](https://github.com/Infrared-city/infra
 
 Tools to build with the [Infrared SDK](https://infrared.city/docs/sdk/) (urban microclimate: wind, sun, daylight, thermal comfort).
 
-1. An **agent skill** (`use-infrared`). It teaches your coding agent the SDK in Python and TypeScript, for scripts, web apps, and Grasshopper.
+1. An **agent skill** (`use-infrared`). It teaches your coding agent the SDK in Python and TypeScript, for scripts, web apps, Grasshopper and Revit (Dynamo).
 2. A **cookbook**. Notebooks, scripts, and small apps. Each one answers one question about a real site.
 
 The skill links to the docs site for API detail. It does not copy it.
