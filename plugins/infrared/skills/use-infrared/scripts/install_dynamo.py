@@ -162,8 +162,8 @@ def is_install(target: Path) -> bool:
     return (target / "ir_revit").is_dir() and (target / ENTRY).is_file()
 
 
-def clear_target(target: Path, force: bool) -> None:
-    """Delete an earlier install. Old modules stay if you do not."""
+def check_target(target: Path, force: bool) -> None:
+    """Stop before the work when the target folder is not ours to delete."""
     if not target.exists():
         return
     if not is_install(target) and any(target.iterdir()) and not force:
@@ -171,6 +171,13 @@ def clear_target(target: Path, force: bool) -> None:
             "%s is not an Infrared install and it holds files. Give another --target, or "
             "--force to delete the folder." % target
         )
+
+
+def clear_target(target: Path, force: bool) -> None:
+    """Delete an earlier install. Old modules stay if you do not."""
+    if not target.exists():
+        return
+    check_target(target, force)
     say("Delete the earlier install in %s" % target)
     try:
         shutil.rmtree(target)
@@ -264,9 +271,17 @@ def main() -> None:
             say("Then open dynamo\\IR_Analysis.dyn in Dynamo.")
             return
         say("Unzip %s into %s" % (zip_path.name, target))
-        check_zip(zip_path)  # before the earlier install goes
+        check_zip(zip_path)
+        check_target(target, options.force)
+        # The new libs are unzipped beside the old ones and take their place at the end.
+        # An unzip that stops (a full disk) leaves the install that works.
+        staging = target.parent / (target.name + ".new")
+        if staging.exists():
+            shutil.rmtree(staging)
+        unzip(zip_path, staging)
+        verify(staging)
         clear_target(target, options.force)
-        unzip(zip_path, target)
+        staging.rename(target)
     verify(target)
     say("")
     say("Done. Open this file in Dynamo (Revit: Manage > Dynamo):")

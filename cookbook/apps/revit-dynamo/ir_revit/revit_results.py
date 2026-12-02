@@ -66,9 +66,17 @@ def results(doc: Any) -> List[Tuple[Any, str, str]]:
     return out
 
 
-def delete_same_run(doc: Any, target: str, label: str) -> int:
-    """Delete the shapes of this run on this target. Returns their number."""
-    same = [s for s, comment, data_id in results(doc) if same_run(comment, data_id, target, label)]
+def delete_same_run(doc: Any, target: str, label: str, skip: Any = None) -> int:
+    """Delete the shapes of this run on this target. Returns their number.
+
+    ``skip``: the Id of a shape to keep. The new shape of the same run carries the same
+    comment, so the caller that builds it first gives its Id here.
+    """
+    same = [
+        s
+        for s, comment, data_id in results(doc)
+        if same_run(comment, data_id, target, label) and (skip is None or s.Id != skip)
+    ]
     for shape in same:
         doc.Delete(shape.Id)
     return len(same)

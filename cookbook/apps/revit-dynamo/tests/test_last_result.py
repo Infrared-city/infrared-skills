@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from types import SimpleNamespace
 from typing import Any, Dict, List
 
@@ -78,8 +79,6 @@ def test_a_damaged_file_does_not_stop_the_next_save(saved: Any) -> None:
 
 
 def test_the_write_leaves_no_half_file(saved: Any) -> None:
-    import os
-
     entry._save_last([an_entry("ground", "B.rvt")])
     assert not os.path.isfile(saved.path + ".new")
     assert entry._load_last()["entries"][0]["document"] == "B.rvt"
@@ -102,3 +101,23 @@ def test_a_save_that_fails_is_reported(saved: Any, tmp_path: Any) -> None:
     assert entry._save_last([an_entry("ground", "B.rvt")])  # the text of the error
     entry.LAST_RESULT_FILE = saved.path
     assert entry._save_last([an_entry("ground", "B.rvt")]) is None
+
+
+def test_the_lock_is_free_after_a_save(saved: Any) -> None:
+    assert entry._save_last([an_entry("ground", "B.rvt")]) is None
+    assert not os.path.isfile(saved.path + ".lock")
+
+
+def test_a_lock_of_a_revit_that_is_gone_does_not_stop_a_save(saved: Any) -> None:
+    """A Revit that ended without the save leaves the lock file behind."""
+    lock = saved.path + ".lock"
+    open(lock, "w").close()
+    os.utime(lock, (0, 0))  # older than LOCK_STALE_S
+    assert entry._save_last([an_entry("ground", "B.rvt")]) is None
+    assert entry._load_last()["entries"][0]["target"] == "ground"
+
+
+def test_a_second_save_keeps_the_target_of_the_first(saved: Any) -> None:
+    entry._save_last([an_entry("ground", "B.rvt")])
+    entry._save_last([an_entry("facades", "B.rvt")])
+    assert sorted(e["target"] for e in entry._load_last()["entries"]) == ["facades", "ground"]

@@ -36,6 +36,8 @@ LOG_FILE = os.path.join(os.path.expanduser("~"), ".infrared", "revit-dynamo-runs
 LAST_RESULT_FILE = os.path.join(
     os.path.expanduser("~"), ".infrared", "revit-dynamo-last-result.json"
 )
+LOCK_WAIT_S = 10.0
+LOCK_STALE_S = 60.0
 
 
 def _log(lines: List[str]) -> None:
@@ -348,6 +350,40 @@ def _load_last() -> Any:
         return None  # the next save writes the file again
 
 
+def _take_lock() -> bool:
+    """Hold the saved file while this process reads it and writes it again.
+
+    Two Revit windows of one user that save at the same time would both read the old
+    file and then write their own result over the other one. The lock makes the second
+    one wait. A lock older than ``LOCK_STALE_S`` is from a Revit that is gone.
+    """
+    lock = LAST_RESULT_FILE + ".lock"
+    end = time.time() + LOCK_WAIT_S
+    while True:
+        try:
+            os.close(os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+            return True
+        except OSError as error:
+            if not isinstance(error, FileExistsError):
+                return False  # no folder, or no rights: the save says what went wrong
+            try:
+                if time.time() - os.path.getmtime(lock) > LOCK_STALE_S:
+                    os.remove(lock)
+                    continue
+            except OSError:
+                pass
+            if time.time() >= end:
+                return False  # write anyway: a lost result is worse than a rare mix
+            time.sleep(0.1)
+
+
+def _free_lock() -> None:
+    try:
+        os.remove(LAST_RESULT_FILE + ".lock")
+    except OSError:
+        pass
+
+
 def _save_last(entries: List[Dict[str, Any]]) -> Optional[str]:
     """Write the entries; entries of a target that did not run now are kept.
 
@@ -358,6 +394,7 @@ def _save_last(entries: List[Dict[str, Any]]) -> Optional[str]:
     # The pid is in the name: two Revit processes of the same user save at the same
     # time, and one temporary file for both would mix the two writes.
     temp = "%s.%d.new" % (LAST_RESULT_FILE, os.getpid())
+    held = _take_lock()
     try:
         with open(temp, "w", encoding="utf-8") as handle:
             json.dump(targets.merge_entries(_load_last(), entries), handle)
@@ -369,6 +406,9 @@ def _save_last(entries: List[Dict[str, Any]]) -> Optional[str]:
         except OSError:
             pass
         return str(error) or error.__class__.__name__
+    finally:
+        if held:
+            _free_lock()
 
 
 def _show(entry: Dict[str, Any], range_mode: str, gradient: bool) -> str:

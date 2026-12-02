@@ -253,7 +253,8 @@ def show(
     comment = revit_results.shape_label(target, label)
     TransactionManager.Instance.EnsureInTransaction(doc)
     try:
-        removed = revit_results.delete_same_run(doc, target, label)
+        # The earlier shape of this run goes only after the new one stands: a build that
+        # fails ends the transaction with ForceCloseTransaction, which keeps the delete.
         materials = _materials(doc, analysis_type, palette)
         # No per-colour subcategories for the edges: with 263 of them (live run
         # 2026-11-05) Dynamo did not start another run; Revit itself still responded.
@@ -281,6 +282,8 @@ def show(
         if shape is None:
             drawn = "%d triangles" % len(cell_faces)
             shape, check = _build_shape(doc, cell_faces, materials, target, False, comment)
+        # The new shape has the comment of the run too: it is the one to keep.
+        removed = revit_results.delete_same_run(doc, target, label, skip=shape.Id)
     except Exception as error:
         TransactionManager.Instance.ForceCloseTransaction()
         return "Display failed: %s (%d triangles)" % (error, len(cell_faces))

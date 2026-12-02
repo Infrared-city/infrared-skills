@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from typing import Any
 
 import numpy as np
+import pytest
 from boxes import box_soup
 
 from ir_dynamo import frame, grid_check, payloads, results, run, summary
@@ -291,3 +292,39 @@ def test_the_last_selection_is_kept_for_its_own_model(tmp_path: Any) -> None:
         "linked": [["link", "u3"]],
     }
     assert revit_selection.recall(path, "b.rvt") is None
+
+
+def test_the_new_shape_of_a_run_is_not_deleted_with_the_old_one(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The display builds the new shape first; it carries the comment of the run too."""
+
+    class Id:
+        def __init__(self, value: int) -> None:
+            self.value = value
+
+        def __eq__(self, other: object) -> bool:
+            return isinstance(other, Id) and other.value == self.value
+
+    class Shape:
+        def __init__(self, value: int) -> None:
+            self.Id = Id(value)
+
+    class Doc:
+        def __init__(self) -> None:
+            self.deleted: list = []
+
+        def Delete(self, element_id: Any) -> None:
+            self.deleted.append(element_id.value)
+
+    label = "svf run (2026-12-02 10.00.10)"
+    comment = revit_results.shape_label("ground", label)
+    old, new = Shape(1), Shape(2)
+    monkeypatch.setattr(
+        revit_results, "results", lambda _doc: [(old, comment, "ground"), (new, comment, "ground")]
+    )
+    doc = Doc()
+    assert revit_results.delete_same_run(doc, "ground", label, skip=new.Id) == 1
+    assert doc.deleted == [1]
+    doc = Doc()
+    assert revit_results.delete_same_run(doc, "ground", label) == 2  # no skip: both go
