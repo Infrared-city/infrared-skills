@@ -83,9 +83,22 @@ BUILDING_BUILTINS = frozenset(
 BUILDING_NAMES = frozenset(
     n.lower()
     for n in (
-        "Walls", "Curtain Panels", "Curtain Wall Mullions", "Curtain Systems", "Columns",
-        "Structural Columns", "Structural Framing", "Structural Trusses", "Floors",
-        "Slab Edges", "Roofs", "Roof Soffits", "Fascias", "Windows", "Mass", "Parts",
+        "Walls",
+        "Curtain Panels",
+        "Curtain Wall Mullions",
+        "Curtain Systems",
+        "Columns",
+        "Structural Columns",
+        "Structural Framing",
+        "Structural Trusses",
+        "Floors",
+        "Slab Edges",
+        "Roofs",
+        "Roof Soffits",
+        "Fascias",
+        "Windows",
+        "Mass",
+        "Parts",
     )
 )
 
@@ -145,7 +158,9 @@ def _bbox(tris: Sequence[np.ndarray]) -> Tuple[float, float, float, float]:
     )
 
 
-def clip_to_ground(tri: np.ndarray, sampler: Optional[terrain_mod.Sampler], flat_z: float) -> Tuple[np.ndarray, int]:
+def clip_to_ground(
+    tri: np.ndarray, sampler: Optional[terrain_mod.Sampler], flat_z: float
+) -> Tuple[np.ndarray, int]:
     """Cut the triangles that cross the ground; keep the part above it.
 
     The platform puts the lowest point of the model on its ground, so a
@@ -217,7 +232,9 @@ def prepare_scene(buildings_m: Soup, terrain_m: Optional[Soup] = None) -> ObjSce
         buildings[name] = kept
     if buried_ids:
         warnings.append(
-            summary.id_list_line("element(s) are entirely below the ground and are not exported", buried_ids)
+            summary.id_list_line(
+                "element(s) are entirely below the ground and are not exported", buried_ids
+            )
         )
     if flat_ids:
         warnings.append(
@@ -231,8 +248,7 @@ def prepare_scene(buildings_m: Soup, terrain_m: Optional[Soup] = None) -> ObjSce
         raise ValueError("Every selected element is below or on the ground. Nothing to export.")
     if below:
         warnings.append(
-            "%d triangle(s) below the ground (basements, foundations) are not exported."
-            % below
+            "%d triangle(s) below the ground (basements, foundations) are not exported." % below
         )
     if cut:
         warnings.append("%d triangle(s) that cross the ground are cut at the ground." % cut)
@@ -253,7 +269,9 @@ def _weld(tri: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
     unique, first, inverse = np.unique(keys, axis=0, return_index=True, return_inverse=True)
     del unique
     faces = np.asarray(inverse).reshape(-1, 3)
-    good = (faces[:, 0] != faces[:, 1]) & (faces[:, 1] != faces[:, 2]) & (faces[:, 0] != faces[:, 2])
+    good = (
+        (faces[:, 0] != faces[:, 1]) & (faces[:, 1] != faces[:, 2]) & (faces[:, 0] != faces[:, 2])
+    )
     return points[first], faces[good]
 
 
@@ -305,7 +323,9 @@ def obj_text(
 
 def export_path(folder: str, document: str, now: Optional[datetime.datetime] = None) -> str:
     """``<folder>/<document name>-<YYYYmmdd-HHMM>.obj``; the name is made file-safe."""
-    stem = os.path.splitext(os.path.basename(str(document or "")))[0]
+    # Revit gives a Windows path. os.path.basename does not cut at "\\" on Linux or macOS.
+    name = str(document or "").replace("\\", "/").rsplit("/", 1)[-1]
+    stem = os.path.splitext(name)[0]
     stamp = (now or datetime.datetime.now()).strftime("%Y%m%d-%H%M")
     return os.path.join(folder, "%s-%s.obj" % (_safe_name(stem) if stem else "revit", stamp))
 
