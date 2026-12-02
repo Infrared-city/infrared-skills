@@ -54,6 +54,15 @@ def say(message: str) -> None:
     print(message, flush=True)
 
 
+def _inside(path: Path, folder: Path) -> bool:
+    """True when path lies in folder (the target that clear_target deletes)."""
+    try:
+        path.resolve().relative_to(folder.resolve())
+    except (ValueError, OSError):
+        return False
+    return True
+
+
 # --- the target folder ------------------------------------------------------
 
 
@@ -229,6 +238,11 @@ def main() -> None:
             zip_path = options.zip_path
             if not zip_path.is_file():
                 raise SystemExit("No zip at %s." % zip_path)
+            if target is not None and _inside(zip_path, target):
+                # clear_target would delete the zip with the earlier install.
+                safe = Path(work) / zip_path.name
+                shutil.copy2(zip_path, safe)
+                zip_path = safe
         else:
             if options.source is not None:
                 if not options.source.is_dir():

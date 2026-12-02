@@ -355,7 +355,9 @@ def _save_last(entries: List[Dict[str, Any]]) -> Optional[str]:
     so a full disk or a closed Revit cannot leave a half file: the paid results stay.
     Returns the text of the error, or None after a write that was good.
     """
-    temp = LAST_RESULT_FILE + ".new"
+    # The pid is in the name: two Revit processes of the same user save at the same
+    # time, and one temporary file for both would mix the two writes.
+    temp = "%s.%d.new" % (LAST_RESULT_FILE, os.getpid())
     try:
         with open(temp, "w", encoding="utf-8") as handle:
             json.dump(targets.merge_entries(_load_last(), entries), handle)
