@@ -46,6 +46,7 @@ APP_PATH = "cookbook/apps/revit-dynamo"
 ZIP_NAME = "infrared-dynamo-libs.zip"
 MARKERS = ("ir_revit", "ir_dynamo", "dynamo")
 ENTRY = Path("dynamo") / "IR_Analysis.dyn"
+STAMP = ".infrared-dynamo-install"
 IGNORE = shutil.ignore_patterns("build", "__pycache__", "*.pyc", "tests")
 
 
@@ -141,13 +142,26 @@ def build_zip(app: Path) -> Path:
 # --- the install ------------------------------------------------------------
 
 
+def is_install(target: Path) -> bool:
+    """True only for a folder that this script wrote, or a full libs folder.
+
+    One marker name is not enough: other work also has a folder named "dynamo", and this
+    function says what clear_target is allowed to delete.
+    """
+    if (target / STAMP).is_file():
+        return True
+    return (target / "ir_revit").is_dir() and (target / ENTRY).is_file()
+
+
 def clear_target(target: Path, force: bool) -> None:
     """Delete an earlier install. Old modules stay if you do not."""
     if not target.exists():
         return
-    known = any((target / name).exists() for name in MARKERS)
-    if not known and any(target.iterdir()) and not force:
-        raise SystemExit("%s holds other files. Give --target, or --force to delete it." % target)
+    if not is_install(target) and any(target.iterdir()) and not force:
+        raise SystemExit(
+            "%s is not an Infrared install and it holds files. Give another --target, or "
+            "--force to delete the folder." % target
+        )
     say("Delete the earlier install in %s" % target)
     try:
         shutil.rmtree(target)
@@ -162,6 +176,8 @@ def unzip(zip_path: Path, target: Path) -> None:
             if name.startswith("/") or ".." in Path(name).parts:
                 raise SystemExit("The zip holds an unsafe path: %s" % name)
         archive.extractall(target)
+    # The next run of this script knows that the folder is its own.
+    (target / STAMP).write_text("infrared-dynamo libs\n", encoding="utf-8")
 
 
 def verify(target: Path) -> None:
