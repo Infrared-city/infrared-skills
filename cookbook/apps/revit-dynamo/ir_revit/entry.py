@@ -291,8 +291,9 @@ def _analysis(cmd: Any, elements: Any) -> List[str]:
                 on_status=lambda text, s=surface: _progress("%s: %s" % (s, text)),
             )
             _progress("%s: done" % surface)
-        except (ValueError, RuntimeError) as error:
-            # A failed second target must not hide a first one that was paid for.
+        except Exception as error:
+            # A failed second target must not hide a first one that was paid for, whatever
+            # the error is (the network and the disk raise OSError, not ValueError).
             lines.append("Error on %s: %s" % (surface, error))
     lines += picked_notes + notes
     if len(outs) > 1:
@@ -325,7 +326,13 @@ def _analysis(cmd: Any, elements: Any) -> List[str]:
                 }
             )
     if entries:
-        _save_last(entries)  # paid results are kept: "show-last" draws them again for free
+        # Paid results are kept: "show-last" draws them again for free.
+        problem = _save_last(entries)
+        if problem:
+            lines.append(
+                "Warning: this result is drawn, but it was not saved for show-last (%s). "
+                "A new run would cost again." % problem
+            )
         lines += [_show(entry, cmd.legend, cmd.gradient) for entry in entries]
     return lines
 
@@ -341,22 +348,25 @@ def _load_last() -> Any:
         return None  # the next save writes the file again
 
 
-def _save_last(entries: List[Dict[str, Any]]) -> None:
+def _save_last(entries: List[Dict[str, Any]]) -> Optional[str]:
     """Write the entries; entries of a target that did not run now are kept.
 
     The write goes to a temporary file and takes the place of the old one in one step,
     so a full disk or a closed Revit cannot leave a half file: the paid results stay.
+    Returns the text of the error, or None after a write that was good.
     """
     temp = LAST_RESULT_FILE + ".new"
     try:
         with open(temp, "w", encoding="utf-8") as handle:
             json.dump(targets.merge_entries(_load_last(), entries), handle)
         os.replace(temp, LAST_RESULT_FILE)
-    except (OSError, TypeError, ValueError):
+        return None
+    except (OSError, TypeError, ValueError) as error:
         try:
             os.remove(temp)
         except OSError:
             pass
+        return str(error) or error.__class__.__name__
 
 
 def _show(entry: Dict[str, Any], range_mode: str, gradient: bool) -> str:

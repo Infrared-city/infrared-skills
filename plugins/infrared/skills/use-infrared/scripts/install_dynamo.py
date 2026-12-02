@@ -169,12 +169,31 @@ def clear_target(target: Path, force: bool) -> None:
         raise SystemExit("%s is in use. Close Dynamo and Revit, then run this again." % target)
 
 
+def check_zip(zip_path: Path) -> None:
+    """Read the zip before the earlier install goes.
+
+    A zip that is damaged or short would leave the user with no install at all.
+    """
+    try:
+        with zipfile.ZipFile(zip_path) as archive:
+            bad = archive.testzip()
+            if bad is not None:
+                raise SystemExit("The zip is damaged at %s: build it again." % bad)
+            names = archive.namelist()
+            for name in names:
+                if name.startswith("/") or ".." in Path(name).parts:
+                    raise SystemExit("The zip holds an unsafe path: %s" % name)
+            wanted = ["ir_revit/", "ir_dynamo/", ENTRY.as_posix()]
+            missing = [w for w in wanted if not any(n.startswith(w) for n in names)]
+            if missing:
+                raise SystemExit("The zip has no %s: build it again." % ", ".join(missing))
+    except zipfile.BadZipFile:
+        raise SystemExit("%s is not a zip file: build it again." % zip_path)
+
+
 def unzip(zip_path: Path, target: Path) -> None:
     target.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(zip_path) as archive:
-        for name in archive.namelist():
-            if name.startswith("/") or ".." in Path(name).parts:
-                raise SystemExit("The zip holds an unsafe path: %s" % name)
         archive.extractall(target)
     # The next run of this script knows that the folder is its own.
     (target / STAMP).write_text("infrared-dynamo libs\n", encoding="utf-8")
@@ -231,6 +250,7 @@ def main() -> None:
             say("Then open dynamo\\IR_Analysis.dyn in Dynamo.")
             return
         say("Unzip %s into %s" % (zip_path.name, target))
+        check_zip(zip_path)  # before the earlier install goes
         clear_target(target, options.force)
         unzip(zip_path, target)
     verify(target)

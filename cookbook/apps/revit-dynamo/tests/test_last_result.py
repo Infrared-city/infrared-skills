@@ -94,3 +94,11 @@ def test_two_runs_in_one_minute_are_not_the_same_run() -> None:
     comment = revit_results.shape_label("ground", first)
     assert revit_results.same_run(comment, "ground", "ground", first)
     assert not revit_results.same_run(comment, "ground", "ground", second)
+
+
+def test_a_save_that_fails_is_reported(saved: Any, tmp_path: Any) -> None:
+    """The user paid for the result: a save that fails must not look like a save."""
+    entry.LAST_RESULT_FILE = str(tmp_path / "no-such-folder" / "last-result.json")
+    assert entry._save_last([an_entry("ground", "B.rvt")])  # the text of the error
+    entry.LAST_RESULT_FILE = saved.path
+    assert entry._save_last([an_entry("ground", "B.rvt")]) is None
