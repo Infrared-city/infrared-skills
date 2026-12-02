@@ -22,6 +22,27 @@ API detail: https://infrared.city/docs/sdk/ (agents: https://infrared.city/docs/
 ## 2. Install
 
 Dynamo in Revit 2026 runs CPython 3.9.12. It has no pip. So the packages are built outside Revit.
+The plugin installs this skill only, not the cookbook. So the app folder comes from GitHub.
+
+**Do it for the user.** The command `/infrared:dynamo-install` does the steps below. Or run the
+script, on the Windows machine that has Revit, with any Python 3.9 or later:
+
+```text
+python scripts/install_dynamo.py
+```
+
+The script is beside this page, in `skills/use-infrared/scripts/`. It downloads
+`cookbook/apps/revit-dynamo`, runs `build_libs.py` (about 50 MB of wheels), deletes an earlier
+install, unzips the libs into `%APPDATA%\Infrared\revit-dynamo` and prints the path of the `.dyn`.
+Close Dynamo and Revit first: an open graph holds the files of an earlier install.
+Options: `--source` a local app folder, `--zip` a built zip, `--target` another libs folder,
+`--ref` a branch or tag, `--force` a target folder that is not an Infrared install.
+
+On macOS or Linux there is no libs folder, so the script builds the zip and stops
+(`--zip-out` names the file). The wheels are Windows wheels on every host, so the zip is the same.
+The user copies it to the Windows machine and unzips it into `%APPDATA%\Infrared\revit-dynamo`.
+
+**By hand.** The same three steps:
 
 1. On any machine with Python 3.9 or later and pip, run `python build_libs.py` in the app folder. It downloads the wheels of `infrared-sdk[geodata]==1.0.0` for Python 3.9 on Windows x64 and writes `build/infrared-dynamo-libs.zip` (about 50 MB).
 2. Unzip it into `%APPDATA%\Infrared\revit-dynamo` (the libs folder). The folder must hold `ir_dynamo`, `ir_revit`, `dynamo` and the SDK packages.
@@ -40,7 +61,7 @@ The zip holds Windows x64 packages only. The script refuses an SDK other than 1.
 
 Lead a new user through these steps, one at a time. The README has the same steps as a table ("A first session, from zero").
 
-1. Unzip the libs zip into `%APPDATA%\Infrared\revit-dynamo`. Delete an earlier version first.
+1. Run `python scripts/install_dynamo.py` for the user (or let the user unzip the libs zip into `%APPDATA%\Infrared\revit-dynamo`; delete an earlier version first).
 2. In Revit, open Manage > Dynamo and open `dynamo\IR_Analysis.dyn` from that folder.
 3. `help`: the Watch node lists every word.
 4. `set-key`: the user pastes the API key in the dialog. One time.

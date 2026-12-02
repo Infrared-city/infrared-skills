@@ -26,7 +26,7 @@ Each row is one step. Type the text of the "Type" column in the `command` node a
 
 | Step | Do this | Type | What you get |
 |---|---|---|---|
-| 1. Folder | Unzip `infrared-dynamo-libs.zip` into `%APPDATA%\Infrared\revit-dynamo`. Delete an earlier version first. | | The folder holds `ir_dynamo`, `ir_revit`, `dynamo` and the SDK packages. |
+| 1. Folder | Ask your agent to install it, or unzip `infrared-dynamo-libs.zip` into `%APPDATA%\Infrared\revit-dynamo`. Delete an earlier version first. | | The folder holds `ir_dynamo`, `ir_revit`, `dynamo` and the SDK packages. |
 | 2. Script | In Revit, open Manage > Dynamo. Open `dynamo\IR_Analysis.dyn` from that folder. | | Three nodes: `command`, the Python node, Watch. |
 | 3. Words | Read the list of words. | `help` | The Watch node lists every word, with examples. |
 | 4. Key | Paste your API key in the dialog and press Save. | `set-key` | `API key saved.` You do this one time. |
@@ -100,6 +100,12 @@ PWC does not take terrain.
 ## Install
 
 Choose one way.
+
+**Ask your agent.** With the Infrared plugin installed (see the repository README), type
+`/infrared:dynamo-install`, or say "install the Infrared script for Revit". The agent runs
+`install_dynamo.py` from the skill: it gets this folder, builds the libs and unzips them into
+`%APPDATA%\Infrared\revit-dynamo`. Close Dynamo and Revit first. You need Python 3.9 or later on
+the machine. On a Mac the agent only builds the zip: you copy it to the Windows machine.
 
 **Download.** Get `infrared-dynamo-libs.zip`. Unzip it into this folder:
 `%APPDATA%\Infrared\revit-dynamo`. The folder must now hold `ir_dynamo`, `ir_revit`,
