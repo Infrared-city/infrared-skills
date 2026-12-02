@@ -1,0 +1,233 @@
+{
+  "Uuid": "224d933f-3cd6-4896-bc4a-6ab7fd1fb404",
+  "IsCustomNode": false,
+  "Description": "Infrared analysis for Revit 2026. Select the buildings in Revit, type a command (for example svf, or help), press Run.",
+  "Name": "IR_Analysis",
+  "ElementResolver": {
+    "ResolutionMap": {}
+  },
+  "Inputs": [
+    {
+      "Id": "4bf0c51c712f4db7a8d245475da7dc00",
+      "Name": "command",
+      "Type": "string",
+      "Type2": "string",
+      "Value": "help",
+      "Description": "The command, for example: svf both context run. Type help to see every word.",
+      "SelectedIndex": 0
+    }
+  ],
+  "Outputs": [
+    {
+      "Id": "fc8607e669eb4194bea1abb351e3366b",
+      "Name": "Watch",
+      "Type": "unknown",
+      "InitialValue": "",
+      "Description": "Visualizes a node's output"
+    }
+  ],
+  "Nodes": [
+    {
+      "ConcreteType": "CoreNodeModels.Input.StringInput, CoreNodeModels",
+      "NodeType": "StringInputNode",
+      "InputValue": "help",
+      "Id": "4bf0c51c712f4db7a8d245475da7dc00",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "f55204bddbf14f7d91c5ad7b09be79ab",
+          "Name": "",
+          "Description": "String",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Creates a string"
+    },
+    {
+      "ConcreteType": "PythonNodeModels.PythonNode, PythonNodeModels",
+      "Code": "# Infrared analysis for Revit. No logic here: all of it is in the libs folder.\n# IN[0] is the command line. The buildings are the selection of Revit.\nimport os, sys, traceback\ntry:\n    # The folder of the unzipped libs. INFRARED_DYNAMO_LIBS names another folder.\n    libs = os.environ.get('INFRARED_DYNAMO_LIBS') or os.path.join(os.environ.get('APPDATA', ''), 'Infrared', 'revit-dynamo')\n    if not os.path.isdir(os.path.join(libs, 'ir_revit')):\n        raise RuntimeError('The Infrared libs are not in %s. Unzip infrared-dynamo-libs.zip there (see the README).' % libs)\n    if libs not in sys.path:\n        sys.path.insert(0, libs)\n    # Forget the loaded ir_* modules: the next import reads every edited file again.\n    # (importlib.reload one by one can leave an old module in place.)\n    for name in [m for m in sys.modules if m.split('.')[0] in ('ir_dynamo', 'ir_revit')]:\n        del sys.modules[name]\n    from ir_revit.entry import run\n    OUT = run(command=IN[0])\nexcept Exception:\n    OUT = ['Script error (also in ~/.infrared/revit-dynamo-runs.log):'] + traceback.format_exc().splitlines()\n    try:\n        with open(os.path.join(os.path.expanduser('~'), '.infrared', 'revit-dynamo-runs.log'), 'a') as log:\n            log.write('=== script error\\n' + traceback.format_exc() + '\\n')\n    except Exception:\n        pass\n",
+      "Engine": "CPython3",
+      "EngineName": "CPython3",
+      "VariableInputPorts": true,
+      "Id": "6212656f0f1b44c3b5c99dbbc7884439",
+      "NodeType": "PythonScriptNode",
+      "Inputs": [
+        {
+          "Id": "34f24ccbf3d54cfd93b0960f8a5b9af4",
+          "Name": "IN[0]",
+          "Description": "Input #0",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Outputs": [
+        {
+          "Id": "f4ce9c72bf1f4354bc238a748c5811ec",
+          "Name": "OUT",
+          "Description": "Result of the python script",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Runs an embedded Python script."
+    },
+    {
+      "ConcreteType": "CoreNodeModels.Watch, CoreNodeModels",
+      "WatchWidth": 900.0,
+      "WatchHeight": 520.0,
+      "Id": "fc8607e669eb4194bea1abb351e3366b",
+      "NodeType": "ExtensionNode",
+      "Inputs": [
+        {
+          "Id": "1977f6d17f7b407a83c053197f26580e",
+          "Name": "",
+          "Description": "Node to show output from",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Outputs": [
+        {
+          "Id": "3e752b81390545aa88c722ddc5684821",
+          "Name": "",
+          "Description": "Node output",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Visualizes a node's output"
+    }
+  ],
+  "Connectors": [
+    {
+      "Start": "f55204bddbf14f7d91c5ad7b09be79ab",
+      "End": "34f24ccbf3d54cfd93b0960f8a5b9af4",
+      "Id": "a82e8f48c1ed4a05a46944cde11abbd0",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "f4ce9c72bf1f4354bc238a748c5811ec",
+      "End": "1977f6d17f7b407a83c053197f26580e",
+      "Id": "b93f9059d2fe4b16b57a55dc0ff2bcc1",
+      "IsHidden": "False"
+    }
+  ],
+  "Dependencies": [],
+  "NodeLibraryDependencies": [],
+  "EnableLegacyPolyCurveBehavior": true,
+  "Thumbnail": "",
+  "GraphDocumentationURL": null,
+  "ExtensionWorkspaceData": [
+    {
+      "ExtensionGuid": "28992e1d-abb9-417f-8b1b-05e053bee670",
+      "Name": "Properties",
+      "Version": "3.4",
+      "Data": {}
+    }
+  ],
+  "Author": "",
+  "Linting": {
+    "activeLinter": "None",
+    "activeLinterId": "7b75fb44-43fd-4631-a878-29f4d5d8399a",
+    "warningCount": 0,
+    "errorCount": 0
+  },
+  "Bindings": [],
+  "View": {
+    "Dynamo": {
+      "ScaleFactor": 1.0,
+      "HasRunWithoutCrash": false,
+      "IsVisibleInDynamoLibrary": true,
+      "Version": "3.4.1.0",
+      "RunType": "Manual",
+      "RunPeriod": "1000"
+    },
+    "Camera": {
+      "Name": "_Background Preview",
+      "EyeX": -17.0,
+      "EyeY": 24.0,
+      "EyeZ": 50.0,
+      "LookX": 12.0,
+      "LookY": -13.0,
+      "LookZ": -58.0,
+      "UpX": 0.0,
+      "UpY": 1.0,
+      "UpZ": 0.0
+    },
+    "ConnectorPins": [],
+    "NodeViews": [
+      {
+        "Id": "4bf0c51c712f4db7a8d245475da7dc00",
+        "Name": "command",
+        "IsSetAsInput": true,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": true,
+        "X": 0.0,
+        "Y": 0.0
+      },
+      {
+        "Id": "6212656f0f1b44c3b5c99dbbc7884439",
+        "Name": "Python Script (Analysis)",
+        "IsSetAsInput": false,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": true,
+        "X": 620.0,
+        "Y": 0.0
+      },
+      {
+        "Id": "fc8607e669eb4194bea1abb351e3366b",
+        "Name": "Watch",
+        "IsSetAsInput": false,
+        "IsSetAsOutput": true,
+        "Excluded": false,
+        "ShowGeometry": true,
+        "X": 0.0,
+        "Y": 260.0
+      }
+    ],
+    "Annotations": [
+      {
+        "Id": "755a68c609644f86be52f03c34a58671",
+        "Title": "1. Select the buildings in Revit, or type select here, press Run and click them. 2. Type a command here. 3. Press Run. Examples: svf | pwc run | wind 5 270 run | solar both context run | daylight facades model run keep | show-last legend exact | export-obj | set-key | help. Without the word run it is a free preview of the cost.",
+        "DescriptionText": " ",
+        "IsExpanded": true,
+        "WidthAdjustment": 0.0,
+        "HeightAdjustment": 0.0,
+        "Nodes": [
+          "4bf0c51c712f4db7a8d245475da7dc00"
+        ],
+        "HasNestedGroups": false,
+        "Left": -10.0,
+        "Top": -110.0,
+        "Width": 560.0,
+        "Height": 190.0,
+        "FontSize": 14.0,
+        "GroupStyleId": "00000000-0000-0000-0000-000000000000",
+        "InitialTop": -30.0,
+        "InitialHeight": 80.0,
+        "TextblockHeight": 80.0,
+        "Background": "#FFFFAA45"
+      }
+    ],
+    "X": 60.0,
+    "Y": 160.0,
+    "Zoom": 0.8,
+    "Notes": []
+  }
+}
