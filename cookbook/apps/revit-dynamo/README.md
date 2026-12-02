@@ -196,7 +196,9 @@ Type `help` to see every word. The words can be in any order.
 
 Other commands: `show-last` draws the saved results again, free (it takes `legend`
 and `gradient`). `clear` deletes every result from the model. The script saves the last paid result of each target in
-`.infrared\revit-dynamo-last-result.json` in your user folder. `export-obj` writes an
+`.infrared\revit-dynamo-last-result.json` in your user folder. The free preview says
+when a paid result of the same analysis is saved for the open model: the server keeps
+no result, so a second run of the same analysis is a second cost. `export-obj` writes an
 OBJ file for the platform upload, free (see "Export to the Infrared platform").
 `set-key` opens the API key dialog.
 

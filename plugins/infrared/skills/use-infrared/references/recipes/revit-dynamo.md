@@ -130,7 +130,7 @@ selection in the same model again.
 
 1. Reads the location, the selected elements (Solid and Mesh geometry, in feet) and the terrain. Solar, UTCI, PWC and TCS take the weather of the nearest public station within 50 km; the Watch text names it with its distance (`Weather: station ..., 1.2 km from the site.`) and asks to check Manage > Location above 20 km. Read this line before you explain a result.
 2. Converts to the SDK frame: metres, x east, y north, origin at the south-west corner of the polygon bounding box, turned by true north. The polygon is the box of the result elements plus the margin; the `Area:` line gives its size.
-3. `preview_area` (free) or `run_area_and_wait` (paid). Revit does not respond during the run: 30 seconds to 5 minutes.
+3. `preview_area` (free) or `run_area_and_wait` (paid). Wind speed takes the three steps instead (`run_area`, poll, `merge_area_jobs(strategy="directional_blend")`): the default merge leaves seams where the wind tiles overlap. Revit does not respond during the run: 30 seconds to 5 minutes.
 4. Places the ground grid by the SDK rule (row 0 is the south edge, `bounds` gives the place, the cell centre is at `(col + 0.5, row + 0.5)` cells from the south-west corner). A "Grid alignment check" line in the Watch text compares this rule with a one-cell shift.
 5. Colours each cell with the SDK renderer (`render_grid_image_local` and the platform colour registry): one pixel per cell.
 6. Draws the result and the legend, saves the result for `show-last`, and writes the status text to the Watch node and to the log.

@@ -9,7 +9,7 @@ from typing import Any, Dict, List
 
 import pytest
 
-from ir_revit import entry
+from ir_revit import entry, last_result
 
 
 def an_entry(target: str = "ground", document: str = "A.rvt") -> Dict[str, Any]:
@@ -32,7 +32,7 @@ def an_entry(target: str = "ground", document: str = "A.rvt") -> Dict[str, Any]:
 def saved(monkeypatch: pytest.MonkeyPatch, tmp_path: Any) -> Any:
     """The file of the saved results, the drawn documents, and the open model."""
     path = str(tmp_path / "last-result.json")
-    monkeypatch.setattr(entry, "LAST_RESULT_FILE", path)
+    monkeypatch.setattr(last_result, "FILE", path)
     monkeypatch.setattr(entry, "_document", lambda: SimpleNamespace(PathName="B.rvt", Title="B"))
     drawn: List[str] = []
 
@@ -73,15 +73,15 @@ def test_an_entry_of_an_earlier_version_is_drawn(saved: Any) -> None:
 def test_a_damaged_file_does_not_stop_the_next_save(saved: Any) -> None:
     with open(saved.path, "w", encoding="utf-8") as handle:
         handle.write('{"entries": [{"target": "gro')  # a write that stopped
-    assert entry._load_last() is None
-    entry._save_last([an_entry("ground", "B.rvt")])
-    assert [e["target"] for e in entry._load_last()["entries"]] == ["ground"]
+    assert last_result.load() is None
+    last_result.save([an_entry("ground", "B.rvt")])
+    assert [e["target"] for e in last_result.load()["entries"]] == ["ground"]
 
 
 def test_the_write_leaves_no_half_file(saved: Any) -> None:
-    entry._save_last([an_entry("ground", "B.rvt")])
+    last_result.save([an_entry("ground", "B.rvt")])
     assert not os.path.isfile(saved.path + ".new")
-    assert entry._load_last()["entries"][0]["document"] == "B.rvt"
+    assert last_result.load()["entries"][0]["document"] == "B.rvt"
 
 
 def test_two_runs_in_one_minute_are_not_the_same_run() -> None:
@@ -97,14 +97,14 @@ def test_two_runs_in_one_minute_are_not_the_same_run() -> None:
 
 def test_a_save_that_fails_is_reported(saved: Any, tmp_path: Any) -> None:
     """The user paid for the result: a save that fails must not look like a save."""
-    entry.LAST_RESULT_FILE = str(tmp_path / "no-such-folder" / "last-result.json")
-    assert entry._save_last([an_entry("ground", "B.rvt")])  # the text of the error
-    entry.LAST_RESULT_FILE = saved.path
-    assert entry._save_last([an_entry("ground", "B.rvt")]) is None
+    last_result.FILE = str(tmp_path / "no-such-folder" / "last-result.json")
+    assert last_result.save([an_entry("ground", "B.rvt")])  # the text of the error
+    last_result.FILE = saved.path
+    assert last_result.save([an_entry("ground", "B.rvt")]) is None
 
 
 def test_the_lock_is_free_after_a_save(saved: Any) -> None:
-    assert entry._save_last([an_entry("ground", "B.rvt")]) is None
+    assert last_result.save([an_entry("ground", "B.rvt")]) is None
     assert not os.path.isfile(saved.path + ".lock")
 
 
@@ -113,24 +113,52 @@ def test_a_lock_of_a_revit_that_is_gone_does_not_stop_a_save(saved: Any) -> None
     lock = saved.path + ".lock"
     open(lock, "w").close()
     os.utime(lock, (0, 0))  # older than LOCK_STALE_S
-    assert entry._save_last([an_entry("ground", "B.rvt")]) is None
-    assert entry._load_last()["entries"][0]["target"] == "ground"
+    assert last_result.save([an_entry("ground", "B.rvt")]) is None
+    assert last_result.load()["entries"][0]["target"] == "ground"
 
 
 def test_a_second_save_keeps_the_target_of_the_first(saved: Any) -> None:
-    entry._save_last([an_entry("ground", "B.rvt")])
-    entry._save_last([an_entry("facades", "B.rvt")])
-    assert sorted(e["target"] for e in entry._load_last()["entries"]) == ["facades", "ground"]
+    last_result.save([an_entry("ground", "B.rvt")])
+    last_result.save([an_entry("facades", "B.rvt")])
+    assert sorted(e["target"] for e in last_result.load()["entries"]) == ["facades", "ground"]
 
 
 def test_a_save_waits_for_the_other_window_and_does_not_erase_it(
     saved: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A lock that another Revit holds: this save reports it, the file is not touched."""
-    monkeypatch.setattr(entry, "LOCK_WAIT_S", 0.2)
-    entry._save_last([an_entry("ground", "B.rvt")])
+    monkeypatch.setattr(last_result, "LOCK_WAIT_S", 0.2)
+    last_result.save([an_entry("ground", "B.rvt")])
     open(saved.path + ".lock", "w").close()  # the other window is writing now
-    problem = entry._save_last([an_entry("facades", "B.rvt")])
+    problem = last_result.save([an_entry("facades", "B.rvt")])
     assert problem and "another Revit window" in problem
-    assert [e["target"] for e in entry._load_last()["entries"]] == ["ground"]
+    assert [e["target"] for e in last_result.load()["entries"]] == ["ground"]
     os.remove(saved.path + ".lock")
+
+
+def test_a_save_stops_when_another_window_took_the_lock(
+    saved: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A save slower than LOCK_STALE_S: the other window took the lock and wrote."""
+    last_result.save([an_entry("ground", "B.rvt")])
+    monkeypatch.setattr(last_result, "_lock_mark", lambda: "9999 0.000")  # the other window
+    problem = last_result.save([an_entry("facades", "B.rvt")])
+    assert problem and "took the lock" in problem
+    assert [e["target"] for e in last_result.load()["entries"]] == ["ground"]
+    os.remove(saved.path + ".lock")  # the mark of the other window stays behind
+
+
+def test_the_lock_is_only_stolen_from_a_window_that_is_gone() -> None:
+    """A window that waits never takes a lock that another window still uses."""
+    assert last_result.LOCK_STALE_S > last_result.LOCK_WAIT_S
+
+
+def test_the_preview_says_a_paid_result_of_the_same_analysis_is_saved(saved: Any) -> None:
+    """The server keeps no result: the user must know that a run costs again."""
+    write(saved.path, [an_entry("ground", "B.rvt")])
+    outs = {"ground": {"analysis_type": "sky-view-factors"}}
+    note = last_result.already(outs, "B.rvt")
+    assert "show-last" in note[0] and "ground" in note[0]
+    assert last_result.already(outs, "C.rvt") == []
+    assert last_result.already({"facades": {"analysis_type": "sky-view-factors"}}, "B.rvt") == []
+    assert last_result.already({"ground": {"analysis_type": "wind-speed"}}, "B.rvt") == []

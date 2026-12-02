@@ -9,7 +9,6 @@ joins them.
 from __future__ import annotations
 
 import datetime
-import json
 import math
 import os
 import time
@@ -20,6 +19,7 @@ from ir_dynamo import command as command_line
 from ir_dynamo import command_help, payloads, settings, summary, targets
 
 from . import (
+    last_result,
     revit_apikey,
     revit_display,
     revit_export,
@@ -33,11 +33,6 @@ from . import (
 # Dynamo keeps the Watch text nowhere. Each run writes its lines here, so the
 # user (or a helper) can read the last run. The API key is never in these lines.
 LOG_FILE = os.path.join(os.path.expanduser("~"), ".infrared", "revit-dynamo-runs.log")
-LAST_RESULT_FILE = os.path.join(
-    os.path.expanduser("~"), ".infrared", "revit-dynamo-last-result.json"
-)
-LOCK_WAIT_S = 60.0
-LOCK_STALE_S = 30.0
 
 
 def _log(lines: List[str]) -> None:
@@ -298,6 +293,8 @@ def _analysis(cmd: Any, elements: Any) -> List[str]:
             # the error is (the network and the disk raise OSError, not ValueError).
             lines.append("Error on %s: %s" % (surface, error))
     lines += picked_notes + notes
+    if not cmd.paid and outs:
+        lines += last_result.already(outs, doc.PathName or doc.Title)
     if len(outs) > 1:
         lines.append(
             "%s of both targets: %s."
@@ -329,7 +326,7 @@ def _analysis(cmd: Any, elements: Any) -> List[str]:
             )
     if entries:
         # Paid results are kept: "show-last" draws them again for free.
-        problem = _save_last(entries)
+        problem = last_result.save(entries)
         if problem:
             lines.append(
                 "Warning: this result is drawn, but it was not saved for show-last (%s). "
@@ -337,84 +334,6 @@ def _analysis(cmd: Any, elements: Any) -> List[str]:
             )
         lines += [_show(entry, cmd.legend, cmd.gradient) for entry in entries]
     return lines
-
-
-def _load_last() -> Any:
-    """The saved data, or None when the file is missing or damaged."""
-    if not os.path.isfile(LAST_RESULT_FILE):
-        return None
-    try:
-        with open(LAST_RESULT_FILE, "r", encoding="utf-8") as handle:
-            return json.load(handle)
-    except (OSError, ValueError):
-        return None  # the next save writes the file again
-
-
-def _take_lock() -> str:
-    """Hold the saved file while this process reads it and writes it again.
-
-    Two Revit windows of one user that save at the same time would both read the old
-    file and then write their own result over the other one. The lock makes the second
-    one wait. A lock older than ``LOCK_STALE_S`` is from a Revit that is gone.
-
-    Returns "held" (free it later), "busy" (another window has it: do not write) or
-    "none" (this system gives no lock file: write, and let the write say what is wrong).
-    """
-    lock = LAST_RESULT_FILE + ".lock"
-    end = time.time() + LOCK_WAIT_S
-    while True:
-        try:
-            os.close(os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
-            return "held"
-        except OSError as error:
-            if not isinstance(error, FileExistsError):
-                return "none"  # no folder, or no rights: the write says what is wrong
-            try:
-                if time.time() - os.path.getmtime(lock) > LOCK_STALE_S:
-                    os.remove(lock)
-                    continue
-            except OSError:
-                pass
-            if time.time() >= end:
-                return "busy"  # another Revit holds it: _save_last does not write
-            time.sleep(0.1)
-
-
-def _free_lock() -> None:
-    try:
-        os.remove(LAST_RESULT_FILE + ".lock")
-    except OSError:
-        pass
-
-
-def _save_last(entries: List[Dict[str, Any]]) -> Optional[str]:
-    """Write the entries; entries of a target that did not run now are kept.
-
-    The write goes to a temporary file and takes the place of the old one in one step,
-    so a full disk or a closed Revit cannot leave a half file: the paid results stay.
-    Returns the text of the error, or None after a write that was good.
-    """
-    # The pid is in the name: two Revit processes of the same user save at the same
-    # time, and one temporary file for both would mix the two writes.
-    temp = "%s.%d.new" % (LAST_RESULT_FILE, os.getpid())
-    lock = _take_lock()
-    if lock == "busy":
-        # Writing without the lock would take the result of the other window with it.
-        return "another Revit window is saving a result; it did not end in %.0f s" % LOCK_WAIT_S
-    try:
-        with open(temp, "w", encoding="utf-8") as handle:
-            json.dump(targets.merge_entries(_load_last(), entries), handle)
-        os.replace(temp, LAST_RESULT_FILE)
-        return None
-    except (OSError, TypeError, ValueError) as error:
-        try:
-            os.remove(temp)
-        except OSError:
-            pass
-        return str(error) or error.__class__.__name__
-    finally:
-        if lock == "held":
-            _free_lock()
 
 
 def _show(entry: Dict[str, Any], range_mode: str, gradient: bool) -> str:
@@ -436,7 +355,7 @@ def _show(entry: Dict[str, Any], range_mode: str, gradient: bool) -> str:
 
 def _show_last(cmd: Any) -> List[str]:
     """Draw the saved results of this model again, without a new run (``show-last``)."""
-    data = _load_last()
+    data = last_result.load()
     if data is None:
         return ["There is no saved result yet. Run an analysis first."]
     entries = targets.load_entries(data)

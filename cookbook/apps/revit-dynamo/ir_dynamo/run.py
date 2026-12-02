@@ -15,6 +15,7 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 import numpy as np
 
 from . import (
+    area_run,
     env,
     grid_check,
     ground_cover,
@@ -311,14 +312,23 @@ def run_analysis(
             say("server %d/%d jobs" % (state.succeeded, state.total))
 
         say("running: %s" % cost)
-        run = client.run_area_and_wait(
-            payload,
-            frame.polygon,
-            buildings=buildings,
-            vegetation=vegetation,
-            ground_materials=materials,
-            on_progress=progress,
-        )
+        if row.sdk_type == "wind-speed":
+            # Wind tiles are 512 m with a step of 256 m, so they overlap.
+            # run_area_and_wait takes the default merge, which keeps the centre of each
+            # tile and leaves seams. Wind speed needs the directional blend, so the run
+            # is sent, polled and merged here (references/analyses/01-wind-speed.md).
+            run = area_run.run_wind(
+                client, payload, frame, buildings, vegetation, materials, wind_direction, say
+            )
+        else:
+            run = client.run_area_and_wait(
+                payload,
+                frame.polygon,
+                buildings=buildings,
+                vegetation=vegetation,
+                ground_materials=materials,
+                on_progress=progress,
+            )
         say("reading the result")
         if surface == "ground":
             out["result"] = results.ground_points(frame, run, draw[0], draw[1])
