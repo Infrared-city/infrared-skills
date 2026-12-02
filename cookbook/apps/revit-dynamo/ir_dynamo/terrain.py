@@ -9,9 +9,8 @@ with 9 numbers per triangle, Revit-frame metres.
 * ``corner_heights``: the terrain height at the four corners of each result cell.
 
 NOTE (stop-gap): this host-side height sampler exists only because infrared-sdk
-1.0.0 does not export the kernel's terrain lookup (``ir_geo::terrain_sample``
-in infrared-core). When a later SDK exports it, replace ``Sampler`` by that
-call and delete the loop below.
+1.0.0 does not export the terrain lookup of its kernel. When a later SDK
+exports it, replace ``Sampler`` by that call and delete the loop below.
 """
 
 from __future__ import annotations
@@ -99,7 +98,9 @@ class Sampler:
         xs = xy[order, 0]
         # One lookup per element walked the whole terrain each time: a model of
         # 4765 elements with terrain did not end (live run 2026-11-12).
-        near = np.all(self._high >= xy.min(axis=0) - EPS, axis=1) & np.all(self._low <= xy.max(axis=0) + EPS, axis=1)
+        near = np.all(self._high >= xy.min(axis=0) - EPS, axis=1) & np.all(
+            self._low <= xy.max(axis=0) + EPS, axis=1
+        )
         for t in self.tri[near]:
             (ax, ay, az), (bx, by, bz), (cx, cy, cz) = t
             det = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
