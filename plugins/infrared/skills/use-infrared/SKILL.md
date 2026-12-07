@@ -33,6 +33,7 @@ Read [geospatial-crs](references/geospatial-crs.md) before a job, [grid-conventi
 | High-throughput backend (many sites, queue, cache) | Python service | [python-fastapi-app](references/recipes/python-fastapi-app.md), `cookbook/apps/python-fastapi` |
 | SketchUp, Blender or other CAD | Ruby or Python, same API | [sketchup-plugin](references/recipes/sketchup-plugin.md), [blender](references/recipes/blender.md) |
 | Upload your own data to the platform (no code) | none | [platform-byo-upload](references/platform-byo-upload.md) |
+| Run a city once, compare design variants, pay only for changes, viewer or report page | Python or TypeScript | [saved-city](references/saved-city.md) |
 
 Every row: read [building-fast-apps](references/building-fast-apps.md) for speed.
 ## Concepts and guidance
@@ -49,7 +50,7 @@ Every row: read [building-fast-apps](references/building-fast-apps.md) for speed
 
 ### Inputs: your data first
 
-- Your own buildings, trees and ground are the main path ([byo-inputs](references/byo-inputs.md)). Ask what the user has
+- Your own buildings, trees, ground and installations are the main path ([byo-inputs](references/byo-inputs.md)). Ask what the user has
   (BIM, Rhino, IFC, GeoJSON). Public data (Overture, city data) is a fallback. Its source and heights vary: say so. Getting data and shaping it for the SDK are two separate jobs: read [shaping-data](references/shaping-data.md) first.
 - Sensors: ground, facades and roofs, or own points ([09](references/analyses/09-facade-terrain.md)). Terrain and far
   shade (128 m reach in 1.0): [11](references/analyses/11-terrain-and-context.md). Time: [03](references/03-time-period.md).
@@ -57,11 +58,11 @@ Every row: read [building-fast-apps](references/building-fast-apps.md) for speed
 ### Area runs and results
 
 The SDK cuts the area into 512 m tiles, uploads the geometry once, sends one job for each tile and
-analysis, polls, and merges. A failed tile raises (no map with holes). A repeat of the same request while its jobs are still kept on the server is not billed again. There is no result cache: a new run later is billed in full.
+analysis, polls, and merges. A failed tile raises (no map with holes). The server keeps each job 24 hours: the same job again within that time is not billed. A job that fails on the server is refunded.
 - Always read values with the helper: `result.physical_grid()` (Python), `areaGridValuesF32(result)` (TypeScript).
   Never read the raw array: its stored type differs by analysis. NaN means no value. A facade at 0.0 is real. Ground cells under buildings can be 0.0: mask them with the footprints before a mean or a minimum.
 - Use a fixed colour scale for each analysis: [rendering-results-well](references/recipes/rendering-results-well.md).
-- Cost: preview first (free, local). Price from `would_bill_jobs`: one job is one tile for one analysis.
+- Cost: one job is one tile for one analysis. On request, `preview_area` gives a fast estimate (free); `exact=True` the exact plan. `max_tokens` caps a run.
 
 ## Python
 
@@ -118,13 +119,12 @@ Facades and roofs: `surfaceRenderBuffers(columns)`. TypeScript pages and apps: s
 
 ## Other topics
 - Cookbook notebooks `00_quickstart` to `09_all_analyses` in [`cookbook/`](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook).
-- Platform files: [upload](references/platform-byo-upload.md) (ask: SDK data or platform files?).
-- [Facade results on your model](references/surface-results-integration.md), [jobs](references/async-and-jobs.md), [recipes](references/recipes/hackathon-tools.md).
+- Platform files: [upload](references/platform-byo-upload.md) (ask: SDK data or platform files?). [Facade results on your model](references/surface-results-integration.md), [jobs](references/async-and-jobs.md), [recipes](references/recipes/hackathon-tools.md).
 
 ## Silent traps (none of these raise an error)
 - A frame error (see Coordinates): lat/lon swapped, Y-up, centimetres, origin not at the south-west corner. An open mesh. Overlapping solids: facades at 0 ([geometry-pitfalls](references/geometry-pitfalls.md)).
 - Weather left out of a thermal or solar request: billed, then fails. Use `from_weatherfile_payload`.
 - No `ground_geometry` means a flat plane. Terrain in `buildings` gives a shattered mesh.
-- Night hours in a `direct-sun-hours` window count as sun. Shade beyond 128 m past a tile is missing. A bare UTCI request (no `physics="advanced"`, `ground_materials`, `vegetation`, terrain) gives flat one-colour maps. Use the rich call in [07](references/analyses/07-thermal-comfort-utci.md). A UTCI window may include dark hours: `advanced` models the afterglow after sunset.
-- Interior entities must be nested. `preview_area` without `payload=` prices the wind grid. Wind speed: always merge with `strategy="directional_blend"`, or tiles show seams.
+- Night hours in a `direct-sun-hours` window count as sun. Shade beyond 128 m past a tile is missing. UTCI uses `advanced` physics by default (same price); local wind only with `physics="advanced-wind"`. Without `ground_materials`, `vegetation`, installations and terrain the maps are flat: use the call in [07](references/analyses/07-thermal-comfort-utci.md).
+- Interior entities must be nested. `preview_area` without `payload=` prices the wind grid. Wind speed joins with no seams: no `strategy` argument is needed.
 End of task: read [references/reflection-and-feedback.md](references/reflection-and-feedback.md) once.

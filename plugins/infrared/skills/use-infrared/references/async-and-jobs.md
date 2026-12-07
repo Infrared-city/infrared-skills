@@ -92,8 +92,10 @@ TypeScript has the same steps: `runArea`, `checkAreaState`, `mergeAreaJobs`,
 
 - Each job has an idempotency key. If a submit gets no answer, the SDK sends the same key
   again, and the server returns the job that it has. You do not pay two times.
-- A failed or refused job gets a new key on a retry. That is a new, billed job.
-- The server has **no result cache**. The same run again is billed again. Cache in your app:
+- A job that fails on the server is refunded automatically, in full. The refund is a separate row
+  in your ledger, without a job id. A retry of a failed job is a new, billed job.
+- The server keeps each job 24 hours. The same job again within that time is not billed again.
+  After that, the same run is billed again. Cache in your app:
   hash every input and reuse the stored result
   ([recipes/persistence-and-users.md](recipes/persistence-and-users.md)).
 - **HTTP 402 (no credits):** the SDK stops the submit and sets

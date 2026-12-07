@@ -49,8 +49,13 @@ more, because wind tiles step 256 m.
   25 tiles gave about 250 tokens, 27 facade jobs about 270.
 - So tokens are roughly `tiles x tokens per job x number of analyses`: 10 per job,
   50 for pedestrian wind comfort and every `-advanced-wind` variant, 0 for wind factors.
-- Run the preview before every large run. Read `estimated_cost_tokens`.
-- The same request sent again within the job retention window (some days) is not billed again. There is no result cache: after that window, or for a changed request, it is billed in full.
+- The preview is a fast estimate by default (free, sends no job). `exact=True` gives the exact
+  job plan (slow on a large city). Read `estimated_cost_tokens`. Price on request; it is not a
+  required step before a run.
+- To stop a run that would cost more than a budget, pass `max_tokens` (`maxTokens`). An analysis
+  that would take the run over the cap sends no job, and the call raises with the price.
+- The server keeps each job 24 hours. The same job sent again within that time is not billed again.
+  After that, or for a changed request, it is billed in full. A job that fails on the server is refunded.
 
 ## Speed ceiling, from the request limit
 

@@ -12,7 +12,7 @@ request = TcsModelRequest.from_weatherfile_payload(
     payload=TcsModelBaseRequest(
         analysis_type=AnalysesName.thermal_comfort_statistics,
         subtype=TcsSubtype.heat_stress,        # thermal_comfort, heat_stress or cold_stress
-        physics="advanced",                    # as for UTCI: afterglow after sunset, same price
+        # physics: "advanced" is the default, as for UTCI. "advanced-wind" adds local wind (costs more).
     ),
     location=Location(latitude=48.208, longitude=16.371),
     time_period=tp, weather_data=rows,         # as in the UTCI page

@@ -7,8 +7,6 @@ Run: shape of the call is in [../python/weather-and-time.md](../python/weather-a
 Doc: <https://infrared.city/docs/sdk/1.0/python/analyses/index.md>
 
 ```python
-import time
-
 from infrared_sdk import WindModelRequest
 from infrared_sdk.analyses.types import AnalysesName
 
@@ -17,14 +15,8 @@ request = WindModelRequest(
     wind_speed=4.5,         # float, m/s, 0 or more. Do not round an EPW mean.
     wind_direction=270,     # whole degrees (int), wind FROM this bearing (270 = from the west)
 )
-# Wind speed: ALWAYS merge with the directional blend. The default merge shows seams.
-schedule = client.run_area(request, polygon, buildings=buildings)
-known = {}                                   # job states, reused between checks
-while not client.check_area_state(schedule, known=known).is_complete:
-    time.sleep(1)
-result = client.merge_area_jobs(schedule, strategy="directional_blend",
-                                wind_direction_deg=request.wind_direction)
-speed = result.physical_grid()          # m/s, NaN = no value
+result = client.run_area_and_wait(request, polygon, buildings=buildings, vegetation=trees)
+speed = result.physical_grid()          # m/s, NaN = no value; tiles join with no seams
 ```
 
 ## Parameters
@@ -35,15 +27,14 @@ speed = result.physical_grid()          # m/s, NaN = no value
 | `wind_direction` | int | Meteorological: 0 = from north, 90 = from east. Values outside 0-360 wrap. A fraction is refused |
 | `latitude`, `longitude` | optional | Ignored by wind |
 
-Wind takes buildings, trees and ground. It has no `ground_geometry`, no `context_geometry` and no facade sensors. When the meshes sit on terrain, set `terrain_alignment="to-ground"` (default `"as-is"`): it lowers each mesh so its lowest point is at z = 0.
+Wind takes buildings, trees and ground. It reads no terrain, no `context_geometry` near the tile and no facade sensors. Each building stands on z = 0 with its height above its own ground, also when your scene sits on terrain. `terrain_alignment` has no effect on wind.
 
 ## Tiles
 
-Wind tiles are 512 m with a step of 256 m, so they overlap. Always merge wind speed with
-`strategy="directional_blend"` (Python `merge_area_jobs`, TypeScript `mergeAreaJobs`): it
-blends the overlaps along the wind direction. The default merge keeps the centre of each tile
-and leaves visible seams. `run_area_and_wait` uses the default merge, so use the three steps
-above for wind speed. Pedestrian wind comfort is a class map and uses the default merge.
+Wind tiles overlap. The SDK blends wind speed along the wind direction by itself, so the tiles
+join with no seams. You do not need a `strategy` argument (`run_area_and_wait`, `runAreaAndWait`,
+and a merge with no `strategy` all blend). In Python, pedestrian wind comfort computes the wind fields
+first and then classifies the blended wind, so its classes do not step at a tile edge either.
 
 ## Pitfalls
 

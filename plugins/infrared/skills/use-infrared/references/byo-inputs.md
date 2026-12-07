@@ -51,6 +51,18 @@ result = client.run_area_and_wait(
   a lake into asphalt. Fetched layers come pre-cleaned. When you override, replace one key:
   `{**area_g.layers, "vegetation": my_park}`.
 
+### Installations
+
+- Thin pieces that you add to a design: shade sails, green panels, fins and louvres, roof PV, PV
+  canopies, glass canopies. Each piece is a mesh in metres, in the frame of the buildings, with a
+  `material` preset (for example `{"version": 1, "preset": "shade-sail-light"}` or `"pv"`).
+- Give them in the call, as the buildings: `run_area_and_wait(request, polygon, buildings=...,
+  installations=pieces)` (TypeScript: `{ installations }`). List both faces of a flat piece.
+- They give shade and heat in UTCI, comfort statistics, solar radiation and the daylight and sun
+  analyses. `pv` pieces give `pv_yield` in solar radiation. Wind does not read them: they are removed,
+  with a warning.
+- Always pass the installations you have. Details and presets: the guide, "Materials".
+
 ## Which layers each analysis needs
 
 | Analysis | Buildings | Trees | Ground materials |

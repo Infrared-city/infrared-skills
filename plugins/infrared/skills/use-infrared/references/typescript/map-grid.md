@@ -90,15 +90,13 @@ Pedestrian wind comfort is classes: use `result.legend`, not a ramp. See
 Change `analysisType`. Wind models use a 256 m tile grid with overlap, so the same area
 has more tiles: preview again.
 
-Wind speed: always merge with the directional blend. The default merge crops each
-tile at its centre and leaves visible seams in a wind field:
+Wind speed: the SDK blends the tiles along the wind direction by itself, so they join with no
+seams. No `strategy` option is needed:
 
 ```ts
 const input = { analysisType: "wind-speed", windSpeed: 5, windDirection: 270 } as const;
-const schedule = await client.runArea(input, polygon, { buildings });
-while (!(await client.checkAreaState(schedule)).isComplete) await new Promise((r) => setTimeout(r, 1000));
-const result = await client.mergeAreaJobs(schedule, { strategy: "directional_blend", windDirectionDeg: input.windDirection });
+const result = await client.runAreaAndWait(input, polygon, { buildings });
 ```
 
-`mergeAreaJobs` throws when a tile failed: you never get a map with holes. Weather analyses also need `weatherData`,
+`runAreaAndWait` and `mergeAreaJobs` throw when a tile failed: you never get a map with holes. Weather analyses also need `weatherData`,
 `latitude`, `longitude` and `dateFilters` (see [facades-3d.md](facades-3d.md)).

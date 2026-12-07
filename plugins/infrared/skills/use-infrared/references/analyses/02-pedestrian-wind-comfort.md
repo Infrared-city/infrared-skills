@@ -22,6 +22,9 @@ classes = result.physical_grid()        # class codes; NaN = no value
 labels = result.legend                  # class names, indexed by the code
 ```
 
+The Python SDK first computes the wind fields from the hourly weather, then classifies the blended wind of
+the site. Neighbour tiles read one smooth wind field, so the class does not step at a tile edge.
+
 ## Parameters
 
 - `criteria` (`PwcCriteria`): `vdi_3787`, `lawson_1970`, `lawson_2001`, `lawson_lddc`, `davenport`,

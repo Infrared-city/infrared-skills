@@ -88,9 +88,9 @@ Bad input gets HTTP 422 with a clear message, before anything is billed:
 7. **Several analyses, same site.** Keep the same buildings object and the
    same client. All analyses except wind share one tile grid. On the same grid and
    layers they also share the uploads. Wind has its own grid.
-8. **Wind speed: always merge with the directional blend.** The default merge
-   crops each tile at its centre and leaves visible seams in a wind field.
-   `analyses.run_area` does it for wind:
+8. **Wind speed joins with no seams.** The SDK blends the tiles along the wind
+   direction by itself. The app code still names the blend, which gives the
+   same result:
 
    ```python
    schedule = client.run_area(request, polygon, buildings=buildings)
@@ -336,7 +336,7 @@ The cookbook app ran for real on SDK 1.0.0: preview of a 200 m site
 (1 tile, 1 job), then one sky view factor run with three own buildings
 (a tower, an L-shaped block and a courtyard block). The PNG showed each
 building at its input position, north up, with lower sky view in the
-courtyard. A wind speed run on a 500 m site (4 tiles, public buildings,
-directional blend) showed no seams at the tile edges. FastAPI `TestClient`
+courtyard. A wind speed run on a 500 m site (4 tiles, public buildings)
+showed no seams at the tile edges. FastAPI `TestClient`
 checks: over 100 tiles and bad polygons give 422, eight equal requests at the
 same moment give one run.

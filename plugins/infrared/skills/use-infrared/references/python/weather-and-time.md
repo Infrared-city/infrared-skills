@@ -103,8 +103,8 @@ solar = SolarRadiationModelRequest.from_weatherfile_payload(
 print(len(winter_rows), "winter hours")      # 990
 ```
 
-The UTCI default has a wall afterglow of about 3 hours and a ground lag of about 43 minutes,
-and no memory over days. The air comes from the weather file.
+The UTCI default (`advanced`) keeps the afterglow of each ground material and of the walls after
+sunset, and has no memory over days. The air comes from the weather file.
 Comfort materials are optional fields on the UTCI and TCS request:
 `wall_albedo`, `wall_absorptivity`, `canopy_transmissivity`, `ground_albedo`, `ground_dt_max`.
 
