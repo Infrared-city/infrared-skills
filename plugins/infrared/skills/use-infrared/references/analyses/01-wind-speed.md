@@ -34,7 +34,8 @@ Wind takes buildings, trees and ground. It reads no terrain, no `context_geometr
 Wind tiles overlap. The SDK blends wind speed along the wind direction by itself, so the tiles
 join with no seams. You do not need a `strategy` argument (`run_area_and_wait`, `runAreaAndWait`,
 and a merge with no `strategy` all blend). In Python, pedestrian wind comfort computes the wind fields
-first and then classifies the blended wind, so its classes do not step at a tile edge either.
+first and then classifies the blended wind, so its classes do not step at a tile edge either
+(details in [02](02-pedestrian-wind-comfort.md)).
 
 ## Pitfalls
 

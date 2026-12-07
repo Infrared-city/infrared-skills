@@ -23,7 +23,9 @@ labels = result.legend                  # class names, indexed by the code
 ```
 
 The Python SDK first computes the wind fields from the hourly weather, then classifies the blended wind of
-the site. Neighbour tiles read one smooth wind field, so the class does not step at a tile edge.
+the site. Neighbour tiles read one smooth wind field, so the class does not step at a tile edge. If the
+server cannot give the wind fields, or no hour has wind, each tile uses its own wind and the run says
+so in a warning.
 
 ## Parameters
 
