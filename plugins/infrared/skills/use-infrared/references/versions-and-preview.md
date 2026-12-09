@@ -74,6 +74,6 @@ Read the cache rules in [saved-city](saved-city.md), "Price, cache and repeats".
 | `physics`: `standard`, `advanced`, `advanced-wind` | `advanced` and `standard` | adds `advanced-wind`; default `advanced` |
 | UTCI class-hour share layers (`utci-output: "histogram"`) | no | yes ([07](analyses/07-thermal-comfort-utci.md)) |
 | Terrain fields on thermal requests (`ground_geometry`, `terrain_alignment` in the base request) | set on the built request | in the base request |
-| Cloud storage `client.storage` (share links, report pages) | no | yes (see the SDK guide) |
+| Cloud storage `client.storage` (share links, report pages) | no | yes ([sharing-and-report-pages](sharing-and-report-pages.md)) |
 
 Do not mix: a notebook or script that works on 1.0 stays valid. Add 1.3 calls only where you control the installed version.

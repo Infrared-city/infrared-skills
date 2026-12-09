@@ -72,3 +72,11 @@ Keep the product quiet and readable. Take data colours from the legend of the an
 - A saved-view restore in Studio overrides your camera and map state. Re-apply the site camera and base map after a restore, drop stale map overlays it restores, and keep facade tiles hidden until the user asks.
 - Take time steps of a flood run from the result manifest. Do not hard-code them.
 - Cards read the newest finished run per (settings set, analysis), and only runs made with the current settings. (**SHOULD**)
+
+## Share results outside the host  (**MAY**; the secret rules are **MUST M6**)
+
+- A report page is a second viewer for the same saved city: people without your host open a link and see the city in 3D, pick an analysis and a variant. It costs no tokens and needs no server. A new variant shows without a new publish. How to make one: the skill `use-infrared`, reference `sharing-and-report-pages` (preview).
+- Put the provenance in the page title or description: the iTwin, the iModel and the changeset the run used. A reader then knows which model state the page shows.
+- Share tokens and report passwords are secrets (**M6**). Never put them in code, logs, screenshots or the package. A share token is shown once, when the link is made: store it only where the user asked, and rotate or revoke a link that leaked.
+- Do not claim the page is live before you read its review state: a held version leaves the old one online.
+- The free plan makes private report pages only.

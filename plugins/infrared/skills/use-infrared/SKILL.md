@@ -34,7 +34,8 @@ Read [geospatial-crs](references/geospatial-crs.md) before a job, [grid-conventi
 | Web app for many users (sign-in, secret key) | TypeScript front end + Cloudflare Worker proxy | [cloudflare-proxy](references/typescript/cloudflare-proxy.md), `cookbook/apps/cloudflare-proxy`, [persistence-and-users](references/recipes/persistence-and-users.md) |
 | High-throughput backend (many sites, queue, cache) | Python service | [python-fastapi-app](references/recipes/python-fastapi-app.md), `cookbook/apps/python-fastapi` |
 | SketchUp, Blender or other CAD | Ruby or Python, same API | [sketchup-plugin](references/recipes/sketchup-plugin.md), [blender](references/recipes/blender.md) |
-| Edit a design, compare variants, own viewer (preview) | Saved city, 1.3 builds | [saved-city](references/saved-city.md) |
+| Edit a design, compare variants (preview) | Saved city, 1.3 builds | [saved-city](references/saved-city.md) |
+| Share results: report page, share link, own viewer (preview) | `client.storage`, 1.3 builds | [sharing-and-report-pages](references/sharing-and-report-pages.md) |
 | Infrared inside a BIM or CAD host (iTwin, plugin) | TypeScript backend | skill `itwin-integration` |
 | Upload your own data to the platform (no code) | none | [platform-byo-upload](references/platform-byo-upload.md) |
 
@@ -112,7 +113,6 @@ const grid = areaGridValuesF32(result as AreaResult);      // Float32Array, NaN 
 Facades and roofs: `surfaceRenderBuffers(columns)`. TypeScript pages and apps: see the table above.
 
 ## Docs for agents
-
 - Guide: <https://infrared.city/docs/sdk/>. The whole guide as one file: <https://infrared.city/docs/sdk/sdk.md>
 - Page index: <https://infrared.city/docs/sdk/llms.txt>, <https://infrared.city/docs/sdk/1.0/llms.txt>. Each page is Markdown too: add `index.md` (for example <https://infrared.city/docs/sdk/1.0/python/sdk/index.md>)
 
