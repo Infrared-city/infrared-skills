@@ -48,7 +48,7 @@ Levels: **MUST** (with an ID from `SKILL.md`) breaks correctness. **SHOULD** is 
 
 ## 6. Card honesty
 
-- **MUST M19** State the reference: "27 m/s peak at 1.75 m; free stream at that height 16.9 m/s". A factor alone misleads. The free stream is the inflow speed at the slice height, not the storm speed. Name both heights when you show a storm speed (a 10 m reference wind and a 1.75 m slice are not the same).
+- **MUST M19** State the reference: "27 m/s peak at 1.75 m; free stream at that height 16.7 m/s". A factor alone misleads. The free stream is the inflow speed at the slice height, not the storm speed. Name both heights when you show a storm speed (a 10 m reference wind and a 1.75 m slice are not the same).
 - Show the absolute peak first.
 - **MUST M19** Do not headline an outlier. Our first Cp card said +2.5, but only 24 of 31,491 faces were above 1.0 (all on slab faces). Use p99, drop slab faces and compare the headline with a second method. A Cp peak above about 1.2 on a mean field is a red flag.
 - Say what the run did not model: no trees, a fixed wind speed and direction, a steady field.
@@ -77,7 +77,7 @@ Levels: **MUST** (with an ID from `SKILL.md`) breaks correctness. **SHOULD** is 
 | Slices exist only at a few heights. | The volume output has tiers. A low tier gives few slices. | Ask for the full volume tier when you need slices every 5 m. Take the heights from the manifest. |
 | Results sit half a window away. | The service window origin is the centre. The SDK frame is the south-west corner. | One conversion in one place. Look at the result over a known building (**M9**). |
 | Facade pressure headline says Cp +2.5. | The cell solids and added installations made edge faces. Single roof-rim cells gave the peak. Only 24 of 31,491 faces were above 1.0. | Send the building solids unchanged for facade pressure. Headline an area-weighted p98 of Cp, not the maximum. Drop slab faces. A Cp above about 1.2 on a mean field is a red flag. |
-| The card says "x1.61" and users read 37 m/s. | The factor was against the inflow speed at 1.75 m (16.9 m/s), not against the 23 m/s reference wind at 10 m. | Lead with the peak in m/s. Name both references and both heights: "27 m/s peak at 1.75 m; x1.6 of the 16.9 m/s upwind speed at that height; x1.17 of the 23 m/s reference wind at 10 m". |
+| The card says "x1.61" and users read 37 m/s. | The factor was against the inflow speed at 1.75 m (16.7 m/s), not against the 23 m/s reference wind at 10 m. | Lead with the peak in m/s. Name both references and both heights: "27 m/s peak at 1.75 m; x1.6 of the 16.7 m/s upwind speed at that height; x1.17 of the 23 m/s reference wind at 10 m". |
 | A streamline runs through a facade. | The coarse slice cannot show a thin wall, so the line steps through the gaps. | Trace against the request solids and stop the line at a solid cell (section 4). |
 | The first request after a code change gets HTTP 403 "error code: 1010". | The edge protection blocks the default Node user agent, sometimes after the job is paid. | Send an explicit `User-Agent` on every call, including the result downloads. |
 | A restart of the host loses a running job and its money. | The job id lived only in memory. | Save the job id when you submit. After a restart, resume polling by that id. A case with no saved id is marked lost, with a plain message. Stop the poller when the backend is disposed. |
