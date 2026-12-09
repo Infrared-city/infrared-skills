@@ -1,0 +1,67 @@
+# Experimental: 3D wind service
+
+> **Experimental.** This service is not part of the Infrared SDK. Access is on request from Infrared. The API and the outputs may change. Follow the service documentation you receive first. This page holds the rules we found when we drew its results in a BIM viewer.
+
+Levels: **MUST** (with an ID from `SKILL.md`) breaks correctness. **SHOULD** is the pattern we found best. **MAY** is our choice.
+
+## 1. What it computes
+
+- A volume simulation of wind around the buildings of one window (a CFD model on a regular grid). It is slower and gives more than the SDK ground wind analysis.
+- Outputs: wind speed and direction on the ground grid at pedestrian height; horizontal slices at heights such as 1.75, 5, 15, 25, 35 and 45 m; streamlines (lines with a height); a facade pressure coefficient (Cp) per surface in a second model; a volume file for custom slices.
+- A run takes one wind speed and one direction. For other speeds, scale a field (the speed is a linear scalar on a wind-factor field: a maintainer note, test it). For other directions, run each direction as its own case.
+- Use the SDK wind analysis when a ground map is enough. It is faster and priced by the SDK.
+
+## 2. Flow of a call
+
+1. Send the request with the model name, the window, the wind and the buildings. You get a `call_id`.
+2. Poll the job until it is done. Do not retry on your own after a failure: show the error.
+3. Read the result manifest. It lists each file with its kind, variable, unit, height and time. **SHOULD** let the display follow the manifest: a new height needs no code.
+4. Download the files you keep. The service keeps them for a few days only.
+5. The token stays in the backend (**M6**). Send an explicit `User-Agent` on every request to the service and its result host.
+
+## 3. The request
+
+- **MUST M9** The window origin is the CENTRE of the window. Building metres are measured from the same centre. Never use the SDK south-west frame here. A wrong origin put every result half a window away.
+- **MUST M13** Every building is ONE closed manifold mesh: every edge in exactly two triangles. An open mesh is refused. Roofs are part of the building solid.
+- **MUST M13** Do not put two overlapping shells in ONE entry: the service refuses them. The same shells as two entries give their union.
+- **MUST M13** A thin sheet (a roof plate, a deck, a stand plate) is not solid for the model. Do not send per-triangle slabs: they vanish. Sample the sheet into cells of the model's cell size, make it a few cells thick, and turn each face-connected group of cells into ONE closed mesh. "Worked" means cell counts and a picture. It is not a validation.
+- **MUST M13** For a facade pressure run send the building solids unchanged. Cell solids and added installations gave a false peak Cp (above 2) from their edge faces.
+- The model has no trees. Do not send them. Say so on the card. Nothing goes below z = 0.
+- **MAY** Window size: use the limits of the service catalogue (for the main model 256 to 1024 m, rounded up to 64 m in our use). The facade pressure model has a smaller limit: ask.
+- The model cell size is about 2 m. The output slices above the pedestrian height are on a coarser grid (about 10 m). A 4 m thin object can show in a high slice and a 1 m object may not. Say it when you read a thin feature from a high slice.
+- **SHOULD** Run each case only after a per-case approval (section 7).
+
+## 4. Converting results
+
+- Ground field: cut it into coloured tiles with the legend of the manifest and draw it as a ground result (`result-converter.md`, `visualisation.md` section 1). Check the corners and the flip first (**M17**).
+- Slices: one textured quad per height in the air at ground plus height. One active height per layer. Read the heights from the manifest.
+- Streamlines: polylines in world space, coloured per vertex with the wind ramp. Build the static lines once. The result has no vertical component, so lines stay level at their height. Say so.
+- **SHOULD** Stop streamlines at walls. The slices above the pedestrian height have coarse cells, so a thin roof or wall is empty only where a cell centre falls in it, and a line steps through the gaps and is drawn through the facade. Trace against the request solids: cut every solid at the line height, draw the segments into a 1 m grid with the inside filled (one solid at a time, so overlapping solids do not cancel), and stop a line at such a cell.
+- The volume file cannot be drawn directly in a BIM viewer. Read it in the backend for a sample at x, y, z or for a custom slice.
+- Arrows: use a coarse grid on the active slice. Take the direction from the nearest streamline vertex at that height.
+- Facade Cp: dots or small quads on the facade, coloured with the legend, are fine. Read the reference speed and height that Cp used.
+
+## 5. Where to look
+
+- Show the pedestrian-height slice for walkways and the pitch level slice for open areas inside a stadium or a court.
+- **MUST M19** A speed read back from the colours of a slice (through the ramp) is for a picture, not for a number. Numbers come from the value files.
+
+## 6. Card honesty
+
+- **MUST M19** State the reference: "27 m/s peak at 1.75 m; free stream at that height 16.9 m/s". A factor alone misleads. The free stream is the inflow speed at the slice height, not the storm speed. Name both heights when you show a storm speed (a 10 m reference wind and a 1.75 m slice are not the same).
+- Show the absolute peak first.
+- **MUST M19** Do not headline an outlier. Our first Cp card said +2.5, but only 24 of 31,491 faces were above 1.0 (all on slab faces). Use p99, drop slab faces and compare the headline with a second method. A Cp peak above about 1.2 on a mean field is a red flag.
+- Say what the run did not model: no trees, a fixed wind speed and direction, a steady field.
+
+## 7. Approval and cost
+
+- **MUST M5** A run needs a per-case approval. Until the user confirms, a command returns `needs_approval` and nothing starts. An AI agent never holds an approval. Never start a run in a loop.
+- Show what runs (speed, direction, window) before the user presses Run.
+- The service has a daily start limit. Count your starts and show the limit.
+- Real calls run only when the feature is on (a switch in your backend). Run states: queued, running, done, failed.
+
+## 8. Checks
+
+- The service accepts the request. Cell counts and a picture of the solids over the model.
+- Look at the slice and the streamlines over the model from above and from the side before you claim a result (**M20**).
+- Check that a known sheltered place is slower and a known gap between two buildings is faster.

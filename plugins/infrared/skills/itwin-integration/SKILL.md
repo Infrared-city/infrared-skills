@@ -36,7 +36,7 @@ A sentence with no label is explanation. The reference files tag each section wi
 | M10 | For ground analyses, put the buildings around the site in `buildings`, not in `context`. | The SDK removes such context inside the detail zone: shadows stop at tile edges. | A tile-lattice overlay at the lowest-sun hour shows no straight shadow seam. |
 | M11 | Estimate memory per tile and refuse a tile over budget BEFORE the price. | A WebAssembly out-of-memory kills the worker after you paid. | A test with an oversize tile. |
 | M12 | Build payloads with the right time keys and check every payload against a key whitelist. | The SDK drops an unknown key without an error: the run uses a default window. | A whitelist test. |
-| M13 | Requests to a separate 3D (volume) service: send closed manifold meshes; for wind and flood make thin sheets into watertight cell solids, but for facade pressure send the building solids unchanged (cell solids gave a false peak); a projected terrain grid in metres that covers the domain. Follow that service's origin rule. | The service refuses the request or the roof vanishes. | The service accepts it. A picture and a cell count. |
+| M13 | Requests to the experimental 3D wind and flood services ([wind](references/experimental-3d-wind.md), [flood](references/experimental-flood.md)): send closed manifold meshes; for wind and flood make thin sheets into watertight cell solids, but for facade pressure send the building solids unchanged (cell solids gave a false peak); a projected terrain grid in metres that covers the domain. Follow that service's origin rule. | The service refuses the request or the roof vanishes. | The service accepts it. A picture and a cell count. |
 | M14 | Terrain comes from a bare-earth DTM. Never a surface model (DSM) as bare earth. | Roofs and trees become ground. Flood pits. | Compare the DTM with a known level. Look for pits. |
 | M15 | Facade tiles: decode meshopt in the backend and write plain GLBs (no meshopt extension left). Use the SDK's own tileset. Keep the shared layout once. | A host CSP can block WebAssembly, so the renderer's meshopt and Draco decoders fail. Copies of the layout exhaust memory. | A facade layer draws within the memory limit. |
 | M16 | Move result tiles to the model's heights. | Results float or sink. | A side view: tiles touch the ground. |
@@ -75,6 +75,7 @@ and product choices such as "read the live model" are examples. Replace them. Th
 | F | Result converter and drawing | [result-converter](references/result-converter.md), [visualisation](references/visualisation.md) |
 | G | Cards, zone statistics, drawn areas | [widget-queries](references/widget-queries.md) |
 | H | Package and clean-install test | [tests-and-checks](references/tests-and-checks.md) |
+| X | **Experimental:** 3D wind and flood services (access on request, not in the SDK) | [3D wind](references/experimental-3d-wind.md), [flood](references/experimental-flood.md) |
 
 Do the ground drape before facades. Ground needs one WebP decoder. Facades need a decoder and meshopt.
 

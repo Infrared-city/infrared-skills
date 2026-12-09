@@ -60,9 +60,9 @@ Features marked **(preview)** exist only in 1.3 test builds (TypeScript `1.3.0-n
 - Sub-areas (`addArea`, `areaStats`, `compare`, `combine`) are in `1.3.0-next.2` and `1.3.0rc2` only **(preview)**.
 - Store precision: ground values are stored in steps (for example 0.1 for UTCI and wind; solar 0.1 kWh/m2). A short evening window can show only two colours: choose windows with enough sun. For checks use the exact float grid (`exportGeoTiff`).
 
-## 6. Rules for a separate 3D (volume) simulation service  (**MUST M13**; service-specific)
+## 6. Experimental 3D wind and flood services  (**MUST M13**)
 
-If your product also calls a service for 3D wind or flooding, follow ITS documentation first. These rules held for the one we used:
+These services are experimental and not part of the SDK. Read [experimental-3d-wind](experimental-3d-wind.md) and [experimental-flood](experimental-flood.md). The rules below are the short form:
 - Every building is ONE closed manifold mesh: every edge in exactly two triangles. An open mesh is refused. Overlapping boxes in ONE entry were refused, the same boxes as two entries gave their union.
 - A thin sheet (a roof, a deck, a plate) is not solid for such a model. Thousands of overlapping per-triangle slabs vanished. Sample the sheet into cells of the model's own cell size, make it a few cells thick, and turn each face-connected group of cells into ONE closed mesh.
 - The service has its own cell size and its output slices can be coarser than the cells above the ground layer: a thin object can show at one height and not at another.
