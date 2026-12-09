@@ -1,5 +1,7 @@
 # SDK versions: stable and preview
 
+1.3 is in preview and will be published on npmjs.org and PyPI; until then the preview install below needs access from Infrared.
+
 Read this first if you use the saved city, the new physics tiers or anything marked "preview". Checked against SDK 1.3.0-next.2 (TypeScript) and 1.3.0rc2 (Python).
 
 ## What is released and what is a preview
