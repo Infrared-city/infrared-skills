@@ -30,9 +30,12 @@ Features marked **(preview)** exist only in 1.3 test builds (TypeScript `1.3.0-n
   The SDK drops an unknown top-level key WITHOUT an error. Keep a whitelist of payload keys and refuse anything else before you send.
 - A window is a date span with a DAILY hour range: "1 Mar 08 to 30 Sep 18" means hours 08 to 18 of every day. One hour: start hour equals end hour. Hours are local standard time of the weather file.
   An hour range across midnight is refused for solar and thermal analyses. One run gives ONE value per cell for its window (no time series): 36 forecast hours are 36 runs.
-- Sun hours counts hourly samples inclusive at both ends: a 12 to 18 h window gives up to 7, not 6. Say it on the card or use an exclusive end. (**MUST M19**)
-- Thermal comfort `physics`: leave it unset (default `advanced` in 1.3 builds) or use `advanced-wind` (the local wind of the site; several times the price per tile; **SHOULD** where wind matters). `advanced-moist` is the old name of `standard`.
-  `v1` and `detail` are retired. Sun analyses take no `physics` (a `TypeError`). **(preview)**
+- Sun hours counts hourly samples inclusive at both ends: a 12 to 18 h window gives up to 7, not 6. Say it on the card or use an exclusive end (send the end hour minus one). Store a flag on the run record so old runs keep their end. (**MUST M19**)
+- Validate the study window and the layer before you ask the price. Pick a "hottest day" from the weather file first (highest daily maximum dry-bulb, ties to the higher daily mean, then the earlier date): it is free.
+- Send an explicit `User-Agent` on every request to a 3D service and its result host. The default Node agent got HTTP 403 "error code: 1010" from edge protection, once after the job was paid.
+- Do not use the npm `geotiff` package inside the SDK worker (it pulls a web-worker shim and crashed the worker). Write minimal GeoTIFF bytes and check them with the service.
+- Thermal comfort `physics`: leave it unset (default `advanced` in 1.3 builds) or use `advanced-wind` (the local wind of the site; several times the price per tile; **SHOULD** where wind matters). `advanced-moist` is the old name of `standard`. Check `physics` against the closed set of tiers before the request.
+  `v1` and `detail` are deprecated (they run as `standard` with a warning). Sun analyses take no `physics` (a `TypeError`). **(preview)**
 - Wind speed: use the directional blend merge (`strategy="directional_blend"`; the default in 1.3 builds). A wind-speed run takes ONE speed and ONE direction, and each pair is its own paid layer. The speed is a linear scalar on a wind-factor field.
   For a forecast hour you can scale the nearest of several direction layers (your own logic: test the linearity).
 - Weather: a station lookup, or your own EPW file (`parseEpw(text).filterHours({ period })`). A gap in the weather inside the window stops the run before billing. Hours in a typical-year EPW run 1 to 24.

@@ -12,7 +12,7 @@ The translator ([translator](translator.md)) turns the model into SDK inputs. It
 | Ground materials | `client.groundMaterials.getArea(polygon, { analysisType })` (Python: `client.ground_materials.get_area`) | `ground`, where the model has no ground |
 | Bare-earth terrain | An open or licensed bare-earth DTM (for example DeltaDTM, CC BY 4.0, about 30 m) | `layers.terrain` for the far ring, and any flood or 3D service that takes terrain |
 
-- Pass `analysisType`. The SDK then uses the read margin of that analysis (363 m for the wind analyses, 544 m for the others). Omit it for the widest margin, which fits every analysis.
+- Pass `analysisType`. The SDK then uses the read margin of that analysis (it differs by reader: for buildings 256 m for the wind analyses and 384 m for the others; trees and ground materials use larger values; read the margin from the SDK result and check it for your version). Omit it for the widest margin, which fits every analysis.
 - Read the area GROWN by that margin around your site box.
 - Some regions have no Infrared city data. There the SDK reads Overture Maps. In TypeScript this needs `hyparquet`. In Python it needs the `[geodata]` extra.
 - A read can fail for some tiles. The result lists `failedTiles`. Their data is MISSING: show a warning and count the tiles. (**MUST M18**: missing data must be shown.)

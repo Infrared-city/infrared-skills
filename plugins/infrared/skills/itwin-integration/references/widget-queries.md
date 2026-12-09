@@ -25,8 +25,9 @@ Levels: **MUST** (with an ID), **SHOULD**, **MAY**. All reads here use the store
 
 ## 3. Mean or p90  (**SHOULD**; ignoring the reason risks **M19**)
 
-- SUMS and SHARES (solar radiation, sun hours, hours at a stress level) use the MEAN of the zone. In every open zone the p90 equals the clear-sky value, so the p90 is the same everywhere and hides shade.
+- SUMS and SHARES (solar radiation, sun hours, hours at a stress level) use the MEAN of the zone. In most open zones the p90 equals the clear-sky value, so the p90 is the same everywhere and hides shade.
   In our audit solar chips said the same value on 7 of 9 zones, and sun hours on 14 of 18.
+- Card, chip and alert SHOULD use the same statistic. Check that they agree before you ship.
 - INTENSITIES (UTCI, wind speed, flood depth) use the p90, because the hot or windy part of a zone is the question. For wind safety the MAX can be right.
 - **MUST M19:** the card number, the chip and the alert use ONE rule per analysis.
 - When the spread between zones is small, add contrast: show the p10 beside the p90 (shade against sun).

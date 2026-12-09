@@ -63,3 +63,12 @@ Keep the product quiet and readable. Take data colours from the legend of the an
 - Prepare sequences once: keep sequence ground graphics on the GPU, attach facade tiles of a sequence hidden (transparency override), and show or hide per step.
 - Measure an orbit and compare. Textured facades: 58 ms (95th percentile) against 92 ms for 1 m cells as geometry, in one test.
 - Keep any photoreal 3D city layer off in tests: it can cost money and time.
+
+## Extra rules from field checks
+
+- **MUST M24** Report HTML never reaches the renderer raw. Use an allow-list sanitiser first.
+- Use the `MarkerSet` default cluster radius. A custom radius stopped all clustering in Studio. Check clustering in the live app after any change.
+- Keep viewport solar shadows off by default: the result layer already carries the shade. In one Studio check shadows cost 71 ms per frame (p50) against 6 ms with them off.
+- A saved-view restore in Studio overrides your camera and map state. Re-apply the site camera and base map after a restore, drop stale map overlays it restores, and keep facade tiles hidden until the user asks.
+- Take time steps of a flood run from the result manifest. Do not hard-code them.
+- Cards read the newest finished run per (case, analysis), and only runs made with the case's settings.

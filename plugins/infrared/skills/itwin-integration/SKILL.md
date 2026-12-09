@@ -14,7 +14,7 @@ Bentley iTwin Studio is the main example. The patterns hold for any host that ha
 
 | Level | Meaning | What you do |
 |---|---|---|
-| **MUST** | Breaks correctness, security, money or the platform if you ignore it. It has an ID (M1 to M22), a reason and a check. | Do it. Run the check. Put the proof in your report. |
+| **MUST** | Breaks correctness, security, money or the platform if you ignore it. It has an ID (M1 to M24), a reason and a check. | Do it. Run the check. Put the proof in your report. |
 | **SHOULD** | The pattern we found best. It has a trade-off. | Use it unless you have a reason. Write the reason if you differ. |
 | **MAY** | An example or a choice: our UI, colours, zone names, numbers, names of modules. | Replace it freely. |
 
@@ -27,25 +27,31 @@ A sentence with no label is explanation. The reference files tag each section wi
 | M1 | Run the SDK only where WebAssembly is allowed (a Node backend or a worker). Never in a renderer whose CSP blocks WASM (Studio). | The SDK does not load. | No SDK import in the frontend bundle. The app prices a tiny city. |
 | M2 | Choose the API endpoint on purpose. Production is the default. Set `INFRARED_BASE_URL` explicitly if you need another endpoint, guard it in code and log it at start. | You bill real jobs by mistake, or hit the wrong system. | A test of the guard. The start log shows the endpoint. |
 | M3 | Call `initializeCore()` once in every worker, thread or process that uses the SDK. | `CoreNotReadyError`. | A fresh worker prices a tiny city. |
-| M4 | Keep heavy CPU work off the host's UI thread (in Studio, the backend main thread). Use workers and async APIs. | One blocking call freezes the whole window. | An event-loop delay probe. Log the maximum at start and during a run. |
-| M5 | Ask the exact price first. Cap every run (about 1.2 x the exact price). Log every token. Never start a run without a price. | Unplanned spend. | A test that start refuses an unpriced run. |
-| M6 | Keep keys and tokens in the backend. Never in the frontend, a log, a screenshot, a URL or the package. | Leaked credentials. | Search the package and bundles for key patterns. |
+| M4 | Keep heavy CPU work off the host's UI thread (in Studio, the backend main thread). No CPU work over about 20 ms in a handler, route or timer. Use workers and async APIs. | One blocking call freezes the whole window. | An event-loop delay probe. Log the maximum at start and during a run. |
+| M5 | Ask the exact price first. Cap every run (about 1.2 x the exact price). Log every token. Never start a run without a price. Check the study window and the layer BEFORE the price. Start a paid run only with an explicit confirm flag. | Unplanned spend (a window the resolver refused was still billed). | A test that start refuses an unpriced or unconfirmed run. |
+| M6 | Keep keys and tokens in the backend. Never in the frontend, a log, a screenshot, a URL or the package. Mask known secrets in every error that crosses to the frontend and check every reply. Read developer key files only from folders the host lists, never from a package. | Leaked credentials. | Search the package and bundles for key patterns and key files. A test: a handler that throws a key reaches the frontend masked. |
 | M7 | Read the saved city by following its links. Never build store paths. Never parse a layer id. | Reads break when the format changes. | No path literals in code. |
 | M8 | Choose a layer by its facts (analysis, kind, period). Choose a part layer only by its part name. Refuse an ambiguous match. | You draw the wrong layer. | Tests of the layer picker. |
-| M9 | Use ONE frame: the SDK frame (metres, origin at the south-west corner of the city polygon). Convert once, in one place. | Results sit in the wrong place. | The inputs overlay on the model. A known building lies where it should. |
+| M9 | Use ONE frame: the SDK frame (metres, origin at the south-west corner of the bounding box of the city polygon). Convert once, in one place. | Results sit in the wrong place. | The inputs overlay on the model. A known building lies where it should. |
 | M10 | For ground analyses, put the buildings around the site in `buildings`, not in `context`. | The SDK removes such context inside the detail zone: shadows stop at tile edges. | A tile-lattice overlay at the lowest-sun hour shows no straight shadow seam. |
 | M11 | Estimate memory per tile and refuse a tile over budget BEFORE the price. | A WebAssembly out-of-memory kills the worker after you paid. | A test with an oversize tile. |
 | M12 | Build payloads with the right time keys and check every payload against a key whitelist. | The SDK drops an unknown key without an error: the run uses a default window. | A whitelist test. |
-| M13 | Requests to a separate 3D (volume) service: send closed manifold meshes, thin sheets as solids, a projected terrain grid in metres that covers the domain. Follow that service's origin rule. | The service refuses the request or the roof vanishes. | The service accepts it. A picture and a cell count. |
+| M13 | Requests to a separate 3D (volume) service: send closed manifold meshes; for wind and flood make thin sheets into watertight cell solids, but for facade pressure send the building solids unchanged (cell solids gave a false peak); a projected terrain grid in metres that covers the domain. Follow that service's origin rule. | The service refuses the request or the roof vanishes. | The service accepts it. A picture and a cell count. |
 | M14 | Terrain comes from a bare-earth DTM. Never a surface model (DSM) as bare earth. | Roofs and trees become ground. Flood pits. | Compare the DTM with a known level. Look for pits. |
-| M15 | Facade tiles: decode meshopt in the backend, use the SDK's own tileset, keep the shared layout once. | The renderer cannot read meshopt. Copies of the layout exhaust memory. | A facade layer draws within the memory limit. |
+| M15 | Facade tiles: decode meshopt in the backend and write plain GLBs (no meshopt extension left). Use the SDK's own tileset. Keep the shared layout once. | A host CSP can block WebAssembly, so the renderer's meshopt and Draco decoders fail. Copies of the layout exhaust memory. | A facade layer draws within the memory limit. |
 | M16 | Move result tiles to the model's heights. | Results float or sink. | A side view: tiles touch the ground. |
 | M17 | Draw a ground result where the model has ground, right way up, with the corners in the right order. | A flipped or shifted picture. | The overlay on a known building. |
 | M18 | Never show data you did not get. A fallback is not shown as real. A future climate needs a made weather file with its provenance on the card. | A false result. | A missing input shows a plain reason. |
 | M19 | Recompute every number a card shows by a second method. It must be plausible and it must tell places apart. | A wrong or empty headline. | The numbers table is in the report. |
 | M20 | LOOK at the overlay or screenshot before you claim a result. Attach it. | Confident, wrong numbers from a misaligned input. | Pictures in the report. |
-| M21 | In iTwin Studio use public iTwin.js APIs only. Keep the Studio lint green. | The app is refused or breaks on update. | The lint command is green. |
-| M22 | Serve tiles from a loopback server with a session token. Close it on deactivate. | Other programs read your results. | A test of the bind address. |
+| M21 | In iTwin Studio use public iTwin.js APIs only. Keep the Studio lint green. Do not use `@alpha` APIs: keep per-iTwin state in a store you own, keyed by iTwin and iModel. | The app is refused or breaks on update. | The lint command is green. |
+| M22 | Serve tiles from a loopback server with a session token. Close it on deactivate. If a start step fails, undo what already started. | Other programs read your results. A half-started backend leaks handlers. | A test of the bind address. A failed start leaves nothing running. |
+| M23 | Run the type check, the unit tests and the lint before any build or reload. | The Studio CLI writes a bundle even with type errors. | All three are green, then build. |
+| M24 | Never render raw report or SDK HTML. Pass it through an allow-list sanitiser (drop script, iframe, object, embed, link, meta, `on*` attributes, `javascript:` URLs and style `url()`). | Script runs in the renderer with your access. | A sanitiser test with hostile input. |
+
+## Two versioned contracts (SHOULD)
+
+Keep the core headless. Let any UI read two versioned JSON shapes only: a translator output (source iTwin, iModel and changeset; profile; units; frame with centre, city polygon and site box; input counts; terrain provenance; element map from model id to SDK input piece) and a results manifest (run id, status, tokens; provenance; layers with analysis, case, unit, legend, stats, tile paths and bounds, or the reason a layer is missing). Put a version string in each (for example `translator-output/1`). A new field means a new version. Validate both at the boundary.
 
 ## What is only an example (MAY)
 
