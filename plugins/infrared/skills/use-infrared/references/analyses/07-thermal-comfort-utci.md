@@ -28,6 +28,7 @@ request = UtciModelRequest.from_weatherfile_payload(
     time_period=tp, weather_data=rows,
 )
 # SDK 1.0.0: UtciModelBaseRequest has no terrain fields. Set them on the built request.
+# (1.3 builds, preview: pass ground_geometry and terrain_alignment in the base request.)
 request.ground_geometry = {"terrain": terrain}   # your terrain mesh (11-terrain-and-context.md)
 request.terrain_alignment = "auto-align"          # seats the buildings on the terrain
 result = client.run_area_and_wait(request, polygon,
@@ -37,6 +38,15 @@ utci = result.physical_grid()           # degrees C, NaN = no value
 
 Minimal call (a smoke test of the plumbing, not for real results): leave out `physics`,
 `ground_materials`, `vegetation` and `ground_geometry`. The map is flat. Do not show it as a result.
+
+## Physics tiers and class-hour layers (SDK 1.3, preview)
+
+Read [versions-and-preview](../versions-and-preview.md) first. In 1.3 builds:
+- `physics` takes `standard`, `advanced` or `advanced-wind`. Leave it unset for the default tier (`advanced`). `advanced-moist` is the old name of `standard`. `v1` and `detail` are retired and run as `standard`.
+- `advanced-wind` is `advanced` with the local wind of the site: the wind speed of each cell comes from the buildings and trees around it. It costs several times more for each tile (we measured 5 to 20 times). A repeat is free only inside the same 12-hour UTC window.
+- The base request takes the terrain fields: `ground_geometry`, `installations`, `terrain_alignment` (no need to set them on the built request).
+- `utci_output="histogram"` (TypeScript `utciOutput: "histogram"`) saves, in a saved city, the hours of each UTCI stress class. The city then has ground layers `<analysis>:hours-share-utci-ge-<edge>` with the percent of the window hours at or above the edge. The edges are -40, -27, -13, 0, 9, 26, 32, 38 and 46 degrees C. The share inside one class is the difference of two layers. Use these layers when the plain statistic is the same in every cell (see [08](08-thermal-comfort-statistics.md)).
+- UTCI sends the 36 hours before the window, so night values keep the heat the walls stored (check this in the "Unreleased" notes of your build). The job key changes, so a repeat of an old run is paid again.
 
 ## Parameters
 
