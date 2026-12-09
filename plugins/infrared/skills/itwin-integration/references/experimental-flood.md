@@ -74,7 +74,7 @@ Drainage networks, canal sections and tide boundaries are usually not open data.
 | A debug copy of the DEM leaks. | It holds the site terrain. | Write a debug copy only to an owner-only folder, off the main thread, or not at all. |
 | The card names the wrong terrain. | The card read the study setting, which can change after the run. | Read the terrain from the run's own request (`auto` or own). A run with another terrain than the study asks for never takes the card. |
 | The headline depth is a pit outside the site. | The grid is bigger than the site, so the maximum is somewhere else. | Count only cells inside the site box for the headline and the KPI. |
-| An 8 m "ponding" chip on a pit. | A terrain pit is not a ponding place. | Do not make a hotspot of a cell deeper than about 4 m and under about 1,000 m2. Cluster the hotspots ("8 ponding spots"). |
+| A ponding chip sits on a terrain pit. | A terrain pit is not a ponding place. | Do not make a hotspot of a very deep, very small cell group. Cluster the hotspots ("N ponding spots"). |
 | A deep pond bottom flattens a profile chart. | The axis range took the minimum. | Take the height range from the 2nd percentile of the ground. |
 | The map shows a dry plaza as wet at the start. | Rain with no drainage collects everywhere. | State "no drainage, worst case" on the card. Do not call the numbers a forecast. |
 | Time steps on the dock are wrong. | They were hard-coded. | Read the steps from the manifest. The dock reads each step and a "Max" cell last. |
