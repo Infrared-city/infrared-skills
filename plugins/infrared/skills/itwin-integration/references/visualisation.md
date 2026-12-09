@@ -60,7 +60,7 @@ Keep the product quiet and readable. Take data colours from the legend of the an
 
 ## 7. Screen performance  (**SHOULD**)
 
-- Prepare sequences once: keep sequence ground graphics on the GPU, attach facade tiles of a sequence hidden (transparency override), and show or hide per step.
+- Prepare sequences once: keep sequence ground graphics uploaded to the viewer once, attach facade tiles of a sequence hidden (transparency override), and show or hide per step.
 - Measure an orbit and compare. Textured facades: 58 ms (95th percentile) against 92 ms for 1 m cells as geometry, in one test.
 - Keep any photoreal 3D city layer off in tests: it can cost money and time.
 
