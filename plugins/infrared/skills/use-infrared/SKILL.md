@@ -1,6 +1,6 @@
 ---
 name: use-infrared
-description: Runs Infrared urban microclimate simulations (wind, pedestrian wind comfort, solar radiation, sun hours, daylight, sky view factor, UTCI thermal comfort, comfort statistics, interior daylight factor and energy balance) from Python (`pip install infrared-sdk`) or TypeScript (`npm install @infrared-city/infrared-sdk`), in scripts, web apps, Grasshopper or Rhino, and read the results. Also covers files in and out of the Infrared platform. Use when the user mentions Infrared, infrared.city, infrared-sdk, urban microclimate, wind / Lawson / PWC, solar / daylight / sun hours / SVF, UTCI / thermal comfort, facade or roof analysis, a map or 3D app that shows results, Grasshopper or Rhino with Infrared, or uploads, imports or exports GeoJSON, OBJ, EPW, GeoTIFF or ZIP. For building Infrared into an iTwin or BIM host app, also use itwin-integration.
+description: Run Infrared urban microclimate simulations (wind, pedestrian wind comfort, solar radiation, sun hours, daylight, sky view factor, UTCI thermal comfort, comfort statistics, interior daylight factor and energy balance) from Python (`pip install infrared-sdk`) or TypeScript (`npm install @infrared-city/infrared-sdk`), in scripts, web apps, Grasshopper or Rhino, and read the results. Also covers files in and out of the Infrared platform. Use when the user mentions Infrared, infrared.city, infrared-sdk, urban microclimate, wind / Lawson / PWC, solar / daylight / sun hours / SVF, UTCI / thermal comfort, facade or roof analysis, a map or 3D app that shows results, Grasshopper or Rhino with Infrared, or uploads, imports or exports GeoJSON, OBJ, EPW, GeoTIFF or ZIP.
 allowed-tools: Bash(pip:*), Bash(uv:*), Bash(python:*), Bash(python3:*), Bash(npm:*), Bash(node:*), Bash(curl:*)
 license: Apache-2.0
 ---
@@ -8,9 +8,6 @@ license: Apache-2.0
 # Use Infrared
 
 Do not write SDK calls from memory. Read the page for your language, or fetch the docs (below).
-
-**Versions.** Stable: Python 1.0, TypeScript 1.0.1 and 1.1.0. Pages marked **(preview)** need a 1.3 test build. Check the installed version first: [versions-and-preview](references/versions-and-preview.md).
-The SDK uses the production endpoint by default. Set `INFRARED_BASE_URL` only when Infrared gave you another one.
 
 ## Coordinates: read this before your first job (mandatory)
 
@@ -24,6 +21,7 @@ A frame error does not raise. The job runs, bills, and gives a plausible result 
 | Facade and roof result | The metre frame of your meshes. `origin` = centre of cell `(0, 0)`, not a corner |
 
 Read [geospatial-crs](references/geospatial-crs.md) before a job, [grid-conventions](references/interpretation/grid-conventions.md) before a result.
+
 ## What do you want to build?
 
 | Goal | SDK | Go to |
@@ -34,14 +32,13 @@ Read [geospatial-crs](references/geospatial-crs.md) before a job, [grid-conventi
 | Web app for many users (sign-in, secret key) | TypeScript front end + Cloudflare Worker proxy | [cloudflare-proxy](references/typescript/cloudflare-proxy.md), `cookbook/apps/cloudflare-proxy`, [persistence-and-users](references/recipes/persistence-and-users.md) |
 | High-throughput backend (many sites, queue, cache) | Python service | [python-fastapi-app](references/recipes/python-fastapi-app.md), `cookbook/apps/python-fastapi` |
 | SketchUp, Blender or other CAD | Ruby or Python, same API | [sketchup-plugin](references/recipes/sketchup-plugin.md), [blender](references/recipes/blender.md) |
-| Edit a design, compare variants (preview) | Saved city, 1.3 builds | [saved-city](references/saved-city.md) |
-| Share results: report page, share link, own viewer (preview) | `client.storage`, 1.3 builds | [sharing-and-report-pages](references/sharing-and-report-pages.md) |
-| Infrared inside a BIM or CAD host (iTwin, plugin) | TypeScript backend | skill `itwin-integration` |
 | Upload your own data to the platform (no code) | none | [platform-byo-upload](references/platform-byo-upload.md) |
 
 Every row: read [building-fast-apps](references/building-fast-apps.md) for speed.
 ## Concepts and guidance
+
 ### What each analysis answers
+
 | Question | Analysis (unit) | Page |
 |---|---|---|
 | How fast is the wind? Is it comfortable for people? | `wind-speed` (m/s), `pedestrian-wind-comfort` (class) | [01](references/analyses/01-wind-speed.md), [02](references/analyses/02-pedestrian-wind-comfort.md) |
@@ -51,18 +48,20 @@ Every row: read [building-fast-apps](references/building-fast-apps.md) for speed
 | Daylight in a room? Heating and cooling need? (Beta) | `daylight-factor` (%), `energy-balance` (kWh/m2 a) | [10](references/analyses/10-interior-daylight-factor.md), [12](references/analyses/12-interior-energy-balance.md) |
 
 ### Inputs: your data first
+
 - Your own buildings, trees and ground are the main path ([byo-inputs](references/byo-inputs.md)). Ask what the user has
   (BIM, Rhino, IFC, GeoJSON). Public data (Overture, city data) is a fallback. Its source and heights vary: say so. Getting data and shaping it for the SDK are two separate jobs: read [shaping-data](references/shaping-data.md) first.
 - Sensors: ground, facades and roofs, or own points ([09](references/analyses/09-facade-terrain.md)). Terrain and far
   shade (128 m reach in 1.0): [11](references/analyses/11-terrain-and-context.md). Time: [03](references/03-time-period.md).
 
 ### Area runs and results
+
 The SDK cuts the area into 512 m tiles, uploads the geometry once, sends one job for each tile and
-analysis, polls, and merges. A failed tile raises (no map with holes). A repeat while the server still keeps the jobs is not billed again; after that it is billed in full (retention: `references/saved-city.md`, "Price, cache and repeats").
+analysis, polls, and merges. A failed tile raises (no map with holes). A repeat of the same request while its jobs are still kept on the server is not billed again. There is no result cache: a new run later is billed in full.
 - Always read values with the helper: `result.physical_grid()` (Python), `areaGridValuesF32(result)` (TypeScript).
   Never read the raw array: its stored type differs by analysis. NaN means no value. A facade at 0.0 is real. Ground cells under buildings can be 0.0: mask them with the footprints before a mean or a minimum.
 - Use a fixed colour scale for each analysis: [rendering-results-well](references/recipes/rendering-results-well.md).
-- Cost: preview first (free). 1.0: price from `would_bill_jobs`. 1.3 **(preview)**: the price is fast by default; pass `exact` for the bill and set `max_tokens` to about 1.2 x the exact price. One job is one tile for one analysis.
+- Cost: preview first (free, local). Price from `would_bill_jobs`: one job is one tile for one analysis.
 
 ## Python
 
@@ -113,11 +112,13 @@ const grid = areaGridValuesF32(result as AreaResult);      // Float32Array, NaN 
 Facades and roofs: `surfaceRenderBuffers(columns)`. TypeScript pages and apps: see the table above.
 
 ## Docs for agents
+
 - Guide: <https://infrared.city/docs/sdk/>. The whole guide as one file: <https://infrared.city/docs/sdk/sdk.md>
 - Page index: <https://infrared.city/docs/sdk/llms.txt>, <https://infrared.city/docs/sdk/1.0/llms.txt>. Each page is Markdown too: add `index.md` (for example <https://infrared.city/docs/sdk/1.0/python/sdk/index.md>)
 
 ## Other topics
-- Cookbook notebooks `00_quickstart` to `09_all_analyses` in [`cookbook/`](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook). Platform files: [upload](references/platform-byo-upload.md).
+- Cookbook notebooks `00_quickstart` to `09_all_analyses` in [`cookbook/`](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook).
+- Platform files: [upload](references/platform-byo-upload.md) (ask: SDK data or platform files?).
 - [Facade results on your model](references/surface-results-integration.md), [jobs](references/async-and-jobs.md), [recipes](references/recipes/hackathon-tools.md).
 
 ## Silent traps (none of these raise an error)
@@ -125,6 +126,5 @@ Facades and roofs: `surfaceRenderBuffers(columns)`. TypeScript pages and apps: s
 - Weather left out of a thermal or solar request: billed, then fails. Use `from_weatherfile_payload`.
 - No `ground_geometry` means a flat plane. Terrain in `buildings` gives a shattered mesh.
 - Night hours in a `direct-sun-hours` window count as sun. Shade beyond 128 m past a tile is missing. A bare UTCI request (no `physics="advanced"`, `ground_materials`, `vegetation`, terrain) gives flat one-colour maps. Use the rich call in [07](references/analyses/07-thermal-comfort-utci.md). A UTCI window may include dark hours: `advanced` models the afterglow after sunset.
-- 1.3 (preview): UTCI `physics` defaults to `advanced`; `advanced-wind` costs several times more per tile. A flat 100 % statistic says nothing: see [08](references/analyses/08-thermal-comfort-statistics.md).
 - Interior entities must be nested. `preview_area` without `payload=` prices the wind grid. Wind speed: always merge with `strategy="directional_blend"`, or tiles show seams.
 End of task: read [references/reflection-and-feedback.md](references/reflection-and-feedback.md) once.

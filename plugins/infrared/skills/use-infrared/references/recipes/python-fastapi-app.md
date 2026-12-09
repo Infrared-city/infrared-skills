@@ -74,8 +74,8 @@ Bad input gets HTTP 422 with a clear message, before anything is billed:
    Start it in a small thread pool and return the `run_id`. The frontend asks
    `GET /runs/{id}` every 1 to 2 s. Two runs at a time per process is
    enough: the merge of a large site needs much memory for a short time.
-5. **Cache results by input hash.** The server keeps jobs only for a short time
-   (see [saved-city](../saved-city.md), "Price, cache and repeats"): after that the same run is billed again. Hash every input (polygon, analysis, params,
+5. **Cache results by input hash.** The API has no result cache: the same
+   run again is billed again. Hash every input (polygon, analysis, params,
    buildings) and return the old run for the same hash. Do the check and the
    insert under one lock (`store.py`): FastAPI runs sync endpoints in a thread
    pool, so two equal requests can arrive at the same moment. Remove the hash

@@ -10,8 +10,6 @@ Read [`plugins/infrared/skills/use-infrared/SKILL.md`](../plugins/infrared/skill
 - Python and TypeScript quick starts
 - Links to the references and to the docs site
 
-To build Infrared into a BIM or iTwin application, also read [`plugins/infrared/skills/itwin-integration/SKILL.md`](../plugins/infrared/skills/itwin-integration/SKILL.md).
-
 Codex CLI, Copilot, and Windsurf agents that read this file must also load SKILL.md.
 
 ## For contributors editing this repo
