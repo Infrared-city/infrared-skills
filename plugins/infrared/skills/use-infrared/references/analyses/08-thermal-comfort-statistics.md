@@ -18,6 +18,7 @@ request = TcsModelRequest.from_weatherfile_payload(
     time_period=tp, weather_data=rows,         # as in the UTCI page
 )
 # SDK 1.0.0: TcsModelBaseRequest has no terrain fields. Set them on the built request.
+# (1.3 builds, preview: pass ground_geometry and terrain_alignment in the base request.)
 request.ground_geometry = {"terrain": terrain}   # your terrain mesh
 request.terrain_alignment = "auto-align"
 result = client.run_area_and_wait(request, polygon,
@@ -34,6 +35,11 @@ share = result.physical_grid()                 # 0 to 100 (% of the window), NaN
 | `cold_stress` | UTCI of 9 C or less |
 
 For all three, run three requests. Each call is one subtype.
+
+## A statistic that is the same everywhere (SDK 1.3, preview)
+
+The statistics model has no threshold setting. In a hot climate, `heat_stress` (UTCI of 26 C or more) can be 100 % in every cell for a whole week. Such a map says nothing. Check the spread of the result before you show it.
+For a statistic that differs between shade and sun, run the UTCI model with `utci_output="histogram"` in a saved city and use the share layer of a higher edge (`facts.part` `hours-share-utci-ge-32` or `hours-share-utci-ge-38`; match on the facts, do not parse the layer id). See [07](07-thermal-comfort-utci.md) and [saved-city](../saved-city.md). In one test week in a hot climate (08 to 22 h each day) the middle 90 % of cells spanned 100 % at 26 C, 65 to 70 % at 32 C and 10 to 39 % at 38 C. Measure on your site before you pick an edge.
 
 ## Pitfalls
 
