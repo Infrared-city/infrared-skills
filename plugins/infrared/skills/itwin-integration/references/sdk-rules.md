@@ -2,7 +2,7 @@
 
 Levels: **MUST** (with an ID), **SHOULD**, **MAY**. This page is about integration. The calls are in the skill `use-infrared`:
 [saved-city](../../use-infrared/references/saved-city.md) and [versions-and-preview](../../use-infrared/references/versions-and-preview.md).
-Features marked **(preview)** exist only in 1.3 test builds (TypeScript `1.3.0-next.2`, Python `1.3.0rc2` when this page was written). Check your installed version.
+Features marked **(preview)** exist only in 1.3 builds. Build numbers are in versions-and-preview (skill `use-infrared`).
 
 ## 1. Set-up  (**MUST M1**, **M2**, **M3**)
 
@@ -16,7 +16,7 @@ Features marked **(preview)** exist only in 1.3 test builds (TypeScript `1.3.0-n
 
 - Ask the EXACT price first: `price({ exact: true })` for a saved city, `previewArea(polygon, { ..., exact: true })` for an area run. The fast price is an estimate and cannot see saved results. A price sends no job and costs no token.
 - Set `maxTokens` to about 1.2 x the exact price. Log every token spent.
-- The server keeps each job for 24 hours (preview builds). An identical repeat is usually not billed. Wind comfort and UTCI with `advanced-wind` repeat free only inside the same 12-hour UTC window.
+- An identical repeat inside the job retention window is usually not billed (the use-infrared skill, reference `saved-city`, "Price, cache and repeats").
   UTCI and statistics runs send the 36 hours before the window in some builds, and then a repeat is paid again: check the notes of your build.
 - A "0 tokens, 0 of N tiles" run can be kept results from an identical earlier run. Check that the layer has data before you trust it.
 - Prices move with geometry and cache. Price again after ANY input change: the price can rise when the surroundings change (new job keys).
@@ -57,7 +57,7 @@ Features marked **(preview)** exist only in 1.3 test builds (TypeScript `1.3.0-n
   and one combined update rebuilt them from the stored raw results for a small price. This is the best fit to our evidence, not a statement from the SDK source. Offer a "refresh all results" action with its exact price first.
 - `update` and `price` of a saved city refuse `contextBufferM`.
 - View-out needs `layers: { areas, landmarks }` in every call that carries it.
-- Sub-areas (`addArea`, `areaStats`, `compare`, `combine`) are in `1.3.0-next.2` and `1.3.0rc2` only **(preview)**.
+- Sub-areas (`addArea`, `areaStats`, `compare`, `combine`) are **(preview)**.
 - Store precision: ground values are stored in steps (for example 0.1 for UTCI and wind; solar 0.1 kWh/m2). A short evening window can show only two colours: choose windows with enough sun. For checks use the exact float grid (`exportGeoTiff`).
 
 ## 6. Experimental 3D wind and flood services  (**MUST M13**)

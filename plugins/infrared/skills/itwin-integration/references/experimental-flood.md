@@ -61,3 +61,24 @@ Levels: **MUST** (with an ID from `SKILL.md`) breaks correctness. **SHOULD** is 
 ## 8. Missing inputs
 
 Drainage networks, canal sections and tide boundaries are usually not open data. Flood results need them for a true depth. Say what is missing on the card.
+
+## 9. Traps we met (trap, why, do this)
+
+| Trap | Why | Do this |
+|---|---|---|
+| HTTP 422 "must be a projected CRS in metres". | A geographic CRS (EPSG 4326) is refused. | Resample your DEM into a UTM zone for the site. |
+| The service refuses the DEM: "cells have no data". | The DEM does not cover the whole domain. | Cover the domain plus a margin (about 40 m wider than the window). |
+| Deep single-cell pits (several metres) in the result. | The default terrain is a coarse global surface model (about 30 m). Roofs and trees act as walls. | Send your own bare-earth DEM. Treat any depth of metres on a flat plaza as an artefact until you prove it is not. |
+| Your own DEM makes trenches at the site edge or river. | Deck tops, floors and cut-outs in the model become holes or walls in a grid. | Build the DEM at 1 m from the ground pieces (kerbs, planters keep their relief). Ignore deck tops. Floor a river trench to a sane depth below the plaza. Neither the default nor our DEM was validated: say so. |
+| The GeoTIFF is rejected, or the worker crashes. | The npm `geotiff` package pulls a web-worker shim that crashes an SDK worker. | Write the minimal GeoTIFF bytes by hand (projected CRS tags, float pixels) and test them against the service. |
+| A debug copy of the DEM leaks. | It holds the site terrain. | Write a debug copy only to an owner-only folder, off the main thread, or not at all. |
+| The card names the wrong terrain. | The card read the study setting, which can change after the run. | Read the terrain from the run's own request (`auto` or own). A run with another terrain than the study asks for never takes the card. |
+| The headline depth is a pit outside the site. | The grid is bigger than the site, so the maximum is somewhere else. | Count only cells inside the site box for the headline and the KPI. |
+| An 8 m "ponding" chip on a pit. | A terrain pit is not a ponding place. | Do not make a hotspot of a cell deeper than about 4 m and under about 1,000 m2. Cluster the hotspots ("8 ponding spots"). |
+| A deep pond bottom flattens a profile chart. | The axis range took the minimum. | Take the height range from the 2nd percentile of the ground. |
+| The map shows a dry plaza as wet at the start. | Rain with no drainage collects everywhere. | State "no drainage, worst case" on the card. Do not call the numbers a forecast. |
+| Time steps on the dock are wrong. | They were hard-coded. | Read the steps from the manifest. The dock reads each step and a "Max" cell last. |
+| Flow lines hide the water. | Thick, bright lines. | Thin (1 to 2 px), light cyan-white lines. Put the speed in the opacity (about 0.55 to 0.9 at overview scale). |
+| A restart of the host loses a running job. | The job id lived only in memory. | Save the job id at submit and resume polling after a restart. Mark a case with no id as lost. |
+| "Not kept" shows for a result that exists. | An early read cached its null. | Never cache a miss. |
+| A run starts by accident. | No gate. | Per-case approval. One job at a time. A daily start limit. |

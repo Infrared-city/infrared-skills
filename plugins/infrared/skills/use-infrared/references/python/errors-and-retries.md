@@ -136,7 +136,7 @@ A tile whose submit outcome is unknown sits in `uncertain_submissions`. The SDK 
 
 - Preview first, with the same `payload=` as the run. Price from `would_bill_jobs`.
 - One job is one tile for one analysis (one batch for facades, one part for daylight factor).
-- There is no result store you can read. The server keeps the jobs of a run for a short time (24 hours in SDK 1.3 builds; wind comfort and `advanced-wind` UTCI: one 12-hour UTC window). A repeat inside that time is not billed. After it, the same run bills again.
+- There is no result store you can read. The server keeps the jobs of a run for a short time (see [saved-city](../saved-city.md), "Price, cache and repeats"). A repeat inside that time is not billed. After it, the same run bills again.
 - Several analyses on the same grid family share the geometry uploads.
   That saves time. It does not change the job count.
 - Do not send a run again after a crash before you check what the first one did.

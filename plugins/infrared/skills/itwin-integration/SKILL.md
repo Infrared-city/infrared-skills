@@ -1,13 +1,13 @@
 ---
 name: itwin-integration
-description: Use when you build Infrared climate simulations (UTCI heat stress, solar, sun hours, wind, flood) into a BIM or iTwin application, for example an iTwin Studio plugin, a web viewer on an iModel, or any host that holds a building model. Covers the product shape, getting site data, the model-to-SDK translator, the result converter and visualisation in the viewport, widget queries (zone statistics, point samples, drawn areas), SDK rules and traps, and the tests and checks to pass before you call the work done. Use with the skill use-infrared, which teaches the SDK itself.
+description: Builds Infrared climate simulations (UTCI heat stress, solar, sun hours, wind) into a BIM host application: an iTwin Studio plugin, an iTwin.js viewer on an iModel, or another host with a building model and a 3D viewport. Covers the product shape, site data, the model-to-SDK translator, result conversion and drawing in the viewport, zone statistics, SDK traps, and the checks to pass before done. Use when the user wants to integrate Infrared into iTwin, iTwin.js, an iModel, Bentley tools, or a BIM or CAD plugin backend. For plain SDK scripts, web maps, Grasshopper or Rhino, use use-infrared instead.
 license: Apache-2.0
 ---
 
 # Infrared inside an iTwin app
 
-This skill is for integrators. It teaches the patterns, the traps and the checks. The SDK calls are in the skill `use-infrared`
-(read [saved-city](../use-infrared/references/saved-city.md) and [versions-and-preview](../use-infrared/references/versions-and-preview.md) there first).
+This skill is for integrators. It teaches the patterns, the traps and the checks. The SDK calls are in the skill `use-infrared` (same plugin): read its references `saved-city` and `versions-and-preview` first
+([saved-city](../use-infrared/references/saved-city.md), [versions-and-preview](../use-infrared/references/versions-and-preview.md)). If that skill is not installed, install the `infrared` plugin: it ships both skills.
 Bentley iTwin Studio is the main example. The patterns hold for any host that has a BIM model and a 3D viewport.
 
 ## Requirement levels
@@ -20,7 +20,7 @@ Bentley iTwin Studio is the main example. The patterns hold for any host that ha
 
 A sentence with no label is explanation. The reference files tag each section with its level. One example integration is never the requirement: the MUST list is.
 
-## All MUSTs on one page
+## MUSTs for every host (M1 to M12, M14, M16 to M20)
 
 | ID | MUST | What breaks | Check |
 |---|---|---|---|
@@ -36,14 +36,19 @@ A sentence with no label is explanation. The reference files tag each section wi
 | M10 | For ground analyses, put the buildings around the site in `buildings`, not in `context`. | The SDK removes such context inside the detail zone: shadows stop at tile edges. | A tile-lattice overlay at the lowest-sun hour shows no straight shadow seam. |
 | M11 | Estimate memory per tile and refuse a tile over budget BEFORE the price. | A WebAssembly out-of-memory kills the worker after you paid. | A test with an oversize tile. |
 | M12 | Build payloads with the right time keys and check every payload against a key whitelist. | The SDK drops an unknown key without an error: the run uses a default window. | A whitelist test. |
-| M13 | Requests to the experimental 3D wind and flood services ([wind](references/experimental-3d-wind.md), [flood](references/experimental-flood.md)): send closed manifold meshes; for wind and flood make thin sheets into watertight cell solids, but for facade pressure send the building solids unchanged (cell solids gave a false peak); a projected terrain grid in metres that covers the domain. Follow that service's origin rule. | The service refuses the request or the roof vanishes. | The service accepts it. A picture and a cell count. |
-| M14 | Terrain comes from a bare-earth DTM. Never a surface model (DSM) as bare earth. | Roofs and trees become ground. Flood pits. | Compare the DTM with a known level. Look for pits. |
-| M15 | Facade tiles: decode meshopt in the backend and write plain GLBs (no meshopt extension left). Use the SDK's own tileset. Keep the shared layout once. | A host CSP can block WebAssembly, so the renderer's meshopt and Draco decoders fail. Copies of the layout exhaust memory. | A facade layer draws within the memory limit. |
+| M14 | Terrain comes from a bare-earth DTM. Never a surface model (DSM) as bare earth. | Roofs and trees become ground.. | Compare the DTM with a known level. Look for pits. |
 | M16 | Move result tiles to the model's heights. | Results float or sink. | A side view: tiles touch the ground. |
 | M17 | Draw a ground result where the model has ground, right way up, with the corners in the right order. | A flipped or shifted picture. | The overlay on a known building. |
 | M18 | Never show data you did not get. A fallback is not shown as real. A future climate needs a made weather file with its provenance on the card. | A false result. | A missing input shows a plain reason. |
 | M19 | Recompute every number a card shows by a second method. It must be plausible and it must tell places apart. | A wrong or empty headline. | The numbers table is in the report. |
 | M20 | LOOK at the overlay or screenshot before you claim a result. Attach it. | Confident, wrong numbers from a misaligned input. | Pictures in the report. |
+
+## MUSTs when they apply (M13 external 3D services, M15 facade layers, M21 to M23 iTwin Studio, M24 rendering report HTML)
+
+| ID | MUST | What breaks | Check |
+|---|---|---|---|
+| M13 | Requests to the experimental 3D wind and flood services ([wind](references/experimental-3d-wind.md), [flood](references/experimental-flood.md)): send closed manifold meshes; for wind and flood make thin sheets into watertight cell solids, but for facade pressure send the building solids unchanged (cell solids gave a false peak); a projected terrain grid in metres that covers the domain. Follow that service's origin rule. | The service refuses the request or the roof vanishes. | The service accepts it. A picture and a cell count. |
+| M15 | Facade tiles: decode meshopt in the backend and write plain GLBs (no meshopt extension left). Use the SDK's own tileset. Keep the shared layout once. | A host CSP can block WebAssembly, so the renderer's meshopt and Draco decoders fail. Copies of the layout exhaust memory. | A facade layer draws within the memory limit. |
 | M21 | In iTwin Studio use public iTwin.js APIs only. Keep the Studio lint green. Do not use `@alpha` APIs: keep per-iTwin state in a store you own, keyed by iTwin and iModel. | The app is refused or breaks on update. | The lint command is green. |
 | M22 | Serve tiles from a loopback server with a session token. Close it on deactivate. If a start step fails, undo what already started. | Other programs read your results. A half-started backend leaks handlers. | A test of the bind address. A failed start leaves nothing running. |
 | M23 | Run the type check, the unit tests and the lint before any build or reload. | The Studio CLI writes a bundle even with type errors. | All three are green, then build. |
@@ -56,7 +61,9 @@ Keep the core headless. Let any UI read two versioned JSON shapes only: a transl
 ## What is only an example (MAY)
 
 The Studio plugin shape, the panel and card design, the colours, zone names, IPC method names, module names and file layout, the numbers in the examples (size limits, tolerances, ramps),
-and product choices such as "read the live model" are examples. Replace them. The MUST list is the definition of a correct integration.
+and product choices such as "read the live model" are examples. Replace them.
+
+**Example app terms** (words from our example app, not SDK terms): a "case" is one set of run settings; "Scenarios" and "Live" are two app modes (what-if studies, and forecast hours); a "zone" is a named area with statistics; "stand", "station" and "dome" are element kinds of one venue. Use your own names. The MUST list is the definition of a correct integration.
 
 ## How to use this skill
 
@@ -79,7 +86,7 @@ and product choices such as "read the live model" are examples. Replace them. Th
 
 Do the ground drape before facades. Ground needs one WebP decoder. Facades need a decoder and meshopt.
 
-## The backend UI thread: never block it
+## The backend main thread (the Studio UI process): never block it
 
 In Studio the plugin backend is the UI process. In our tests, work on its main thread froze the whole window: model post-steps took 13 s, one facade conversion 8 s per layer, result processing 1 s.
 Move the work to a `worker_threads` pool and keep main to send and await. Use the async export of the model's geometry and replay the pieces in element order (the async call can return them in any order).

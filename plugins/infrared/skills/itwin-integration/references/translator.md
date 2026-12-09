@@ -1,6 +1,8 @@
 # The translator: model to Infrared SDK inputs
 
 Levels: **MUST** (with an ID), **SHOULD**, **MAY**. Site data around the model is a step before this one: [site-data](site-data.md).
+Contents: 1 Input shapes · 2 Pipeline · 3 Size rules · 4 Profile · 5 Generic profile · 6 Memory budget · 7 Ground, terrain, decks · 8 Surroundings · 9 Zones · 10 Checks
+
 The translator is the hardest part. A wrong input gives a confident, wrong result. Prove it with pictures before you run anything paid.
 
 ## 1. The SDK input shapes  (**MUST**: the SDK contract)

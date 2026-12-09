@@ -65,3 +65,25 @@ Levels: **MUST** (with an ID from `SKILL.md`) breaks correctness. **SHOULD** is 
 - The service accepts the request. Cell counts and a picture of the solids over the model.
 - Look at the slice and the streamlines over the model from above and from the side before you claim a result (**M20**).
 - Check that a known sheltered place is slower and a known gap between two buildings is faster.
+
+## 9. Traps we met (trap, why, do this)
+
+| Trap | Why | Do this |
+|---|---|---|
+| The request is refused: "open or degenerate mesh". | The service needs a closed manifold shell per building entry. A model mesh from a BIM has open parts. | Weld, split into connected parts, keep the closed parts, treat an open low part as ground, and close other open parts as prisms over their plan outline. Check every edge sits in two triangles. |
+| A roof or deck vanishes from the result. | A thin sheet is not solid for a grid model. Many overlapping per-triangle slabs cancel each other. | Make each sheet watertight cell solids of the model cell size, a few cells thick, one closed mesh per face-connected group. Count solid cells before and after (ours rose from 310 to 452 at one slice) and look at a picture. |
+| Two boxes in one entry are refused. | Overlapping shells in one entry are invalid. | Send overlapping parts as separate entries: the result is their union. |
+| A thin object shows at one height and not at another. | The output slices above the pedestrian height are on a coarser grid than the cells. | Do not read a thin feature from a high slice. Say so on the card. |
+| Slices exist only at a few heights. | The volume output has tiers. A low tier gives few slices. | Ask for the full volume tier when you need slices every 5 m. Take the heights from the manifest. |
+| Results sit half a window away. | The service window origin is the centre. The SDK frame is the south-west corner. | One conversion in one place. Look at the result over a known building (**M9**). |
+| Facade pressure headline says Cp +2.5. | The cell solids and added installations made edge faces. Single roof-rim cells gave the peak. Only 24 of 31,491 faces were above 1.0. | Send the building solids unchanged for facade pressure. Headline an area-weighted p98 of Cp, not the maximum. Drop slab faces. A Cp above about 1.2 on a mean field is a red flag. |
+| The card says "x1.61" and users read 37 m/s. | The factor was against the inflow speed at 1.75 m (16.9 m/s), not against the 23 m/s reference wind at 10 m. | Lead with the peak in m/s. Name both references and both heights: "27 m/s peak at 1.75 m; x1.6 of the 16.9 m/s upwind speed at that height; x1.17 of the 23 m/s reference wind at 10 m". |
+| A streamline runs through a facade. | The coarse slice cannot show a thin wall, so the line steps through the gaps. | Trace against the request solids and stop the line at a solid cell (section 4). |
+| The first request after a code change gets HTTP 403 "error code: 1010". | The edge protection blocks the default Node user agent, sometimes after the job is paid. | Send an explicit `User-Agent` on every call, including the result downloads. |
+| A restart of the host loses a running job and its money. | The job id lived only in memory. | Save the job id when you submit. After a restart, resume polling by that id. A case with no saved id is marked lost, with a plain message. Stop the poller when the backend is disposed. |
+| "Not kept" shows for a result that exists. | An early read (files not yet written) cached its null. | Never cache a miss. Read again next time. |
+| A facade-pressure job times out. | It can run much longer than a wind job. | Use a long poll limit for that model (ours was 60 minutes). Show the elapsed time. |
+| A run starts by accident, or in a loop. | A paid job from a loop or an AI call. | Per-case approval (section 7). One job at a time. A daily start limit in your backend. |
+| The result is called validated because the job ran. | "It ran" is not a check. | Report cell counts and pictures. Compare a sheltered place and a gap with what you expect. |
+
+Download the files you keep right after the job: the service keeps them only a few days.

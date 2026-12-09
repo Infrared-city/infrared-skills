@@ -1,7 +1,7 @@
 # Platform: the iTwin host and the product shape
 
 Levels: **MUST** (with an ID from `SKILL.md`), **SHOULD**, **MAY**. A line with no label is explanation.
-Facts about Bentley iTwin Studio were checked on one Studio version in December 2026. Check them again on yours: Bentley's own documentation wins.
+Facts about Bentley iTwin Studio were checked on one Studio version (name yours when you check). Check them again on yours: Bentley's own documentation wins.
 
 ## 1. Decisions to write down before you code
 

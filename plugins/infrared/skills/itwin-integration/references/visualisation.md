@@ -52,7 +52,7 @@ Keep the product quiet and readable. Take data colours from the legend of the an
 - Streamlines: polylines in world space, coloured vertex by vertex with the wind ramp, with optional flow dashes. Build the static lines once. Use only public iTwin.js APIs (a `Decorator` and a `GraphicBuilder`).
 - Lines must STOP AT WALLS. Slices above the lowest have coarse cells, so a thin wall or roof is no-data only where a cell centre falls in it, and a line can step through the gaps and be drawn through a facade.
   Fix: trace against the solids you sent to the service. Cut each solid at the line's height, draw the cut segments into a fine grid (1 m) with the inside filled, one solid at a time (so two overlapping solids do not cancel), and stop a line where it meets such a cell.
-  We checked this offline on one result and did not look at it in the viewer: look at it.
+  This pattern is used in our app; we checked it offline on one result. Verify it in your viewer before you rely on it (**MAY**, not verified in a viewer).
 - If the result has no vertical component, lines stay level at their height. Say so.
 - Arrows: a coarse grid (for example every 64 m) on the active slice. The direction is the tangent of the nearest streamline vertex at that height.
 - **MUST M19:** reading a speed back from a colour page through the ramp is fine for a picture, NOT for a number. Numbers come from the values.
@@ -71,4 +71,4 @@ Keep the product quiet and readable. Take data colours from the legend of the an
 - Keep viewport solar shadows off by default: the result layer already carries the shade. In one Studio check shadows cost 71 ms per frame (p50) against 6 ms with them off.
 - A saved-view restore in Studio overrides your camera and map state. Re-apply the site camera and base map after a restore, drop stale map overlays it restores, and keep facade tiles hidden until the user asks.
 - Take time steps of a flood run from the result manifest. Do not hard-code them.
-- Cards read the newest finished run per (case, analysis), and only runs made with the case's settings.
+- Cards read the newest finished run per (settings set, analysis), and only runs made with the current settings. (**SHOULD**)

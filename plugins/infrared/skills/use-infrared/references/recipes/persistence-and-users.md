@@ -19,7 +19,7 @@ Guide chapter "Serve many users": <https://infrared.city/docs/sdk/1.0/sdk.md>.
    *your* app; the proxy or the service adds the key.
 2. **Check the user before every billed call.** The proxy or `POST /runs` checks the sign-in
    and the user's quota. Preview is free: allow it more often.
-3. **Cache by input hash.** The server keeps jobs only for a short time (24 hours in SDK 1.3 builds). After that the same run is billed again.
+3. **Cache by input hash.** The server keeps jobs only for a short time (see [saved-city](../saved-city.md), "Price, cache and repeats"). After that the same run is billed again.
    Hash every input, and return the stored run for a known hash.
 4. **Store the result, not the job.** Job results expire on the server. Save the merged
    result in your own storage when the run is done.

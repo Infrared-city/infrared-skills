@@ -61,7 +61,7 @@ Check physical sanity of every headline: a pressure coefficient above 1 on a mea
 
 - Every run: exact price first, cap, tokens logged. After a run read `tokens`, the progress (`N of M tiles`) and the layer list.
 - "Done" with 0 tokens and 0 tiles: open the layer. It may be kept results (fine) or empty (a fault).
-- Do not count job rows to reason about money. One run is many jobs (one per tile). Use the billing ledger: one event per run.
+- Do not count job rows to reason about money. One run is many jobs (one per tile). Use the run's `tokens` and the price you logged.
 
 ## 6. Screenshot rules  (**MUST M20**)
 

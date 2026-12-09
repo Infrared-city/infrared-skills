@@ -1,6 +1,6 @@
 ---
 name: use-infrared
-description: Run Infrared urban microclimate simulations (wind, pedestrian wind comfort, solar radiation, sun hours, daylight, sky view factor, UTCI thermal comfort, comfort statistics, interior daylight factor and energy balance) from Python (`pip install infrared-sdk`) or TypeScript (`npm install @infrared-city/infrared-sdk`), in scripts, web apps, Grasshopper or Rhino, and read the results. Also covers files in and out of the Infrared platform. Use when the user mentions Infrared, infrared.city, infrared-sdk, urban microclimate, wind / Lawson / PWC, solar / daylight / sun hours / SVF, UTCI / thermal comfort, facade or roof analysis, a map or 3D app that shows results, Grasshopper or Rhino with Infrared, or uploads, imports or exports GeoJSON, OBJ, EPW, GeoTIFF or ZIP.
+description: Runs Infrared urban microclimate simulations (wind, pedestrian wind comfort, solar radiation, sun hours, daylight, sky view factor, UTCI thermal comfort, comfort statistics, interior daylight factor and energy balance) from Python (`pip install infrared-sdk`) or TypeScript (`npm install @infrared-city/infrared-sdk`), in scripts, web apps, Grasshopper or Rhino, and read the results. Also covers files in and out of the Infrared platform. Use when the user mentions Infrared, infrared.city, infrared-sdk, urban microclimate, wind / Lawson / PWC, solar / daylight / sun hours / SVF, UTCI / thermal comfort, facade or roof analysis, a map or 3D app that shows results, Grasshopper or Rhino with Infrared, or uploads, imports or exports GeoJSON, OBJ, EPW, GeoTIFF or ZIP. For building Infrared into an iTwin or BIM host app, also use itwin-integration.
 allowed-tools: Bash(pip:*), Bash(uv:*), Bash(python:*), Bash(python3:*), Bash(npm:*), Bash(node:*), Bash(curl:*)
 license: Apache-2.0
 ---
@@ -57,11 +57,11 @@ Every row: read [building-fast-apps](references/building-fast-apps.md) for speed
 
 ### Area runs and results
 The SDK cuts the area into 512 m tiles, uploads the geometry once, sends one job for each tile and
-analysis, polls, and merges. A failed tile raises (no map with holes). A repeat while the server still keeps the jobs (24 hours) is not billed again. Wind comfort and UTCI with `advanced-wind` repeat free only inside one 12-hour UTC window. After that, a new run is billed in full.
+analysis, polls, and merges. A failed tile raises (no map with holes). A repeat while the server still keeps the jobs is not billed again; after that it is billed in full (retention: `references/saved-city.md`, "Price, cache and repeats").
 - Always read values with the helper: `result.physical_grid()` (Python), `areaGridValuesF32(result)` (TypeScript).
   Never read the raw array: its stored type differs by analysis. NaN means no value. A facade at 0.0 is real. Ground cells under buildings can be 0.0: mask them with the footprints before a mean or a minimum.
 - Use a fixed colour scale for each analysis: [rendering-results-well](references/recipes/rendering-results-well.md).
-- Cost: preview first (free). In 1.3 the price is fast by default: use `exact` for the bill, and set `max_tokens` (about 1.2 x the exact price). One job is one tile for one analysis.
+- Cost: preview first (free). 1.0: price from `would_bill_jobs`. 1.3 **(preview)**: the price is fast by default; pass `exact` for the bill and set `max_tokens` to about 1.2 x the exact price. One job is one tile for one analysis.
 
 ## Python
 

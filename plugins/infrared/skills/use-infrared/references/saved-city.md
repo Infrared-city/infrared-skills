@@ -4,6 +4,8 @@ A saved city keeps a city, its analyses and their design variants in a store. An
 **Preview:** it is in 1.3 builds only (TypeScript 1.3.0-next.2, Python 1.3.0rc2). It is not in 1.0. Read [versions-and-preview](versions-and-preview.md) first.
 Do not copy API detail from here when the docs site has it: <https://infrared.city/docs/sdk/>. This page gives the shape and the traps.
 
+Contents: One city, many variants · The calls · Price, cache and repeats · Inputs by layer name · Sub-areas · The store · Pitfalls
+
 ## One city, many variants
 
 - `client.project(target)` returns a project. `target` is a folder (Node or Python), your Infrared storage (`{ site, project }`), your own S3-type bucket, or your own file store (TypeScript: `{ root, files }`).
@@ -57,7 +59,7 @@ TypeScript names are camelCase; Python names are snake_case. `WorkerClient.proje
 ## Price, cache and repeats
 
 - **Exact price first.** `price({ exact: true })` plans the run. The fast price is an estimate and cannot see saved results. Set `maxTokens` to about 1.2 x the exact price. A run over `maxTokens` is refused before any job (TypeScript: `RangeError`); the jobs it did not send are in `notSent` (they are not failures).
-- **The server keeps each job for about 24 hours (service behaviour; the SDK code only prunes files after 24 hours).** The same job in that time is not billed again. A job that fails on the server is refunded.
+- **Job retention (service behaviour).** The server keeps each job for about 24 hours (the SDK code only prunes files after 24 hours). Wind comfort and `advanced-wind` UTCI repeat free only inside one 12-hour UTC window. The same job inside the window is not billed again; after it, the run is billed in full. Other pages link here. A job that fails on the server is refunded.
 - **Wind windows: 12 hours.** A repeat of pedestrian wind comfort, or of UTCI with `physics: "advanced-wind"`, is free only inside the same 12-hour UTC window (00:00 to 12:00 or 12:00 to 24:00). After 00:00 or 12:00 UTC it is paid again.
 - **UTCI and comfort statistics send the 36 hours before the window** (the engine warms the walls through them). This is in the "Unreleased" notes of both SDKs, so check your build. Night values change, and the job key changes: a repeat of such a run, and a replay of an old saved result, are paid once again.
 - The first run of a city that you ran on 1.0 is paid again (job keys change once).

@@ -18,11 +18,13 @@ A saved city is a set of static files named by their content. Start at `project.
 
 ## 2. Ground layers: WebP tiles to one coloured picture  (decoding and sampling **MUST**; the rest **SHOULD**)
 
+**MUST M7:** check the `format` string before you decode. Accept only the versions you tested (for example `infrared-ground-tiles/1`) and refuse any other with a plain message. Do the same for the value coding name (`value_u16_webp`, `value_u8_webp`, `value_u16_png`, `value_u8_png`).
+
 1. Read the ONE index `facts.tiles`: `{ format: "infrared-ground-tiles/1", tiles: [[z, x, y, file, offset, length]], files, px }`.
 2. For each tile of the finest zoom, read the bytes `[offset, offset + length)` of its file with an HTTP range request. Each tile is a 512 px lossless WebP of value codes. No directory file is needed.
 3. Decode the WebP in the backend (**MUST M1**), for example with `@jsquash/webp` (its WebAssembly file ships as an asset).
 4. Decode the codes (**MUST**): `value_u16_webp` is `R * 256 + G`, no data = 65535. `value_u8_webp` is `R`, no data = 255. Then `value = lo + step * code` with `lo` and `step` from `facts.values`.
-   Check the byte order on a real tile: the format notes of the SDK can disagree.
+   Check the byte order on a real tile with a known value before you trust the decoder.
    ```ts
    const code = u16 ? (rgba[i] << 8) | rgba[i + 1] : rgba[i];
    const nodata = facts.values.nodata?.code ?? (u16 ? 65535 : 255);

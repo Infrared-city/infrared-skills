@@ -35,7 +35,7 @@ Levels: **MUST** (with an ID), **SHOULD**, **MAY**. All reads here use the store
 
 ## 4. Drawn areas  (**MAY**: a feature of one app; the ring rules are **SHOULD**)
 
-- The user clicks points on the ground and closes a polygon. Store `{ id, name, ring }` with the outer ring in `[lon, lat]`, NOT closed (the last point is not the first), in your project file.
+- The user clicks points on the ground and closes a polygon. Store `{ id, name, ring }` with the outer ring in `[lon, lat]`, NOT closed (this is your own format, not GeoJSON: close the ring before any GeoJSON or SDK call) (the last point is not the first), in your project file.
 - Send the rings and a layer reference. The backend closes each ring and runs the same zone table in the pool. Refuse a ring with fewer than 3 points.
 - Ground polygons only. "Area from selected elements" gave wrong hulls (roofs, bridges, holes): cut it.
 - An area works on any ground layer: a Scenarios result or one Live hour.
