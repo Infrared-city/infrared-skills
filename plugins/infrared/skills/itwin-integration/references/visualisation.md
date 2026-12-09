@@ -79,7 +79,8 @@ Keep the product quiet and readable. Take data colours from the legend of the an
 - Put the provenance in the page title or description: the iTwin, the iModel and the changeset the run used. A reader then knows which model state the page shows.
 - Share tokens and report passwords are secrets (**M6**). Never put them in code, logs, screenshots or the package. A share token is shown once, when the link is made: store it only where the user asked, and rotate or revoke a link that leaked.
 - Do not claim the page is live before you read its review state: a held version leaves the old one online.
-- The free plan makes private report pages only.
+- Make the page private in the same call that creates it (`access` and `password` together). The free plan makes private report pages only.
+- The page validates the whole saved city: a leftover layer with no tile index blanks it. Publish from a clean project.
 
 ## Newer rules from field use
 

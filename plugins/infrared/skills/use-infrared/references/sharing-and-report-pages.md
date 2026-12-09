@@ -15,14 +15,16 @@ You need a saved city in your Infrared storage (`client.project(site="vienna", p
 ```python
 report = client.storage.report_from_template(
     "vienna-centre", "twin-viewer", projects=["vienna/centre"],
-    page={"title": "Vienna inner city", "subtitle": "Solar radiation, July"})
+    page={"title": "Vienna inner city", "subtitle": "Solar radiation, July"},
+    access="private", password=report_password)   # read it from your secret store
 print(report["url"], report["review"])
 ```
 
 ```ts
 const report = await client.storage.reportFromTemplate(
   "vienna-centre", "twin-viewer", ["vienna/centre"],
-  { page: { title: "Vienna inner city", subtitle: "Solar radiation, July" } });
+  { page: { title: "Vienna inner city", subtitle: "Solar radiation, July" },
+    access: "private", password: reportPassword });   // read it from your secret store
 console.log(report.url, report.review);
 ```
 
@@ -30,7 +32,10 @@ console.log(report.url, report.review);
 - The page reads the saved city when it opens. A new variant needs NO new publish.
 - `report_templates()` (TypeScript `reportTemplates()`) lists the templates. `twin-viewer` is the ready viewer.
 - Every new version gets an automatic check of its page text before it goes online. `review` is `None` (TypeScript `null`): online. `{"status": "review"}`: the check still runs; look again with `reports()`. `{"status": "held", "reasons": [...]}`: the check stopped this version, and the version that was online before stays online.
-- The free plan has private reports only.
+- Pass `access="private"` and the `password` in the SAME call, so the page is never public, not even for a moment. The free plan has private reports only. The default is public.
+- The name must be free, must not end in `-stg`, and must not contain a reserved word (for example `infrared`).
+- After the call, `review` is `{"status": "review"}` for about 15 seconds, then `None`: poll `client.storage.reports()`.
+- `update_report_projects` and `edit_report_page` (title, subtitle, variant, `variantLabels`, `analysisLabels`, camera, places, kpis) cost no tokens. When two analyses share a name (the same analysis for different windows), rename them with `analysisLabels`.
 
 ## Change a report
 
@@ -111,6 +116,9 @@ vienna/
 ## Pitfalls
 
 - A report page needs the saved city in Infrared storage. A local folder is not enough.
+- **A report page validates the WHOLE saved city.** One leftover ground layer without a tile index (for example a part layer that has no cells) makes the page say the saved city is not valid and show NO analysis. Choosing another `variant` does not help. Publish a clean project, or keep the published city clean.
+- `storage.sites()` and `projects(site)` can list nothing while `storage.project(site, name)` finds the city: use exact names.
+- Keep the report password in a git-ignored local file or a secret store. Never print it.
 - A held version does not replace the online one. Read `review` before you tell the client the page is live.
 - A free plan cannot make a public report.
 - Provenance: put the source model and version in the page title or description, so a reader knows what the page shows.
