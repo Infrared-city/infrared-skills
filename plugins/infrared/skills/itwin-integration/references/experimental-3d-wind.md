@@ -88,3 +88,8 @@ Levels: **MUST** (with an ID from `SKILL.md`) breaks correctness. **SHOULD** is 
 | The result is called validated because the job ran. | "It ran" is not a check. | Report cell counts and pictures. Compare a sheltered place and a gap with what you expect. |
 
 Download the files you keep right after the job: the service keeps them only a few days.
+
+## 10. Inflow rules
+
+- Send the MEAN wind speed with the height it belongs to. Never send a gust as the mean. State the gust separately on the card.
+- The service inflow profile may be open country. Check the pedestrian-height inflow against a log-profile estimate before you trust the speeds.

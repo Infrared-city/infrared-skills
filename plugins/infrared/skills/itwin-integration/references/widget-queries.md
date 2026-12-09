@@ -57,3 +57,8 @@ Levels: **MUST** (with an ID), **SHOULD**, **MAY**. All reads here use the store
 - Recompute each zone number from the exact float grid by a second method ([tests-and-checks](tests-and-checks.md) section 3).
 - Unit tests: holes in `valuesIn`, the first zone wins in a point query, `site` never wins, `stats: null` for an empty zone.
 - Look at the chips on the map next to the table. The label point must lie inside its zone (use a "pole of inaccessibility" label point, not the centroid, for concave zones).
+
+## Newer rules from field use
+
+- **SHOULD:** measure the effect of a design in the affected area (the edit footprints or crowns plus a buffer of about 15 m), not in the zone p90. A zone p90 moves only when more than about 10 % of the zone changes.
+- **SHOULD:** keep ONE result index: the newest finished run that covers the case, and its settings hash, giving current, outdated, or missing with the reason. Every view reads that index (see the two versioned contracts in `SKILL.md`).

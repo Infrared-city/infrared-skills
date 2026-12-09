@@ -80,3 +80,9 @@ Keep the product quiet and readable. Take data colours from the legend of the an
 - Share tokens and report passwords are secrets (**M6**). Never put them in code, logs, screenshots or the package. A share token is shown once, when the link is made: store it only where the user asked, and rotate or revoke a link that leaked.
 - Do not claim the page is live before you read its review state: a held version leaves the old one online.
 - The free plan makes private report pages only.
+
+## Newer rules from field use
+
+- **MUST M18:** a click or pick reads the value of the surface it hit (facade, roof, stand). Fall back to the ground value only when the pick hit the ground. No data is "no value", never 0.
+- **MUST M18:** a design option's result shows its design geometry in the viewport (canopies, trees, added volumes). Without it, shade appears from nowhere.
+- **SHOULD:** compare follows the panel's analysis and option. Do not add a second selector for the same choice.

@@ -80,3 +80,7 @@ Check physical sanity of every headline: a pressure coefficient above 1 on a mea
 ## 8. Report format  (**SHOULD**)
 
 End your report with: what works (with the picture), what does not work, what you did not test, tokens spent, and the numbers table. Write plain, short sentences. Do not write "validated" for anything you only made run.
+
+## Newer rules from field use
+
+- Check numbers against the store's own statistics, not against a resampled GeoTIFF export. A resampled export overshoots sharp peaks.

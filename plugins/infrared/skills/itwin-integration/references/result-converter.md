@@ -75,3 +75,8 @@ Do not draw every 1 m cell as its own geometry. In one test 3.1 M cells gave 1.1
 - Cells smear at face edges when you skip the pixel repeat and the half-texel UV move.
 - Memory exhaustion from inlined layouts (section 3, step 2).
 - A seam at a tile border is an INPUT problem ([translator](translator.md) section 8), not a converter problem. Check the inputs first.
+
+## Newer rules from field use
+
+- **MUST M8:** find result layers by their facts across ALL parts of a saved city. The facade layers of a variant can sit in another part than the one of the base variant. Never choose by city or part name.
+- **SHOULD:** one result index serves every view (see `widget-queries.md`, newer rules).

@@ -71,3 +71,7 @@ These services are experimental and not part of the SDK. Read [experimental-3d-w
 - Do not quote a result as validated because the request was accepted. "It ran" means cell counts and a picture, not a validation.
 - A facade pressure coefficient needs its reference speed and height. Do not headline an outlier: report a high percentile and drop thin slab faces.
 - Send no trees if the model has none, and say so on the card.
+
+## Newer rules from field use
+
+- A design edit can reprice the WHOLE city when it changes the change box. Always ask the exact price first, even for a small edit.
