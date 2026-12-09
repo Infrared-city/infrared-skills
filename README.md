@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <img alt="plugin 1.1.0" src="https://img.shields.io/badge/plugin-1.1.0-0b7285" />
+  <img alt="plugin 1.0.1" src="https://img.shields.io/badge/plugin-1.0.1-0b7285" />
   <a href="https://pypi.org/project/infrared-sdk/"><img alt="PyPI infrared-sdk" src="https://img.shields.io/pypi/v/infrared-sdk?label=infrared-sdk" /></a>
   <a href="https://www.npmjs.com/package/@infrared-city/infrared-sdk"><img alt="npm @infrared-city/infrared-sdk" src="https://img.shields.io/npm/v/@infrared-city/infrared-sdk?label=%40infrared-city%2Finfrared-sdk" /></a>
 </p>
@@ -37,9 +37,8 @@ Using SDK 0.5.x? Use branch [`sdk-0.5.x`](https://github.com/Infrared-city/infra
 
 Tools to build with the [Infrared SDK](https://infrared.city/docs/sdk/) (urban microclimate: wind, sun, daylight, thermal comfort).
 
-1. An **agent skill** (`use-infrared`). It teaches your coding agent the SDK in Python and TypeScript, for scripts, web apps, and Grasshopper. New in plugin 1.1: the saved city and other 1.3 features, marked as **preview** until the SDK release.
-2. An **agent skill** (`itwin-integration`). It teaches the patterns, the traps and the checks to build Infrared into a BIM or iTwin application (for example an iTwin Studio plugin): the model-to-SDK translator, the result converter, drawing in the viewport, and the tests to pass.
-3. A **cookbook**. Notebooks, scripts, and small apps. Each one answers one question about a real site.
+1. An **agent skill** (`use-infrared`). It teaches your coding agent the SDK in Python and TypeScript, for scripts, web apps, and Grasshopper.
+2. A **cookbook**. Notebooks, scripts, and small apps. Each one answers one question about a real site.
 
 The skill links to the docs site for API detail. It does not copy it.
 
@@ -130,16 +129,14 @@ See [`cookbook/README.md`](cookbook/README.md) for how to run them.
 
 | Plugin | Python SDK | TypeScript SDK | Branch |
 |---|---|---|---|
-| 1.1.x | `infrared-sdk` 1.0.x (1.3 test builds for **preview** pages) | `@infrared-city/infrared-sdk` 1.0.1+ (1.3 test builds for **preview** pages) | `main` |
-| 1.0.x | `infrared-sdk` 1.0.x | `@infrared-city/infrared-sdk` 1.0.1+ | `main` (earlier tags) |
+| 1.0.x | `infrared-sdk` 1.0.x | `@infrared-city/infrared-sdk` 1.0.1+ | `main` |
 | 0.3.x | `infrared-sdk` 0.5.x | none | `sdk-0.5.x` (tag `sdk-0.5.x-final`, frozen) |
 
 ## Layout
 
 ```
 infrared-skills/
-├── plugins/infrared/skills/use-infrared/   # the SDK skill (SKILL.md + references/)
-├── plugins/infrared/skills/itwin-integration/  # the BIM and iTwin integration skill
+├── plugins/infrared/skills/use-infrared/   # the agent skill (SKILL.md + references/)
 ├── cookbook/                               # notebooks, scripts, apps, sample data
 ├── AGENTS.md                               # for Codex, Copilot, Windsurf
 └── docs/assets/                            # README artwork
