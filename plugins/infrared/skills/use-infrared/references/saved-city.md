@@ -46,7 +46,7 @@ project.update(variant="park", base="live", edits=park, max_tokens=plan.tokens *
 | `variants` | Lists the variants (name, label, base, `area_name`, `gaps`, `updating`). | Free. |
 | `promote(name)` | Makes a variant the new `live`. | Free. |
 | `deleteVariant(name)` (`delete_variant`) | Removes a variant. | Free. |
-| `prune` | Deletes files no variant uses. `dryRun` is true by default; files stay 24 hours. | Free. |
+| `prune` | Deletes files no variant uses. `dryRun` is true by default; the SDK keeps files for 24 hours before it prunes them. | Free. |
 | `inputs({ area?, variant? })` | The inputs the city keeps. | Free. |
 | `stats`, `buildingMeans`, `surfaceValues`, `rooms`, `points` | Read values. Each takes `{ variant, climate, period }`. No job, no token. | Free. |
 | `exportGeoTiff({ analysis, area, variant })`, `exportSurfaces` (Node) | GeoTIFF with a QGIS and SLD legend; plain GLB files. | Free. |
@@ -57,7 +57,7 @@ TypeScript names are camelCase; Python names are snake_case. `WorkerClient.proje
 ## Price, cache and repeats
 
 - **Exact price first.** `price({ exact: true })` plans the run. The fast price is an estimate and cannot see saved results. Set `maxTokens` to about 1.2 x the exact price. A run over `maxTokens` is refused before any job (TypeScript: `RangeError`); the jobs it did not send are in `notSent` (they are not failures).
-- **The server keeps each job for 24 hours.** The same job in that time is not billed again. A job that fails on the server is refunded.
+- **The server keeps each job for about 24 hours (service behaviour; the SDK code only prunes files after 24 hours).** The same job in that time is not billed again. A job that fails on the server is refunded.
 - **Wind windows: 12 hours.** A repeat of pedestrian wind comfort, or of UTCI with `physics: "advanced-wind"`, is free only inside the same 12-hour UTC window (00:00 to 12:00 or 12:00 to 24:00). After 00:00 or 12:00 UTC it is paid again.
 - **UTCI and comfort statistics send the 36 hours before the window** (the engine warms the walls through them). This is in the "Unreleased" notes of both SDKs, so check your build. Night values change, and the job key changes: a repeat of such a run, and a replay of an old saved result, are paid once again.
 - The first run of a city that you ran on 1.0 is paid again (job keys change once).

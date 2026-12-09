@@ -19,7 +19,7 @@ Features marked **(preview)** exist only in 1.3 test builds (TypeScript `1.3.0-n
 - The server keeps each job for 24 hours (preview builds). An identical repeat is usually not billed. Wind comfort and UTCI with `advanced-wind` repeat free only inside the same 12-hour UTC window.
   UTCI and statistics runs send the 36 hours before the window in some builds, and then a repeat is paid again: check the notes of your build.
 - A "0 tokens, 0 of N tiles" run can be kept results from an identical earlier run. Check that the layer has data before you trust it.
-- Prices move with geometry and cache. A run priced 730 tokens, then 1,790 after the surroundings changed (new job keys), and billed 750. Price again after ANY input change.
+- Prices move with geometry and cache. Price again after ANY input change: the price can rise when the surroundings change (new job keys).
 - Server failures are refunded. A failed tile throws `AreaRunError`, but the variant IS saved with a gap: `update({ variant, edits: [] })` sends the gap again. Do NOT repeat a saved call with edits: it applies them twice. Read `variants()` first.
 - After a restart your app may hold a run that was only priced. The SDK forgets such a price: the run cannot start. Treat "started in the UI, still priced in the engine" as a lost start and fail it with a plain message. (**SHOULD**)
 - Ask the user's yes before a paid run unless the product owner set a budget. Never start a run in a loop. (**MAY**: a policy)
@@ -46,8 +46,8 @@ Features marked **(preview)** exist only in 1.3 test builds (TypeScript `1.3.0-n
 ## 4. Choose a statistic that tells places apart  (**MUST M19**)
 
 - `thermal-comfort-statistics` has NO threshold setting. In a hot climate "heat stress" (UTCI of 26 C or more) can be 100 % in every cell for a week. That map says nothing.
-- Use the UTCI model with `utciOutput: "histogram"` **(preview)**. A saved city then keeps ground layers `<analysis>:hours-share-utci-ge-<edge>` (edges -40, -27, -13, 0, 9, 26, 32, 38, 46 degrees C): the percent of the window hours at or above the edge. The share inside one class is the difference of two layers.
-- Measure the spread on your site and pick the edge that tells places apart. In one test week in a hot climate the middle 90 % of cells spanned 100 % at 26 C, 65 to 70 % at 32 C and 10 to 39 % at 38 C. (**MAY**: the choice of edge)
+- Use the UTCI model with `utciOutput: "histogram"` **(preview)**. A saved city then keeps one ground share layer per edge (find each by its facts: `role` `part` and `facts.part` `hours-share-utci-ge-<edge>`; never parse the layer id) (edges -40, -27, -13, 0, 9, 26, 32, 38, 46 degrees C): the percent of the window hours at or above the edge. The share inside one class is the difference of two layers.
+- Measure the spread on your site and pick the edge that tells places apart. In a hot climate the middle 90 % of cells spanned 100 % at 26 C, 65 to 70 % at 32 C and 10 to 39 % at 38 C. (**MAY**: the choice of edge)
 - A part layer has its own `tiles` and `stats` only when the server wrote them. List the layers and verify that `tiles` exists before you build a card on it. We saw part layers with no cells for the statistics model.
 
 ## 5. Saved city: updates and refresh  (**SHOULD**) **(preview)**

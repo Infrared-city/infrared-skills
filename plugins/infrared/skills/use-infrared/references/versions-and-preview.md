@@ -1,6 +1,6 @@
 # SDK versions: stable and preview
 
-Read this first if you use the saved city, the new physics tiers or anything marked "preview". Checked against the SDK source on 2026-12-09 (TypeScript 1.3.0-next.2, Python 1.3.0rc2).
+Read this first if you use the saved city, the new physics tiers or anything marked "preview". Checked against SDK 1.3.0-next.2 (TypeScript) and 1.3.0rc2 (Python).
 
 ## What is released and what is a preview
 
