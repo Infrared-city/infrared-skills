@@ -34,14 +34,15 @@ Read [geospatial-crs](references/geospatial-crs.md) before a job, [grid-conventi
 | Web app for many users (sign-in, secret key) | TypeScript front end + Cloudflare Worker proxy | [cloudflare-proxy](references/typescript/cloudflare-proxy.md), `cookbook/apps/cloudflare-proxy`, [persistence-and-users](references/recipes/persistence-and-users.md) |
 | High-throughput backend (many sites, queue, cache) | Python service | [python-fastapi-app](references/recipes/python-fastapi-app.md), `cookbook/apps/python-fastapi` |
 | SketchUp, Blender or other CAD | Ruby or Python, same API | [sketchup-plugin](references/recipes/sketchup-plugin.md), [blender](references/recipes/blender.md) |
-| Edit a design, compare variants (preview) | Saved city, 1.3 builds | [saved-city](references/saved-city.md) |
+| Edit a design, compare variants (preview) | Saved city, 1.3 builds | [saved-city](references/saved-city.md), [design-variants](references/design-variants.md), [compare-and-derive](references/recipes/compare-and-derive.md) |
 | Share results: report page, share link, own viewer (preview) | `client.storage`, 1.3 builds | [sharing-and-report-pages](references/sharing-and-report-pages.md) |
 | Infrared inside a BIM or CAD host (iTwin, plugin) | TypeScript backend | skill `itwin-integration` |
 | Upload your own data to the platform (no code) | none | [platform-byo-upload](references/platform-byo-upload.md) |
 
-Every row: read [building-fast-apps](references/building-fast-apps.md) for speed.
+Every row: read [building-fast-apps](references/building-fast-apps.md) for speed, [run-model](references/run-model.md) for setup, [warnings-and-refusals](references/warnings-and-refusals.md) for warning codes, and [agent-workflow](references/agent-workflow.md) for variant comparisons.
 ## Concepts and guidance
 ### What each analysis answers
+Full input-by-model matrix: [analyses-at-a-glance](references/analyses-at-a-glance.md).
 | Question | Analysis (unit) | Page |
 |---|---|---|
 | How fast is the wind? Is it comfortable for people? | `wind-speed` (m/s), `pedestrian-wind-comfort` (class) | [01](references/analyses/01-wind-speed.md), [02](references/analyses/02-pedestrian-wind-comfort.md) |
@@ -51,18 +52,18 @@ Every row: read [building-fast-apps](references/building-fast-apps.md) for speed
 | Daylight in a room? Heating and cooling need? (Beta) | `daylight-factor` (%), `energy-balance` (kWh/m2 a) | [10](references/analyses/10-interior-daylight-factor.md), [12](references/analyses/12-interior-energy-balance.md) |
 
 ### Inputs: your data first
-- Your own buildings, trees and ground are the main path ([byo-inputs](references/byo-inputs.md)). Ask what the user has
+- Your own buildings, trees, ground and installations are the main path ([byo-inputs](references/byo-inputs.md)). Ask what the user has
   (BIM, Rhino, IFC, GeoJSON). Public data (Overture, city data) is a fallback. Its source and heights vary: say so. Getting data and shaping it for the SDK are two separate jobs: read [shaping-data](references/shaping-data.md) first.
 - Sensors: ground, facades and roofs, or own points ([09](references/analyses/09-facade-terrain.md)). Terrain and far
-  shade (128 m reach in 1.0): [11](references/analyses/11-terrain-and-context.md). Time: [03](references/03-time-period.md).
+  shade (`far_context="height"` up to 2,500 m and `context_reach_m` 600 m in 1.3; 128 m in 1.0): [11](references/analyses/11-terrain-and-context.md). Time: [03](references/03-time-period.md).
 
 ### Area runs and results
 The SDK cuts the area into 512 m tiles, uploads the geometry once, sends one job for each tile and
-analysis, polls, and merges. A failed tile raises (no map with holes). A repeat while the server still keeps the jobs is not billed again; after that it is billed in full (retention: `references/saved-city.md`, "Price, cache and repeats").
+analysis, polls, and merges. A failed tile raises (no map with holes); server-failed jobs are refunded automatically. A repeat while the server still keeps the jobs is not billed again; after that it is billed in full (retention: `references/saved-city.md`, "Price, cache and repeats").
 - Always read values with the helper: `result.physical_grid()` (Python), `areaGridValuesF32(result)` (TypeScript).
   Never read the raw array: its stored type differs by analysis. NaN means no value. A facade at 0.0 is real. Ground cells under buildings can be 0.0: mask them with the footprints before a mean or a minimum.
 - Use a fixed colour scale for each analysis: [rendering-results-well](references/recipes/rendering-results-well.md).
-- Cost: preview first (free). 1.0: price from `would_bill_jobs`. 1.3 **(preview)**: the price is fast by default; pass `exact` for the bill and set `max_tokens` to about 1.2 x the exact price. One job is one tile for one analysis.
+- Cost: preview first (free, reads the public price list). 1.0: price from `would_bill_jobs`. 1.3 **(preview)**: the price is fast by default; pass `exact=True` (`exact: true`) for the bill and set `max_tokens` (`maxTokens`) to about 1.2 x the exact price. API key: <https://platform.infrared.city/dashboard?tab=subscription>. One job is one tile for one analysis.
 
 ## Python
 
@@ -124,7 +125,7 @@ Facades and roofs: `surfaceRenderBuffers(columns)`. TypeScript pages and apps: s
 - A frame error (see Coordinates): lat/lon swapped, Y-up, centimetres, origin not at the south-west corner. An open mesh. Overlapping solids: facades at 0 ([geometry-pitfalls](references/geometry-pitfalls.md)).
 - Weather left out of a thermal or solar request: billed, then fails. Use `from_weatherfile_payload`.
 - No `ground_geometry` means a flat plane. Terrain in `buildings` gives a shattered mesh.
-- Night hours in a `direct-sun-hours` window count as sun. Shade beyond 128 m past a tile is missing. A bare UTCI request (no `physics="advanced"`, `ground_materials`, `vegetation`, terrain) gives flat one-colour maps. Use the rich call in [07](references/analyses/07-thermal-comfort-utci.md). A UTCI window may include dark hours: `advanced` models the afterglow after sunset.
-- 1.3 (preview): UTCI `physics` defaults to `advanced`; `advanced-wind` costs several times more per tile. A flat 100 % statistic says nothing: see [08](references/analyses/08-thermal-comfort-statistics.md).
-- Interior entities must be nested. `preview_area` without `payload=` prices the wind grid. Wind speed: always merge with `strategy="directional_blend"`, or tiles show seams.
+- Night hours in a `direct-sun-hours` window count as sun. On 1.0, shade beyond 128 m past a tile is missing (1.3 enables `far_context="height"` up to 2,500 m). A bare UTCI request (no `ground_materials`, `vegetation`, terrain) gives flat one-colour maps. Use the rich call in [07](references/analyses/07-thermal-comfort-utci.md). A UTCI window may include dark hours: `advanced` models the afterglow after sunset.
+- 1.3 (preview): UTCI `physics` defaults to `advanced` (`physics=None` opts out to `standard`); `advanced-wind` costs several times more per tile. Wind speed and PWC auto-blend overlapping tiles by default (on 1.0, merge wind speed with `strategy="directional_blend"`). A flat 100 % statistic says nothing: see [08](references/analyses/08-thermal-comfort-statistics.md).
+- Interior entities must be nested. `preview_area` without `payload=` prices the wind grid. Read `result.warnings` on every run ([warnings-and-refusals](references/warnings-and-refusals.md)).
 End of task: read [references/reflection-and-feedback.md](references/reflection-and-feedback.md) once.

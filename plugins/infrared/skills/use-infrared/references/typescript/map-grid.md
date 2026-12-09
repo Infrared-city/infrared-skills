@@ -33,19 +33,20 @@ const client = new InfraredClient({
 
 ```ts
 const polygon = { type: "Polygon", coordinates: [ring] };     // ring: [lon, lat][] , closed
-const p = client.previewArea(polygon, { analysisType: "sky-view-factors" }); // free, local
-status(`${p.tileCount} tile(s), about ${p.estimatedCostTokens} tokens`);     // show before Run
+const p = await client.previewArea(polygon, { analysisType: "sky-view-factors" }); // free (reads price list)
+status(`${p.tileCount} tile(s), about ${p.estimatedCostTokens} tokens`);           // show before Run
 
 // On Run. Own meshes first; public buildings are the fallback.
 const buildings = await client.buildings.getBuildingsInArea(polygon, { analysisType: "sky-view-factors" });
 const result = (await client.runAreaAndWait({ analysisType: "sky-view-factors" }, polygon, {
   buildings,
+  maxTokens: Math.ceil((p.estimatedCostTokens ?? 0) * 1.2),
   onProgress: (s) => status(`${s.completedCount} of ${s.totalCount} tiles done`),
 })) as AreaResult;
 ```
 
-`previewArea` throws over the 100-tile limit: show its message. It names the
-`maxTilesOverride` that would run the area.
+In SDK 1.3, pass `maxTokens` to cap spend (`maxTilesOverride` is deprecated; on SDK 1.0, runs over 100
+tiles require `maxTilesOverride`). Pass `exact: true` to `previewArea` for an exact plan.
 
 ## Grid → image → BitmapLayer
 

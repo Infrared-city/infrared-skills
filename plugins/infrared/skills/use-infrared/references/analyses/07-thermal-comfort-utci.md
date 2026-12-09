@@ -50,18 +50,20 @@ Read [versions-and-preview](../versions-and-preview.md) first. In 1.3 builds:
 
 ## Parameters
 
-- `Location` is required. Weather: 7 columns, picked by `from_weatherfile_payload`. Do not pass an MRT array.
+- `Location` is required. Weather: picked by `from_weatherfile_payload`. Do not pass an MRT array.
+- **Rain and soil moisture (SDK 1.3):** `from_weatherfile_payload` pulls rain (`mm/h`) and `soil_moisture_init` (wire `soil-moisture-init`, 336 h prior rain) from EPW and catalog weather; pass `include_precipitation=False` to disable both, or `precipitation=` to override. Missing pre-window hours emit a warning without failing the run.
 - Comfort materials (UTCI and TCS only): `wall_albedo`, `wall_absorptivity`, `canopy_transmissivity`,
   `ground_albedo`, `ground_dt_max`. The first match wins: entry of one building or tree, then the
-  request field, then the built-in value.
+  request field, then the built-in value. Facade `material` and `roof-material` on building entries also apply ([../byo-inputs.md](../byo-inputs.md)).
 - A winter window (Dec to Feb) is one `TimePeriod`.
 - Trees and ground materials change the result a lot. Pass them: a run with none is not a result.
-- The window may include dark hours. The `advanced` tier models the ground and wall afterglow after
+- The window may include dark hours. The `advanced` tier (default in SDK 1.3; pass `physics=None` to opt out to `standard`) models the ground and wall afterglow after
   sunset: asphalt and concrete stay warm for hours, soil and grass cool fast. The standard tier
   keeps a wall afterglow of about 3 hours and a ground lag of about 43 minutes for all materials.
   Neither has memory over days. The air temperature is the weather file value.
 - The stored type of the grid can change. Always read it with `physical_grid()`.
-- No facade sensors and no `context_geometry` here. Terrain (`ground_geometry`) works.
+- No facade sensors here. Terrain (`ground_geometry`) works; `context_geometry` also works in SDK 1.3 when `ground_geometry` is provided.
+- Warnings from server or SDK checks are collected in `result.warnings` ([../warnings-and-refusals.md](../warnings-and-refusals.md)).
 
 ## Pitfalls
 
