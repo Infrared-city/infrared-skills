@@ -48,7 +48,7 @@ Levels: **MUST** (with an ID from `SKILL.md`) breaks correctness. **SHOULD** is 
 
 ## 6. Card honesty
 
-- **MUST M19** State the reference: "27 m/s peak at 1.75 m; free stream at that height 16.7 m/s". A factor alone misleads. The free stream is the inflow speed at the slice height, not the storm speed. Name both heights when you show a storm speed (a 10 m reference wind and a 1.75 m slice are not the same).
+- **MUST M19** State the reference: "27 m/s peak at 1.75 m; free stream at that height 16.7 m/s (the mean of the upwind strip along the flow)". A factor alone misleads. The free stream is the inflow speed at the slice height, not the storm speed. Name both heights when you show a storm speed (a 10 m reference wind and a 1.75 m slice are not the same).
 - Show the absolute peak first.
 - **MUST M19** Do not headline an outlier. Our first Cp card said +2.5, but only 24 of 31,491 faces were above 1.0 (all on slab faces). Use p99, drop slab faces and compare the headline with a second method. A Cp peak above about 1.2 on a mean field is a red flag.
 - Say what the run did not model: no trees, a fixed wind speed and direction, a steady field.
