@@ -50,7 +50,7 @@ more, because wind tiles step 256 m.
 - So tokens are roughly `tiles x tokens per job x number of analyses`: 10 per job,
   50 for pedestrian wind comfort and every `-advanced-wind` variant, 0 for wind factors.
 - Run the preview before every large run. Read `estimated_cost_tokens`.
-- The same request sent again within the job retention window (some days) is not billed again. There is no result cache: after that window, or for a changed request, it is billed in full.
+- The same request sent again within the job retention window (see [saved-city](saved-city.md), "Price, cache and repeats") is not billed again. After that window, or for a changed request, it is billed in full.
 
 ## Speed ceiling, from the request limit
 
