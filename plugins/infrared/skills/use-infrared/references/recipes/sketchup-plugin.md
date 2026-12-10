@@ -2,8 +2,8 @@
 
 Build a SketchUp extension: the user clicks a point in the model, the plugin sends the
 buildings around it, and the result appears in the model as a coloured ground plane.
-The same shape works for other CAD tools (Revit, Archicad, Blender): only the geometry
-export and the drawing change.
+The same shape works for other CAD tools (Archicad, Blender): only the geometry
+export and the drawing change. For Revit, use the Dynamo script: [`revit-dynamo.md`](revit-dynamo.md).
 
 ## The shape: a thin plugin and a small Python service
 
@@ -22,7 +22,7 @@ SketchUp (Ruby)                          Python service (FastAPI + SDK)       In
   draw a textured face       ◀─GET /runs/{id}/result.png, result.json
 ```
 
-The service is the cookbook app [`cookbook/apps/python-fastapi`](../../../../../../cookbook/apps/python-fastapi/)
+The service is the cookbook app [`cookbook/apps/python-fastapi`](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/python-fastapi)
 with one small change (below). Read [python-fastapi-app.md](python-fastapi-app.md) for why it is fast.
 
 Where the service runs:
