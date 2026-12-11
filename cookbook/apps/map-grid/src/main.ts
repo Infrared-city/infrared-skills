@@ -62,10 +62,11 @@ function redraw(): void {
   overlay.setProps({ layers });
 }
 
-// Preview is local and free: tile count and the token estimate, before anything is billed.
-function showPreview(): void {
+// Preview is free: tile count and the token estimate, before anything is billed.
+// It reads the price list from the API (SDK 1.3), so it is async.
+async function showPreview(): Promise<void> {
   try {
-    const p = client.previewArea(polygon(), { analysisType: ANALYSIS });
+    const p = await client.previewArea(polygon(), { analysisType: ANALYSIS });
     status(`${p.tileCount} tile(s) = ${p.tileCount} job(s), about ${p.estimatedCostTokens} tokens.\nPress Run.`);
     $("run").removeAttribute("disabled");
   } catch (error) {
@@ -95,7 +96,7 @@ map.on("dblclick", () => {
   $("draw").classList.remove("active");
   map.doubleClickZoom.enable();
   redraw();
-  showPreview();
+  void showPreview();
 });
 addEventListener("keydown", (e) => {
   if (e.key !== "Escape" || !draft) return;
@@ -103,7 +104,7 @@ addEventListener("keydown", (e) => {
   $("draw").classList.remove("active");
   map.doubleClickZoom.enable();
   redraw();
-  showPreview();
+  void showPreview();
 });
 
 // ---- Run ----
@@ -144,5 +145,5 @@ $("run").addEventListener("click", async () => {
 
 map.on("load", () => {
   redraw();
-  showPreview();
+  void showPreview();
 });
