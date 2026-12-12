@@ -67,8 +67,8 @@ Set `emit_cell_tris=True` to get exact clipped cell triangles. They make the ans
 payload small:
 
 1. Run the whole scene with the default (no triangles). Draw render buffers or textures.
-2. On selection, run again with that building in `buildings`, the rest in `context_geometry`,
-   and `emit_cell_tris=True`.
+2. On selection, run again with `building_ids=[that building]` and `emit_cell_tris=True`. Keep the
+   near buildings in `buildings`: context inside the analysed tile is left out (`CONTEXT_IN_DETAIL_ZONE`).
 3. Cache by building id. Values are the same either way.
 
 ## Orientation
