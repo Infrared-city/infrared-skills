@@ -1,6 +1,6 @@
 # Python 3.11+. Install: pip install -r requirements.txt
 # The SDK, with the extra for public buildings and ground (Overture).
-infrared-sdk[geodata]==1.0.0
+infrared-sdk[geodata]==1.3.0
 
 # Maps and tables in the notebooks (ir_plot.py).
 numpy>=2.0

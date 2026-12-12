@@ -1,6 +1,6 @@
 # Infrared area API (FastAPI)
 
-A small HTTP API on the Infrared SDK 1.0. Send a site polygon and your own
+A small HTTP API on the Infrared SDK 1.3. Send a site polygon and your own
 buildings. Get a price, start a run, then read the map as JSON or PNG.
 The guide for this app is the
 [python-fastapi-app recipe](../../../plugins/infrared/skills/use-infrared/references/recipes/python-fastapi-app.md).
@@ -63,7 +63,7 @@ The same inputs again return the same run (`"cached": true`). It is not billed a
   `wind_direction`) or `direct-sun-hours` (`params`: `month`).
 - `buildings`: your footprints in lon/lat, with `height` in metres.
 - `public_buildings`: set it to `true` only when you have no model. Install
-  `infrared-sdk[geodata]==1.0.0` for it. Without it, the API answers 422 with
+  `infrared-sdk[geodata]==1.3.0` for it. Without it, the API answers 422 with
   the install line.
 - `allow_large`: the SDK refuses more than 100 tiles (HTTP 422). Set it to
   `true` to run up to 400 tiles. Check the price with `/preview` first.
