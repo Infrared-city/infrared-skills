@@ -6,6 +6,9 @@ They are indicators, not promises. Check a real run with a free preview.
 ## The short version
 
 - A normal account can run up to about 100 tiles (jobs) per second.
+- An area run defaults to at most ~100 paid jobs per second per API key (city runs have no such cap).
+  Change it with `max_requests_per_second` (Python), `maxRequestsPerSecond` (TypeScript) or
+  `MaxRequestsPerSecond` (.NET). `0` means no limit.
 - At high rates, your own upload and download (network I/O) is usually the
   bottleneck, not the backend.
 - Enterprise clients can go much higher. See <https://infrared.city> to learn
@@ -29,14 +32,16 @@ more, because wind tiles step 256 m.
 | 20 km² | 81 | 324 |
 | 40 km² | about 170 | about 650 |
 
-- The default cap is 100 tiles per run. A bigger run is refused until you
-  pass `max_tiles_override` (Python) or `maxTilesOverride` (TypeScript).
-  Wind passes the cap at about 6 km².
+- In SDK 1.3, there is no hard 100-tile cap (`max_tiles_override` is deprecated); cap spend instead
+  with `max_tokens` (Python) or `maxTokens` (TypeScript). On SDK 1.0, runs over 100 tiles require
+  `max_tiles_override` / `maxTilesOverride`.
 - For one analysis over one area, the run builds one grid. Several analyses
   on the same site share one upload of the geometry.
 - Facade runs bill per batch of buildings, not per tile. Use
-  `previewAreaBatches` (TypeScript) or `preview_area` (Python). Both are
-  free and local.
+  `await client.previewArea(polygon, { payload, exact: true })` (TypeScript; `previewAreaBatches` is
+  deprecated in 1.3) or `client.preview_area(polygon, payload=..., exact=True)` (Python). Preview is
+  free: it sends no job, costs no token, and reads the public price list.
+- Jobs that fail on the server are refunded automatically as a separate ledger row.
 
 ## How tokens scale
 
@@ -50,7 +55,7 @@ more, because wind tiles step 256 m.
 - So tokens are roughly `tiles x tokens per job x number of analyses`: 10 per job,
   50 for pedestrian wind comfort and every `-advanced-wind` variant, 0 for wind factors.
 - Run the preview before every large run. Read `estimated_cost_tokens`.
-- The same request sent again within the job retention window (some days) is not billed again. There is no result cache: after that window, or for a changed request, it is billed in full.
+- The same request sent again within the job retention window (see [saved-city](saved-city.md), "Price, cache and repeats") is not billed again. After that window, or for a changed request, it is billed in full.
 
 ## Speed ceiling, from the request limit
 

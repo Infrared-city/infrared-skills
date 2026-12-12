@@ -28,11 +28,13 @@ Weather setup: [../python/weather-and-time.md](../python/weather-and-time.md).
 - Use the same `TimePeriod` for the weather and the request.
 - It is energy (kWh/m2), not power (W/m2) and not hours of sun.
 - The season matters: 60 kWh/m2 in January is normal. In July it signals shade.
-- Facades and roofs: set `analysis_surfaces`. The class builder has no pass-through for it,
-  so build the request directly with `extract_weather_fields(rows, ["diffuseHorizontalRadiation", "directNormalRadiation"])`
-  and the facade fields together
+- Facades and roofs: set `analysis_surfaces`. In SDK 1.3, use `SolarRadiationModelBaseRequest` with
+  `from_weatherfile_payload` (it accepts `analysis_surfaces`, `surface_grid_size`, `ground_geometry`,
+  and `installations`). On SDK 1.0, build the request directly with `extract_weather_fields(rows, ["diffuseHorizontalRadiation", "directNormalRadiation"])`
   ([../python/surfaces-and-sensors.md](../python/surfaces-and-sensors.md)).
-- Shade from objects farther than 128 m past a tile is missing in 1.0. See direct sun hours.
+- Ground reflectance: `solar-radiation` reads `ground_materials` reflectance (default 0.2) and per-feature `albedo`.
+- `pv` installations add `result.pv_yield`, grouped by entry id and side.
+- Far shade: in SDK 1.3, `far_context="height"` is on by default (low-detail far copies of tall `buildings` up to 2,500 m; pass `far_context="off"` for the 1.0 128 m cutoff).
 - Leaf-off trees: from November to March (north of 23.5 N) the trees let more sun through.
 
 Read the result: [../interpretation/solar-results.md](../interpretation/solar-results.md)

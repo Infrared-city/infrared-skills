@@ -7,23 +7,16 @@ Run: shape of the call is in [../python/weather-and-time.md](../python/weather-a
 Doc: <https://infrared.city/docs/sdk/1.0/python/analyses/index.md>
 
 ```python
-import time
-
 from infrared_sdk import WindModelRequest
 from infrared_sdk.analyses.types import AnalysesName
 
 request = WindModelRequest(
     analysis_type=AnalysesName.wind_speed,
-    wind_speed=4.5,         # float, m/s, 0 or more. Do not round an EPW mean.
+    wind_speed=4.5,         # float, m/s, > 0 and <= 30. Do not round an EPW mean.
     wind_direction=270,     # whole degrees (int), wind FROM this bearing (270 = from the west)
 )
-# Wind speed: ALWAYS merge with the directional blend. The default merge shows seams.
-schedule = client.run_area(request, polygon, buildings=buildings)
-known = {}                                   # job states, reused between checks
-while not client.check_area_state(schedule, known=known).is_complete:
-    time.sleep(1)
-result = client.merge_area_jobs(schedule, strategy="directional_blend",
-                                wind_direction_deg=request.wind_direction)
+# SDK 1.3: run_area_and_wait and merge_area_jobs blend overlapping tiles along wind_direction by default.
+result = client.run_area_and_wait(request, polygon, buildings=buildings, vegetation=trees)
 speed = result.physical_grid()          # m/s, NaN = no value
 ```
 
@@ -31,19 +24,18 @@ speed = result.physical_grid()          # m/s, NaN = no value
 
 | Field | Type | Note |
 |---|---|---|
-| `wind_speed` | float | 0 or more (m/s). Rounding 3.9 to 3 shifts every cell by -23 % |
+| `wind_speed` | float | `> 0` and `<= 30` m/s (0 or > 30 is refused in 1.3). Rounding 3.9 to 3 shifts every cell by -23 % |
 | `wind_direction` | int | Meteorological: 0 = from north, 90 = from east. Values outside 0-360 wrap. A fraction is refused |
 | `latitude`, `longitude` | optional | Ignored by wind |
 
-Wind takes buildings, trees and ground. It has no `ground_geometry`, no `context_geometry` and no facade sensors. When the meshes sit on terrain, set `terrain_alignment="to-ground"` (default `"as-is"`): it lowers each mesh so its lowest point is at z = 0.
+Wind takes buildings and trees (`vegetation`). It has no `ground_geometry`, no `context_geometry`, no `installations` (dropped with a warning) and no facade sensors. In SDK 1.3, `terrain_alignment` has no effect on wind: raised buildings move to z = 0 automatically (`WIND_GEOMETRY_MOVED_TO_GROUND`).
 
 ## Tiles
 
-Wind tiles are 512 m with a step of 256 m, so they overlap. Always merge wind speed with
-`strategy="directional_blend"` (Python `merge_area_jobs`, TypeScript `mergeAreaJobs`): it
-blends the overlaps along the wind direction. The default merge keeps the centre of each tile
-and leaves visible seams. `run_area_and_wait` uses the default merge, so use the three steps
-above for wind speed. Pedestrian wind comfort is a class map and uses the default merge.
+Wind tiles are 512 m with a step of 256 m, so they overlap. In SDK 1.3 (Python and TypeScript),
+`run_area_and_wait` and `merge_area_jobs` (`mergeAreaJobs`) use directional blending by default so
+overlaps merge seamlessly along `wind_direction` (pass `strategy="default"` to get the legacy centre
+crop). On SDK 1.0, call `merge_area_jobs(schedule, strategy="directional_blend", wind_direction_deg=...)`.
 
 ## Pitfalls
 

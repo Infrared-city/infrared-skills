@@ -21,7 +21,7 @@ const input = {
   analysisType: "solar-radiation", analysisSurfaces: "all", surfaceGridSize: 3, // cell size, m
   latitude: lat, longitude: lon, dateFilters: { period }, weatherData,
 };
-const preview = await client.previewAreaBatches(input, polygon, { buildings }); // free, local
+const preview = await client.previewAreaBatches(input, polygon, { buildings }); // free, no job
 // show preview.plannedJobCount, preview.sensorCount, preview.estimatedCostTokens before Run
 const columns = (await client.runAreaAndWait(input, polygon, { buildings, onProgress })) as SurfaceColumns;
 const buffers = surfaceRenderBuffers(columns);
@@ -29,13 +29,15 @@ const values = surfaceValuesF32(columns);                // kWh/m², NaN = no va
 const range = legendRange(values, "trimmed") ?? [buffers.valueMin, buffers.valueMax];
 ```
 
-- A facade run bills per building batch (at most 250,000 sensors per job). Use
-  `previewAreaBatches`; `previewArea` counts too few jobs.
+- A facade run bills per building batch (at most 250,000 sensors per job). In SDK 1.3, call
+  `await client.previewArea(polygon, { payload: input, buildings, exact: true })` (`previewAreaBatches`
+  is deprecated in 1.3).
 - Sensors go on the target buildings of each tile the polygon touches, not only
   inside the polygon. A bigger `surfaceGridSize` means fewer sensors and fewer jobs.
 - Merge in the client that submitted the run: the outline lives in that client.
   `runAreaAndWait` does this. To draw later or elsewhere, save a `FacadeLayout`
   (see the guide, "Save, reload and free").
+- To keep the layout of a run you merge, ask the merge: `mergeSurfaceAreaJobs(schedule, { facadeLayout: true })` gives `facadeLayoutParts` (Python `merge_area_jobs(schedule, facade_layout=True)` gives `facade_layout_parts`; .NET `MergeSurfaceAreaJobs(schedule, facadeLayout: true)`). Open a part with `FacadeLayout.fromBytes`. A merge without every capture gives no parts.
 
 ## Render buffers → BufferGeometry
 

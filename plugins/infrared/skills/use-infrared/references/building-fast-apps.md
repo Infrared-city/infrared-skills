@@ -60,7 +60,7 @@ Do not write a poll loop. `runAreaAndWait` (`run_area_and_wait`) asks for the st
 
 ## 4. Preview before you run
 
-Preview is free and local. It sends no job. Show the user the tiles, the jobs and the cost first.
+Preview is free: it sends no job and uses no token (1.3 reads the price list over the network). Show the user the tiles, the jobs and the cost first.
 
 ```python
 preview = client.preview_area(polygon, payload=request, buildings=buildings)
