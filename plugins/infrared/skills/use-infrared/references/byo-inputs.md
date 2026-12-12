@@ -13,12 +13,15 @@ result = client.run_area_and_wait(
     buildings=my_buildings,        # {id: {"coordinates": [x, y, z, ...], "indices": [i, j, k, ...]}}
     vegetation=my_trees,           # {id: GeoJSON Point Feature}
     ground_materials=my_layers,    # {material: GeoJSON FeatureCollection}
+    installations=my_canopies,     # optional two-sided meshes (SDK 1.3: call arg or on request, not both)
 )
 ```
 
-`None` or `{}` sends nothing for that layer. For UTCI and TCS a run with no `ground_materials` and no `vegetation` gives flat one-colour maps: pass both.
+**Default rule:** pass every available input layer (`buildings`, `vegetation`, `ground_materials`,
+`ground_geometry`, `installations`). `None` or `{}` sends nothing for that layer. For UTCI and TCS a
+run with no `ground_materials` and no `vegetation` gives flat one-colour maps: pass both.
 
-### Buildings
+### Buildings and facade / roof materials
 
 - Metres. Origin = south-west corner of the polygon bounding box. x east, y north, z up.
 - Flat lists: `[x0, y0, z0, x1, ...]`, not `[[x, y, z], ...]`. Each entry needs `coordinates` and `indices`.
@@ -29,11 +32,17 @@ result = client.run_area_and_wait(
   If you fetch for polygon A and run polygon B with the bare map, the city moves by the distance between
   the two corners.
 - A DotBim file has the same fields ([dotbim](https://github.com/paireks/dotbim)).
+- **Facade and roof materials (SDK 1.3):** a building entry can carry `"material"` and `"roof-material"`
+  (Python `DotBimMesh.material` / `roof_material`), e.g. `{"version": 1, "preset": "brick"}` with optional
+  kebab-case overrides `rho-solar` (0–1), `emissivity` (0–1), and `pv-efficiency` (0–0.4). A field beats
+  the preset. `glass` is an opaque diffuse equivalent (not a curtain-wall model). Unknown or invalid
+  values fall back to `default` with a warning (`result.warnings`).
 
 ### Trees
 
 - `{id: Feature}` with a Point in lon/lat. Properties: `genus`, `height` (m), `crownDiameter` (m).
-- An unknown `genus` is a broadleaf. A tree with no size gets 6 m and 4 m, with no warning.
+- An unknown `genus` is a broadleaf. A tree with no size defaults to 6 m and 4 m (emitting `TREE_SIZE_DEFAULTED`
+  in SDK 1.3). Trees outside `[-180, 180] x [-90, 90]` are refused before any job.
   Crown keys are the **diameter**, not the radius. A radius makes every tree half as wide.
   Other property names (`crown_radius`, `treeHeight`) are ignored. The SDK warns when a size-like key
   holds a number but is not read.
@@ -45,21 +54,24 @@ result = client.run_area_and_wait(
 
 - One FeatureCollection in lon/lat for each material: `asphalt`, `concrete`, `soil`, `vegetation`, `water`.
   An unknown name raises. A UUID key is refused.
-- Only the thermal analyses read them. `albedo` in a feature's properties is ignored: use
-  `ground_albedo` on the request for the whole run.
+- UTCI, TCS and solar radiation read them. Solar radiation uses the ground reflectance of each
+  material (0.2 without one).
+- **Per-feature overrides (SDK 1.3):** a feature can carry `albedo` (0–1), `dt-max` (0–50 K),
+  `irrigated: true`, or `soil-moisture` in its properties (beating the layer default). `ground_albedo`
+  on the request sets one value for the whole run. Invalid values warn (`result.warnings`) without failing.
 - Make layers mutually exclusive. If two overlap, the model picks the top one and a tie can turn
   a lake into asphalt. Fetched layers come pre-cleaned. When you override, replace one key:
   `{**area_g.layers, "vegetation": my_park}`.
 
-## Which layers each analysis needs
+## Which layers each analysis reads
 
-| Analysis | Buildings | Trees | Ground materials |
-|---|---|---|---|
-| wind speed, pedestrian wind comfort | required | optional | no effect |
-| sky view factor | required | optional | no effect |
-| daylight availability, direct sun hours | required | optional | no effect |
-| solar radiation | required | recommended | no effect |
-| UTCI, TCS | required | recommended | recommended |
+| Analysis | Buildings | Trees | Ground materials | Terrain (`ground_geometry`) | Installations |
+|---|---|---|---|---|---|
+| wind speed, pedestrian wind comfort | required | optional | no effect | no effect (moved to z = 0) | dropped with warning |
+| sky view factor | required | optional | no effect | optional | shades |
+| daylight availability, direct sun hours | required | optional | optional (reflectance) | optional | shades |
+| solar radiation | required | recommended | optional (reflectance) | optional | shades + `pv_yield` |
+| UTCI, TCS | required | recommended | recommended | recommended | shades |
 
 ## Fetched buildings: know the source
 
@@ -78,11 +90,16 @@ result = client.run_area_and_wait(request, polygon, buildings=area_b,
                                   ground_materials=my_layers)
 ```
 
-## Terrain and context
+## Terrain, context and installations
 
-`ground_geometry` (terrain) and `context_geometry` (far shade) go on the request, in the building
-frame. Never put terrain in `buildings`.
-See [analyses/11-terrain-and-context.md](analyses/11-terrain-and-context.md).
+- `ground_geometry` (terrain) and `context_geometry` (far shade) go on the request, in the building
+  frame. Never put terrain in `buildings`. See [analyses/11-terrain-and-context.md](analyses/11-terrain-and-context.md).
+- **`installations` (SDK 1.3):** thin two-sided meshes (shade sails, canopies, PV panels, green screens,
+  fins, louvres) in the building frame with optional `material`. Pass as `installations=` on
+  `run_area` / `run_area_and_wait` (TS `{ installations }`), via `layers={"installations": ...}`, OR on
+  the request payload (not both). They cast shade in sun, light, SVF and UTCI (every tier) and get no
+  sensors; `pv` pieces add `result.pv_yield` on solar-radiation runs. Wind drops them with a warning.
+  See [design-variants.md](design-variants.md).
 
 ## Meshes from OBJ, glTF and BIM: weld first
 

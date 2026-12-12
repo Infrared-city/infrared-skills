@@ -12,12 +12,17 @@ Docs: [Cost and retry](https://infrared.city/docs/sdk/1.0/sdk.md) (chapter "Cost
 - **Bad input fails before you pay.** A request is checked when you build it (pydantic).
   A polygon is checked at `preview_area` and at the run.
 - **No double bill.** Each job has an idempotency key. If a submit gets no answer, the SDK sends
-  the same key again (up to 6 sends). The server returns the job it already has.
-  A job that failed or was refused is sent again as a new job.
+  the same key again. A send that never left the machine is retried calmly before failing with its
+  cause. The server returns the job it already has. A job that failed on the server is refunded
+  automatically (as a separate ledger row) and retried as a new job.
 - **One retry round.** `run_area_and_wait(..., retries=1)` sends the failed tiles again one time.
   Use `retries=0` to turn it off.
 - **No map with holes.** If a tile still fails, the call raises `AreaRunError`.
 - **HTTP 429 and 5xx** are retried with backoff. `401` and `403` are not: fix the key.
+- **One run for a list.** A list run is one run: one request cap and one rate.
+- **Job rate limit (SDK 1.3):** an area run defaults to at most ~100 paid jobs per second per API key
+  (city runs have no such cap). Change it with `InfraredClient(max_requests_per_second=...)`
+  (TypeScript `maxRequestsPerSecond`, .NET `MaxRequestsPerSecond`; `0` = no limit).
 - **No poll loop needed.** The SDK polls up to 50 job ids in one request and paces itself.
 
 ## Catch errors at the right layer
@@ -114,11 +119,18 @@ Common 422 and worker messages:
 | `not seated on the terrain` | `terrain_alignment="assume-aligned"` and the model sits off the terrain. Use `"auto-align"` |
 | `DNI length 0 != sun_vectors N`, `missing array '...'` | The weather arrays were left out. Build the request with `from_weatherfile_payload` |
 
+## Warnings
+
+The server or SDK can change or ignore an input and still run (for example a ground `albedo` out of
+range, an unknown facade `material`, or `TREE_SIZE_DEFAULTED`). An area or facade run collects these
+texts in `result.warnings`, and also emits them via `warnings.warn` and the SDK logger. Full code
+table: [../warnings-and-refusals.md](../warnings-and-refusals.md).
+
 ## Retry a partial run
 
 With `run_area` (not `..._and_wait`) you get an `AreaSchedule`. After the jobs end, send only the
 failed tiles again with the same request and the same layers. Tiles that succeeded carry over and
-bill once.
+bill once. (Note: `retry_from` on schedules saved by older SDKs is refused with `SCHEDULE_FROM_OLDER_SDK`.)
 
 ```python
 schedule = client.run_area(request, polygon, buildings=buildings,
@@ -130,13 +142,15 @@ schedule = client.run_area(request, polygon, buildings=buildings,
 ```
 
 If you interrupt a run (Ctrl-C), the exception has a `partial_schedule`. Pass it as `retry_from`.
+In TypeScript, `AreaTimeoutError` and `AreaRunAbortedError` carry `partialSchedule`. In .NET, use
+`AreaSchedule.ToJson` / `FromJson`.
 A tile whose submit outcome is unknown sits in `uncertain_submissions`. The SDK never resends it.
 
 ## Cost rules
 
 - Preview first, with the same `payload=` as the run. Price from `would_bill_jobs`.
 - One job is one tile for one analysis (one batch for facades, one part for daylight factor).
-- There is no result cache. The same run again bills again.
+- There is no result store you can read. The server keeps the jobs of a run for a short time (see [saved-city](../saved-city.md), "Price, cache and repeats"). A repeat inside that time is not billed. After it, the same run bills again.
 - Several analyses on the same grid family share the geometry uploads.
   That saves time. It does not change the job count.
 - Do not send a run again after a crash before you check what the first one did.
