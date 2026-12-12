@@ -32,7 +32,9 @@ The three mesh channels take `{id: {"coordinates": [...], "indices": [...]}}` in
 origin at the south-west corner of the polygon bounding box. The SDK re-frames them for each tile.
 
 "My design in its neighbourhood" is the cheap pattern: cost follows the surfaces that you ask for.
-Put the building you design in `buildings` and the surroundings in `context_geometry`.
+Put the building you design and its near neighbours in `buildings`, and select your building with
+`building_ids`. Only far surroundings go in `context_geometry`: an object inside the analysed tile
+goes in as a building, not as context (the SDK leaves out context there, warning `CONTEXT_IN_DETAIL_ZONE`).
 
 ## Fields
 

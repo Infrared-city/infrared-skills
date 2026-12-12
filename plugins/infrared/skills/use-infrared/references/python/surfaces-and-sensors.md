@@ -98,6 +98,8 @@ print(out["output"])                               # one value per point, same o
 Terrain goes in `ground_geometry`, never in `buildings`. The ground grid then drapes onto it.
 Without `ground_geometry`, the ground is a flat plane at z = 0, with no error.
 `context_geometry` holds far objects that only cast shade. In 1.0 it reaches 128 m past a tile.
+An object inside the analysed tile goes in as a building, not as context: in SDK 1.3 the tile and
+its margin get no context, so the SDK leaves those triangles out (warning `CONTEXT_IN_DETAIL_ZONE`).
 It needs terrain, facade sensors or own points beside it.
 
 ```python

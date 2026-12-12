@@ -62,6 +62,10 @@ SDK 1.3, for sun hours, solar radiation, sky view, daylight availability and the
   tile up to `context_reach_m` / `contextReachM`, default **600 m** (`None`/`null` sends all);
   `context_buffer_m` defaults to **10 m**. A context mesh over about 50,000 triangles warns; the
   per-tile cap is **250,000 triangles**.
+- **An object inside the analysed tile goes in as a building, not as context.** The tile and its
+  margin (the detail zone) get no context, because context there would double the detailed buildings.
+  The SDK leaves out the `context_geometry` triangles in that zone: they give no shade, and the run
+  warns `CONTEXT_IN_DETAIL_ZONE`. Give a near hill or ridge as a building or as terrain.
 
 SDK 1.0: a tile reads geometry only 128 m past its edge. An object farther away gives no shade and
 no error, also `context_geometry`.
