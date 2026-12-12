@@ -17,7 +17,7 @@ request = TcsModelRequest.from_weatherfile_payload(
     location=Location(latitude=48.208, longitude=16.371),
     time_period=tp, weather_data=rows,         # as in the UTCI page
 )
-# SDK 1.0.0: TcsModelBaseRequest has no terrain fields. Set them on the built request.
+# SDK 1.3: you can also give both fields to TcsModelBaseRequest. SDK 1.0.0 refuses them there.
 request.ground_geometry = {"terrain": terrain}   # your terrain mesh
 request.terrain_alignment = "auto-align"
 result = client.run_area_and_wait(request, polygon,

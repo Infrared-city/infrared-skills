@@ -16,7 +16,7 @@ whole polygon. A building beyond the edge is placed at the edge height.
 A BIM terrain solid is closed. `ground_geometry` wants the top surface only. Keep the up-facing
 triangles (normal z above 0.5) and drop the bottom cap and the skirt.
 
-Set `terrain_alignment` yourself: the field is unset by default. For UTCI and TCS use `"auto-align"` with `physics="advanced"`: a thermal run on flat ground gives flat maps. On SDK 1.0.0 set both fields on the request that `from_weatherfile_payload` returns: the base payload refuses them ([07](07-thermal-comfort-utci.md)).
+Set `terrain_alignment` yourself: the field is unset by default. For UTCI and TCS use `"auto-align"` with `physics="advanced"`: a thermal run on flat ground gives flat maps. SDK 1.3 takes both fields on the base request. On SDK 1.0.0 set them on the request that `from_weatherfile_payload` returns: the 1.0 base payload refuses them ([07](07-thermal-comfort-utci.md)).
 
 Which analyses take it: the four solar analyses and UTCI and TCS. Wind and PWC take no `ground_geometry`, but they do take `terrain_alignment` (see the table).
 
@@ -44,14 +44,21 @@ Run a plain grid analysis with `ground_geometry`. The 1 m grid drapes onto the r
 - Cells under a building footprint are `0.0` on this path, not NaN. NaN means outside the polygon
   or off the terrain. Mask the footprints with your own polygons before a shadow statistic.
 
-## Far shade in 1.0
+## Far shade
 
-A tile reads geometry 128 m past its edge. Terrain is cut for each tile to what its buildings and
-trees need. An object farther away gives no shade and no error. This includes `context_geometry`.
-To keep distant relief, give it as low-poly `context_geometry` that touches the 128 m margin.
+SDK 1.3, for sun hours, solar radiation, sky view, daylight availability and thermal comfort:
+
+- A far building in `buildings` shades the tile through a low-detail copy, when it is tall enough
+  for its distance (at most 2,500 m). This is `far_context="height"`, the default. `far_context="off"`
+  gives the 1.0 result.
+- A hill or a building that is not in `buildings`: give it as low-poly `context_geometry`. It shades
+  the tile up to `context_reach_m` (default 600 m).
+
+SDK 1.0: a tile reads geometry only 128 m past its edge. An object farther away gives no shade and
+no error, also `context_geometry`.
+
 `terrain_context_margin_m` on `run_area` widens the terrain slice for valley and escarpment sites;
 the payload grows with the square of the reach.
 
 Advice: give far geometry as sparse, low-poly blocks and hills. Each mesh uploads once for every
 tile that holds it. A context mesh over about 50,000 triangles gives a warning.
-A later release adds a `context_reach_m` setting.
