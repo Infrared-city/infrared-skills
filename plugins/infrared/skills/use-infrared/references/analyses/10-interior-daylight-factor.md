@@ -11,7 +11,7 @@ Energy balance: [12-interior-energy-balance.md](12-interior-energy-balance.md).
 |---|---|
 | `barriers` | Walls and slabs. Categories `"wall"`, `"floor"` |
 | `openings` | Windows, category `"window"`. Glazing is read only from here |
-| `spatial_volumes` | Optional closed volume for each room (category `"space"`) for room results |
+| `rooms` (1.3; 1.0: `spatial_volumes`) | Optional closed volume for each room (category `"space"`) for room results |
 | `sensor_points` | Your points. One value for each point |
 | `sensor_surfaces` | Horizontal meshes (for example a roof). The model puts a grid on them. A facade is refused |
 | `floors` | The storeys to calculate. Not with own sensors |
@@ -32,7 +32,7 @@ and the room reads wrong. Convert with `to_interior_entity` and `interior_entiti
 
 | Field | Shape |
 |---|---|
-| `barriers`, `openings`, `context_geometry`, `sensor_surfaces`, `spatial_volumes` | nested |
+| `barriers`, `openings`, `context_geometry`, `sensor_surfaces`, `rooms` | nested |
 | `ground_geometry`, `vegetation` | flat |
 
 ## Geometry rules
@@ -50,11 +50,12 @@ and the room reads wrong. Convert with `to_interior_entity` and `interior_entiti
 
 ## Windows
 
-`opening_factor` (visible-light transmittance, 0 to 1) is set for each opening in
-`to_interior_entity(..., opening_factor=0.7)`. Without it the window is clear glass (1.0).
+The visible-light transmittance (0 to 1) is set for each opening:
+`to_interior_entity(..., glazing_transmittance=0.7)` in SDK 1.3 (`opening_factor=` in SDK 1.0).
+Without it the request default `glazing_transmittance` applies.
 Do not put a window in `barriers`: it is then opaque and the field is flat.
 The `openings` mesh and the factor set how much light enters. Use `window_area` only to override the derived area.
-`exterior_ground_reflectance` is accepted but has no effect.
+`ground_albedo` (1.0: `exterior_ground_reflectance`) acts only with `daylight_bounces=1` or `2` (SDK 1.3).
 Exterior light is traced: buildings seen through the openings re-emit part of the sky. A sealed room
 or a room with no openings gives exactly 0, and that is the answer.
 

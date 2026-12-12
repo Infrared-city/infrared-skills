@@ -1,6 +1,6 @@
 # TypeScript quick start (Node)
 
-Package: `@infrared-city/infrared-sdk` 1.0.1 or later, on the public npm registry.
+Package: `@infrared-city/infrared-sdk`, on the public npm registry (1.1.0 on 12 Dec 2026). The saved city (`client.project`) and area energy need 1.3.
 API detail: [TypeScript reference](https://infrared.city/docs/sdk/1.0/api/typescript/).
 Guide: [Quickstart](https://infrared.city/docs/sdk/1.0/#quickstart),
 [What comes back](https://infrared.city/docs/sdk/1.0/#what-comes-back).
@@ -44,7 +44,7 @@ const indices = [0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4,
 const buildings = { tower: { coordinates, indices } };
 // No model? Public data: const buildings = await client.buildings.getBuildingsInArea(polygon);
 
-// 4. Preview: local, free. One tile = one billed job.
+// 4. Preview: free, no job (1.3 reads the price list). One tile = one billed job.
 const preview = client.previewArea(polygon, { analysisType: "sky-view-factors" });
 console.log(`${preview.tileCount} tile(s), about ${preview.estimatedCostTokens} tokens`);
 

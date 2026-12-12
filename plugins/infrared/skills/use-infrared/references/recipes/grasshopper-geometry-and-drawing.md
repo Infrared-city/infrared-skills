@@ -71,19 +71,20 @@ class SiteFrame:
         return p / self.k + self.sw
 ```
 
-The polygon comes from the AOI rectangle in metres and the lon/lat of its south-west corner:
+The polygon comes from the AOI rectangle in metres and the lon/lat of its south-west corner. Use the SDK projection, not your own:
 
 ```python
-from infrared_sdk.tiling.reanchor import unproject
-
+try:
+    from infrared_sdk.local_frame import local_to_lon_lat   # SDK 1.3: the engine's projection
+except ImportError:                                         # SDK 1.0
+    from infrared_sdk.tiling.reanchor import unproject as _unproject
+    def local_to_lon_lat(origin, x, y): return _unproject(origin[0], origin[1], x, y)
 def aoi_polygon(lon0, lat0, width_m, height_m):
     """GeoJSON polygon of a rectangle. (lon0, lat0) is its SW corner, so site origin = SW corner."""
-    ring = [unproject(lon0, lat0, x, y) for x, y in
+    ring = [local_to_lon_lat((lon0, lat0), x, y) for x, y in
             [(0, 0), (width_m, 0), (width_m, height_m), (0, height_m), (0, 0)]]
     return {"type": "Polygon", "coordinates": [[list(p) for p in ring]]}
 ```
-
-Use the SDK projection. Do not write your own lon/lat approximation.
 
 ### Recipe: one building to an SDK entry
 ```python
