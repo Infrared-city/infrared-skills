@@ -29,7 +29,7 @@ from store import Run, RunStore
 log = logging.getLogger("infrared-app")
 
 MAX_TILES_LARGE = 400  # the most tiles this server runs with allow_large (about 4,000 tokens)
-GEODATA_HINT = 'public_buildings needs the geodata extra: pip install "infrared-sdk[geodata]==1.0.0"'
+GEODATA_HINT = 'public_buildings needs the geodata extra: pip install "infrared-sdk[geodata]==1.3.0"'
 
 
 class SiteRequest(BaseModel):

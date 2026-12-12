@@ -31,6 +31,7 @@ const API_ROUTES: ReadonlyArray<[method: string, path: RegExp]> = [
   ["POST", /^\/uploads\/presign$/],                         // upload URL for the geometry
   ["GET", /^\/binary\/v1\/capabilities$/],                  // which binary schemas the API reads
   ["POST", new RegExp(`^/binary/v1/async/${ID}$`)],          // submit one job (binary geometry)
+  ["POST", /^\/binary\/v1\/async-batch$/],                  // submit many jobs in one call (SDK 1.3)
   ["POST", new RegExp(`^/async/(?!jobs$)${ID}$`)],           // submit one job (JSON)
   ["GET", /^\/async\/jobs$/],                                // batch status (?ids=...)
   ["GET", new RegExp(`^/async/jobs/${ID}$`)],                // status of one job

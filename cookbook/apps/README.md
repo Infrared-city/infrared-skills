@@ -1,7 +1,7 @@
 # TypeScript app recipes
 
 Small, runnable web apps on the [Infrared TypeScript SDK](https://infrared.city/docs/sdk/1.0/api/typescript/)
-(`@infrared-city/infrared-sdk` 1.0.1 or later). Copy one and change it.
+(`@infrared-city/infrared-sdk` 1.3.0 or later). Copy one and change it.
 
 | App | What it shows |
 |---|---|
