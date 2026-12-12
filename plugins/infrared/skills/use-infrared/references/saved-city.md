@@ -1,43 +1,58 @@
-# The saved city (preview, SDK 1.3 builds)
+# Saved city: project, variant, live, take over (SDK 1.3)
 
-A saved city keeps a city, its analyses and their design variants in a store. An `update` sends only the tiles whose inputs changed. Use it when you edit a design many times, compare variants, or draw results in your own viewer.
-**Preview:** it is in 1.3 builds only (TypeScript 1.3.0-next.2, Python 1.3.0rc2). It is not in 1.0. Read [versions-and-preview](versions-and-preview.md) first.
-Do not copy API detail from here when the docs site has it: <https://infrared.city/docs/sdk/>. This page gives the shape and the traps.
+A saved city keeps a city, its analyses and their design variants in a store. **Build the city once. Change one part. Pay only for the tiles near the change.**
+An `update` sends only the tiles whose inputs changed. Reads (statistics, GeoTIFF, 3D Tiles) cost 0 tokens. Use it when you edit a design many times, compare variants, or draw results in your own viewer.
 
-Contents: One city, many variants · The calls · Price, cache and repeats · Inputs by layer name · Sub-areas · The store · Pitfalls
+**Needs SDK 1.3** (Python and TypeScript). SDK 1.0 has no `client.project`. Until 1.3 is on PyPI and npm, it is in the 1.3 test builds only (TypeScript 1.3.0-next.2, Python 1.3.0rc2). Read [versions-and-preview](versions-and-preview.md) first.
+Do not copy API detail from here when the docs site has it: <https://infrared.city/docs/sdk/> chapter "The saved city". This page gives the shape and the traps.
 
-## One city, many variants
+Contents: The words · The short path · The calls · Where the project is kept · Price, cache and repeats · Rules that do not raise an error · Inputs by layer name · Sub-areas · Take over a paid run · Share · The legend · The store · Pitfalls
 
-- `client.project(target)` returns a project. `target` is a folder (Node or Python), your Infrared storage (`{ site, project }`), your own S3-type bucket, or your own file store (TypeScript: `{ root, files }`).
-- Build the city once. Every change is a **variant** that computes and pays only the tiles near the change.
-- A variant name has 1 to 64 characters of `a-z`, `0-9`, `_`, `-`. The default variant is `live`: the one every viewer shows. Give `variant` to keep `live` as it is.
+## The words
 
-TypeScript:
+| Word | Meaning |
+|---|---|
+| project | One saved city: `client.project(target)`. "Saved city" is the same thing. |
+| variant | One named version of the project, for example `park`. 1 to 64 characters of `a-z`, `0-9`, `_`, `-`. |
+| live | The default variant: the one every viewer shows first. The first build writes it. |
+| base | The variant that a new variant starts from (`base="live"`). |
+| area | A named part with a fixed outline (`project.add_area`), to compare variants. |
+| layer | One result of one analysis in a variant. |
+| legend | How a viewer colours a layer: a ramp or classes (see below). |
+
+## The short path
+
+`polygon`, `buildings`, `trees` as in the quick start. Every change is a variant: give `variant` to keep `live` as it is.
+
+```python
+from infrared_sdk import InfraredClient, SvfModelRequest
+
+client = InfraredClient()                                               # reads INFRARED_API_KEY
+project = client.project("out/vienna")      # a folder; or site="vienna", project="centre" (your storage)
+project.update(payloads=[SvfModelRequest(analysis_type="sky-view-factors")],
+               city=polygon, buildings=buildings, trees=trees)          # writes "live"
+park = [{"op": "add", "layer": "trees", "points": [[16.3725, 48.2095]], "height_m": 10, "crown_m": 6}]
+plan = project.price(variant="park", base="live", edits=park, exact=True)   # free, same arguments as update
+project.update(variant="park", base="live", edits=park, max_tokens=plan.tokens * 1.2)  # only tiles near the trees run
+print(project.stats("sky-view-factors", variant="park"))               # free
+project.promote("park")                                                 # "park" becomes live; no job
+```
+
 ```ts
 import { InfraredClient, initializeCore } from "@infrared-city/infrared-sdk";
 await initializeCore();
 const client = new InfraredClient();                                   // reads INFRARED_API_KEY
-const project = client.project("out/vienna");                          // a folder
-await project.update({ payloads: [{ analysisType: "sky-view-factors" }], city: polygon, buildings });   // builds "live"
-
+const project = client.project("out/vienna");   // Node folder; or { site: "vienna", project: "centre" }
+await project.update({ payloads: [{ analysisType: "sky-view-factors" }], city: polygon, buildings, trees });
 const park = [{ op: "add", layer: "trees", points: [[16.3725, 48.2095]], height_m: 10, crown_m: 6 }] as const;
 const plan = await project.price({ variant: "park", base: "live", edits: park, exact: true });       // free
 await project.update({ variant: "park", base: "live", edits: park, maxTokens: Math.ceil(plan.tokens * 1.2) });
-console.log(await project.variants());
+console.log(await project.stats("sky-view-factors", { variant: "park" }));
+await project.promote("park");
 ```
 
-Python:
-```python
-from infrared_sdk import InfraredClient, SvfModelRequest
-
-client = InfraredClient()
-project = client.project("out/vienna")                                  # a folder; or site="...", project="..."
-project.update(payloads=[SvfModelRequest(analysis_type="sky-view-factors")], city=polygon, buildings=buildings)
-park = [{"op": "add", "layer": "trees", "points": [[16.3725, 48.2095]], "height_m": 10, "crown_m": 6}]
-plan = project.price(variant="park", base="live", edits=park, exact=True)   # free
-project.update(variant="park", base="live", edits=park, max_tokens=plan.tokens * 1.2)
-```
 `plan.tokens` is the price in tokens and `plan.jobs` the jobs it would send. `exact` plans the run and can be slow on a large city.
+TypeScript: the same verbs in camelCase, with one options object. The edit items keep the wire keys (`height_m`, `crown_m`, `by_m`).
 
 ## The calls
 
@@ -56,17 +71,33 @@ project.update(variant="park", base="live", edits=park, max_tokens=plan.tokens *
 
 TypeScript names are camelCase; Python names are snake_case. `WorkerClient.project(target)` runs the reads in the SDK worker (`createWorkerClient`, Node).
 
+## Where the project is kept
+
+| Target | Python | TypeScript |
+|---|---|---|
+| A folder | `client.project("out/vienna")` | `client.project("out/vienna")` (Node only) |
+| Your Infrared storage | `client.project(site="vienna", project="centre")` | `client.project({ site: "vienna", project: "centre" })` |
+| Your own S3-type bucket or file store | see the docs site | see the docs site; a file store is `{ root, files }` |
+
+A report page can read only a project in your Infrared storage.
+
 ## Price, cache and repeats
 
-- **Exact price first.** `price({ exact: true })` plans the run. The fast price is an estimate and cannot see saved results. Set `maxTokens` to about 1.2 x the exact price. A run over `maxTokens` is refused before any job (TypeScript: `RangeError`); the jobs it did not send are in `notSent` (they are not failures).
-- **Job retention (service behaviour).** The server keeps each job for about 24 hours (the SDK code only prunes files after 24 hours). Wind comfort and `advanced-wind` UTCI repeat free only inside one 12-hour UTC window. The same job inside the window is not billed again; after it, the run is billed in full. Other pages link here. A job that fails on the server is refunded.
+- **Exact price first.** `price({ exact: true })` plans the run. The fast price is an estimate and cannot see saved results. Set `maxTokens` (`max_tokens`) to about 1.2 x the exact price. A run over `maxTokens` is refused before any job (TypeScript: `RangeError`); the jobs it did not send are in `notSent` (they are not failures).
+- **Job retention (service behaviour).** The server keeps each job for about 24 hours (the SDK code only prunes files after 24 hours). The same job inside that time is not billed again; after it, the run is billed in full. There is no result cache. Other pages link here. A job that fails on the server is refunded.
 - **Wind windows: 12 hours.** A repeat of pedestrian wind comfort, or of UTCI with `physics: "advanced-wind"`, is free only inside the same 12-hour UTC window (00:00 to 12:00 or 12:00 to 24:00). After 00:00 or 12:00 UTC it is paid again.
-- **UTCI and comfort statistics send the 36 hours before the window** (the engine warms the walls through them). This is in the "Unreleased" notes of both SDKs, so check your build. Night values change, and the job key changes: a repeat of such a run, and a replay of an old saved result, are paid once again.
+- **UTCI and comfort statistics send the 36 hours before the window** (the engine warms the walls through them). Night values change, and the job key changes: a repeat of such a run, and a replay of an old saved result, are paid once again.
 - The first run of a city that you ran on 1.0 is paid again (job keys change once).
-- Read `variants()` before you repeat a call with `edits`: a repeat applies them twice.
 - A failed tile throws `AreaRunError` with `error.update`. The variant IS saved, with a gap. `update({ variant, edits: [] })` sends the gap again.
 - `refresh: "all"` (`refresh="all"` in Python) is the explicit decision to compute the whole variant again. Without it an edit computes only the tiles it reaches (within `context_reach_m` in Python). An effect past that reach keeps its old values.
 - **A partial update can leave the other analyses of a variant without tile pointers.** If you update only some analyses after the inputs changed, a viewer may find a layer with no tiles. After a change of the ground inputs, update all analyses of the variant in ONE call (every analysis in `payloads`). Treat this as a rule of thumb: it fits our evidence and is not stated in the SDK source.
+
+## Rules that do not raise an error
+
+- **An edit with no `variant` changes `live`.** Every viewer then shows the change. Always give `variant=` for an edit.
+- **Do not send the same edit call two times.** The second call applies the edits again (a `move` moves two times). Read `project.variants()` when you do not know if the first call saved.
+- `take_over` with no `variant` also writes `live`.
+- A project in your storage is not in `client.storage.projects(site)` by itself. To list it, call `client.storage.add_project("vienna", "centre", kind="twin")` one time (TypeScript `addProject(site, project, { kind: "twin" })`).
 
 ## Inputs by layer name
 
@@ -76,7 +107,7 @@ TypeScript names are camelCase; Python names are snake_case. `WorkerClient.proje
 - `update` and `price` of a saved city refuse `contextBufferM` (only plain area runs accept it).
 - View-out needs `layers: { areas, landmarks }` in every call that carries it.
 
-## Sub-areas (preview: `1.3.0-next.2`, `1.3.0rc2` only)
+## Sub-areas
 
 A project can be a whole city. Name areas in it and make many variants for each area. Only the area and its near zone are computed and paid.
 ```ts
@@ -91,6 +122,63 @@ Python: `project.add_area(name, polygon, label=)`, `project.update(area=...)`, `
 - An edit that changes an item outside its area is refused before any job (`EDIT_OUTSIDE_AREA`, also by `price`). A broken outline is refused at once (`AREA_OUTLINE_INVALID`).
 - `compare` returns mean, min, max, area, class shares for comfort classes, and a `same_basis` flag with reasons. View-out has no compare yet.
 - Where areas overlap in `combine`, the last part wins.
+
+## Take over a paid run
+
+You have the results of an area run. Put them into a project with no job and no token.
+Give one mapping for each analysis: the payload, the `AreaResult` and the `AreaSchedule` of the run.
+
+```python
+schedule = client.run_area(payload, polygon, buildings=buildings)   # or your saved schedule
+result = client.merge_area_jobs(schedule)                           # after the jobs are done
+project.take_over([{"payload": payload, "result": result, "schedule": schedule}],
+                  city=polygon, buildings=buildings, variant="imported")
+```
+
+TypeScript: `project.takeOver({ results: [...], city: polygon, buildings, variant: "imported" })`.
+The inputs must be those of the run. A tile with no result is a gap (warning `TAKE_OVER_GAPS`).
+Then edit a new variant from `base="imported"`.
+
+## Share
+
+| Who reads it | How |
+|---|---|
+| A client or a council | A report page: `client.storage.report_from_template(name, "twin-viewer", projects=["vienna/centre"])` |
+| A developer with a viewer | A read link: `client.storage.share("vienna", "centre")` gives `url` and `token` |
+| A script that only reads | `client.storage.project_target("vienna", "centre", scope="r")`, then `client.project(...)` with it |
+
+More: [sharing-and-report-pages](sharing-and-report-pages.md).
+
+## The legend: ramp or classes
+
+Two different objects. Do not mix them.
+
+**A result in memory (`AreaResult`):**
+
+- A numeric result: `result.min_legend`, `result.max_legend` (TypeScript `minLegend`, `maxLegend`) give the colour range. There is no class list.
+- A class result (pedestrian wind comfort): `result.legend` is a list of labels; code `i` is `result.legend[i]`. `min_legend` and `max_legend` are `None` (TypeScript: absent).
+- One fixed range for several results: `shared_legend_range(...)` (TypeScript `sharedLegendRange`).
+
+**A saved layer (`facts.legend` in a project):** an object. Read `legend.kind` first.
+
+| | `kind: "ramp"` (most analyses) | `kind: "classes"` (for example pedestrian wind comfort) |
+|---|---|---|
+| Colours | `stops`: `[[value, colour], ...]`, low to high | `classes`: `[{id, label, from, to, color}, ...]` |
+| Range | `min`, `max`; the root adds `dataMin`, `dataMax` | `min` = 0, `max` = number of classes |
+| Value `v` | colour it on the ramp | the class with `from <= v < to` |
+
+- A class legend has no `stops`. Code that reads `legend.stops[0]` fails on it.
+- A stepped ramp (`interpolation: "binned"`) also has a `classes` list (its bins). So a non-empty `classes` does not mean a class layer. Only `legend.kind` tells you.
+
+```js
+function colourOf(legend) {
+  if (legend.kind === "classes")
+    return (v) => legend.classes.find((c) => v >= c.from && v < c.to)?.color ?? null;
+  return (v) => rampColour(legend.stops, v);   // your interpolation on legend.stops
+}
+```
+
+Fixed colour scales for each analysis: [rendering-results-well](recipes/rendering-results-well.md).
 
 ## The store (for your own viewer)
 

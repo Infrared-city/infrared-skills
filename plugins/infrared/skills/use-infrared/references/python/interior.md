@@ -1,11 +1,11 @@
 # Python: rooms (daylight factor and energy balance)
 
-Two models run on one building and not on an area. Both are Beta.
-They do not use `run_area_and_wait`. Use `client.analyses.run_and_wait(request)`.
+Two models for rooms. Both are Beta. One building: `client.analyses.run_and_wait(request)`.
+SDK 1.3 also runs both on an area with `run_area_and_wait` (see "Energy balance" below).
 
 - **Daylight factor**: the daylight at points in a room, in %, under a CIE overcast sky.
   It needs no weather and no time.
-- **Energy balance**: the monthly heating and cooling energy need of each zone.
+- **Energy balance**: the heating and cooling energy need of each room (SDK 1.3: an hourly room model).
   Keep one building whole in one request.
 
 Docs: [Interior (Beta)](https://infrared.city/docs/sdk/1.0/sdk.md) (chapter "Interior"),
@@ -47,10 +47,10 @@ barriers = {
 }
 
 # A window is an opening, not a hole. Keep the wall. Put the opening in the wall plane,
-# 1 cm inside. opening_factor is the light transmittance, 0 to 1.
+# 1 cm inside. glazing_transmittance is the light transmittance, 0 to 1 (SDK 1.0: opening_factor).
 windows = {"window-s": to_interior_entity(
     quad((2, 0.01, 0.9), (4, 0.01, 0.9), (4, 0.01, 2.9), (2, 0.01, 2.9)),
-    category="window", opening_factor=0.7)}
+    category="window", glazing_transmittance=0.7)}
 
 # Sensors: a regular grid on the work plane (0.8 m), at cell centres.
 # Cover the whole floor with one pitch. Keep every point inside the room:
@@ -95,46 +95,23 @@ except PartsRunError as exc:
     result = client.analyses.run_and_wait(request, retry_from=exc.schedule)
 ```
 
-## Energy balance: a zone
+## Energy balance (SDK 1.3)
 
-Energy balance needs closed volumes (`spatial_volumes`, category `"space"`), the walls and every slab
-(the roof too), and one year of hourly weather. The default `solar_model` is `"legacy-flat"`:
-two weather series and no shade. `"irradiance"` uses the shade geometry and needs latitude,
-longitude and four series.
+SDK 1.0 used a monthly method. The server refuses it now: update to 1.3 for energy.
+The 1.3 model is hourly. It needs the location and one year of hourly weather. On an area, the SDK makes
+the rooms from each building mesh (`zoning={"mode": "storeys"}`, the default, or `"perimeter-core"`).
 
 ```python
-from infrared_sdk import EnergyBalanceModelRequest
-from infrared_sdk.models import TimePeriod
-
-lat, lon = 48.208, 16.371
-stations = client.weather.get_weather_file_from_location(lat=lat, lon=lon)
-year = TimePeriod(start_month=1, start_day=1, start_hour=0,
-                  end_month=12, end_day=31, end_hour=23)
-weather = client.weather.filter_weather_data(identifier=stations[0]["uuid"], time_period=year)
-# With your own file use: weather = parse_epw("site.epw")
-
-def box(w, d, h):
-    """A closed box as a mesh: 8 corners, 12 triangles."""
-    xy = [(0, 0), (w, 0), (w, d), (0, d)]
-    coords = [c for z in (0, h) for x, y in xy for c in (x, y, z)]
-    idx = [0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4,
-           1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7]
-    return {"coordinates": coords, "indices": idx}
-
-zones = interior_entities({"room": box(W, D, H)}, category="space")
+from infrared_sdk import EnergyBalanceModelRequest, parse_epw
 
 eb = EnergyBalanceModelRequest.from_weather(
-    weather, solar_model="irradiance", latitude=lat, longitude=lon,
-    spatial_volumes=zones, barriers=barriers, openings=windows,
-)
-energy = client.analyses.run_and_wait(eb)           # one job: a dict
-zone = energy["output"][0]
-print(zone["zone_name"], zone["annual"]["EUI_heat"], "kWh/m2 a heating need")
-print(len(zone["monthly"]), "monthly values")
+    parse_epw("vienna.epw"), latitude=48.208, longitude=16.371, zoning={"mode": "storeys"})
+energy = client.run_area_and_wait(eb, polygon, buildings=buildings, vegetation=trees)
+table = energy.buildings()        # an EnergyAreaResult: one row for each building
 ```
 
-The result is the energy **need** in kWh/m2 a (`EUI_heat`, `EUI_cool`) and 12 monthly values.
-It is not delivered energy: no boiler, heat pump or chiller efficiency applies.
-U-values, glazing, set-points, gains, infiltration and thermal mass are optional
-(`energy_settings=EnergySettings(...)`, `operation=Operation.intermittent(...)`).
-The guide chapter "Configuration and limits" lists all names and defaults.
+The result is the energy **need** (kWh), not delivered energy: no boiler, heat pump or chiller
+efficiency applies. Your own rooms: `analytical_model=` (for example `read_gbxml("office.xml")`).
+Settings: `energy_settings=EnergySettings(construction_preset=..., use_preset=...)`;
+`list_energy_presets()` lists the presets. `preview_area` gives a rough price; `exact=True` the exact one.
+The guide chapter on energy balance lists all names and defaults.

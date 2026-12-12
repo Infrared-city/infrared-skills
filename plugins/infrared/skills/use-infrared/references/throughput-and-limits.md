@@ -39,8 +39,8 @@ more, because wind tiles step 256 m.
   on the same site share one upload of the geometry.
 - Facade runs bill per batch of buildings, not per tile. Use
   `await client.previewArea(polygon, { payload, exact: true })` (TypeScript; `previewAreaBatches` is
-  deprecated in 1.3) or `client.preview_area(polygon, payload=..., exact=True)` (Python). Preview
-  sends no job and reads the public price list.
+  deprecated in 1.3) or `client.preview_area(polygon, payload=..., exact=True)` (Python). Preview is
+  free: it sends no job, costs no token, and reads the public price list.
 - Jobs that fail on the server are refunded automatically as a separate ledger row.
 
 ## How tokens scale

@@ -24,7 +24,7 @@ the SDK guide. The server way below is the simpler start.
 ## What you build
 
 ```
-frontend ──POST /preview──▶ API ── preview_area()  (local, free)
+frontend ──POST /preview──▶ API ── preview_area()  (free, no job)
          ──POST /runs─────▶ API ── thread: run_area_and_wait() ──▶ Infrared cloud
          ◀─ run_id (at once)          tiles, upload, submit, poll, merge
                                       (wind: run_area + directional blend merge)
