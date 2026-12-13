@@ -2,9 +2,18 @@
 
 Levels: **MUST** (with an ID), **SHOULD**, **MAY**. Drawing rules are in [visualisation](visualisation.md). SDK calls are in the skill `use-infrared` (saved city).
 
+## Choose the result source (**MUST M8**, **M18**)
+
+Validate the manifest version and match the iTwin, iModel, changeset, profile, site pack, design option and settings.
+Select the run, case, analysis, surface and period. Mark a mismatch as outdated. Show the reason for missing data.
+Keep file references relative to the authorised store. Resolve them for the current session only.
+
+- For an area result, use [areaGridValuesF32 and result bounds](../../use-infrared/references/typescript/map-grid.md). Keep the original numerical grid. For surfaces, see [facade sampling](../../use-infrared/references/typescript/facades-sampling.md).
+- For a saved city (preview), use the store procedure below. Check the user's access on every read. A plugin installation does not copy results to iTwin Reality Data.
+
 Where each part runs:
 - Backend: store reads, WebP decode, facade conversion (in a worker), the loopback tile server.
-- Frontend: draw only. It never reads the store and holds no key. It gets plain GLB files and PNG images from the loopback server.
+- The frontend draws plain GLB files and PNG images. It has no service key. Use loopback in Studio and authenticated routes in a web app.
 
 ## 1. Follow the store links  (**MUST M7**, **M8**)
 
@@ -14,7 +23,7 @@ A saved city is a set of static files named by their content. Start at `project.
   Read the facts and the kind. NEVER take apart a layer id: it is an opaque key. NEVER take "the first layer of a kind": the order is not a rank.
 - Pick a layer by analysis, kind, period (and climate). A layer with `role: "part"` is an extra (for example the hours share of a UTCI class). Choose it ONLY by its part name. Refuse zero or several matches and name them.
 - A layer with no `facts.tiles` has nothing to draw. Show the reason.
-- A cloud store is read with a short-lived read credential from the SDK (valid about an hour). Sign each request in the backend and renew the credential before it ends. File names are content hashes: cache them forever.
+- A cloud store is read with a short-lived read credential from the SDK (valid about an hour). Sign each request in the backend and renew the credential before it ends. Cache immutable files by hash within the authorised account. Check access before reuse.
 
 ## 2. Ground layers: WebP tiles to one coloured picture  (decoding and sampling **MUST**; the rest **SHOULD**)
 
@@ -45,7 +54,7 @@ A plain GLB needs both the content file and the layout file that the content nam
 
 1. **MUST M15:** use the SDK's NATIVE tileset (`facts.tiles`). Do not wrap exported GLB files in a tileset of your own.
 2. **MUST M15:** decode meshopt in the backend (`MeshoptDecoder.decodeGltfBuffer` from `meshoptimizer`). Write plain GLBs with every meshopt buffer view decoded and inlined and no `EXT_meshopt_compression`. A host CSP without `wasm-unsafe-eval` stops the renderer's meshopt and Draco decoders (so Google 3D Tiles, which use Draco, cannot draw there). Caching a decoded layout is optional. Keep the layout ONCE per level: inlining a copy into every GLB exhausted memory (up to 6 copies of about 300,000 triangles).
-3. (**SHOULD**) Keep only the LEAF contents of the tileset. An inner content is the same geometry with a coarser value page, and the renderer keeps the ancestors it loaded, so every level would draw the whole model again. (Texture-only level of detail.)
+3. (**SHOULD**) Preserve the tile hierarchy and levels of detail. If an ancestor repeats the same geometry with a coarser texture and the viewer draws both, test a leaf-only view. Check coverage and memory.
 4. (**MUST**) Colour the value page with the layer legend. The page is a PNG: `value_u16_png` (RGBA, R = high byte, G = low byte, 65535 = no data) or `value_u8_png`.
 5. (**SHOULD**) The renderer ignores the glTF sampler and filters linearly, so a texture smears inside a face. Repeat each page pixel k times per side (k = 4 while the page stays under 16 M pixels, else 3 or 2) and move every UV half a texel inside its surface rectangle.
 6. (**SHOULD**) Write plain GLB files: float positions and UVs, plain indices, one colour page, nearest sampling. Drop value pages, feature ids and metadata. Read numbers from the store, not from the drawn tile.
@@ -56,18 +65,18 @@ A plain GLB needs both the content file and the layout file that the content nam
 
 Do not draw every 1 m cell as its own geometry. In one test 3.1 M cells gave 1.14 M triangles and 65 MB per layer, and the orbit frame time rose from 58 ms to 92 ms (95th percentile).
 
-## 4. The tile server  (**MUST M22**)
+## 4. The Studio tile server (**MUST M22**)
 
-- Listen on `127.0.0.1`, a random port, with a session token in the path. Close it on deactivate.
+- Listen on `127.0.0.1`, a random port, with a random session token in the path. Give this temporary address only to the local viewer. Never log or save it. Close the server on deactivate.
 - Routes name a store, a variant and a layer. The server follows the store links itself (**M7**). The frontend never builds a store path. (**SHOULD**)
 - Cache by content. Re-read a variant root on each tileset request (the variant can change). (**SHOULD**)
 - A missing `facts.tiles` returns an error with the reason. The card shows it. (**MUST M18**)
 
 ## 5. Values and zones  (**SHOULD**)
 
-- Read values with NO SDK call and NO token: from the same ground tiles. A point sample is one cell. A zone table is the cells inside each zone polygon. See [widget-queries](widget-queries.md).
-- Facade values: the SDK reads `surfaceValues` and `buildingMeans` (no job, no token). Map pieces to model elements through the `elementToInput` map of the translator.
-- Values are stored in steps. Compare against the exact float grid (`exportGeoTiff`) for checks.
+- Read values from the same ground tiles without a new job. A point sample is one cell. A zone table is the cells inside each zone polygon. See [widget-queries](widget-queries.md).
+- Facade values: the SDK reads `surfaceValues` and `buildingMeans` (no new job). Map pieces to model elements through the `elementToInput` map of the translator.
+- Values are stored in steps. Check against native statistics. A resampled export can change peaks.
 
 ## 6. Known converter faults
 

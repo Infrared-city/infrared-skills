@@ -18,7 +18,18 @@ Facts about Bentley iTwin Studio were checked on one Studio version (name yours 
 | 9 | Which iTwin.js APIs? | Public ones only. Keep the host lint green. | **MUST M21** (Studio) |
 | 10 | Who runs heavy work? | A worker pool and the SDK worker. Never the UI thread. | **MUST M4** |
 
-Ask the product owner before you change a MUST. For a SHOULD or MAY, decide and write the reason.
+Read the installed host documentation before design. Check for `@public` in the installed iTwin.js declarations.
+For Studio, prefer one plugin with an in-process backend. Read the active briefcase on demand. Keep the existing viewport.
+For an iTwin.js web app, use its authorised model backend. Replace Studio IPC with typed service requests.
+Serve results through an authenticated route. Use the same model, user and revision checks in both hosts.
+A saved city requires SDK support (preview). Otherwise keep the area result and its metadata in your own storage.
+
+### One backend session (**SHOULD**)
+
+Use one configuration for service addresses, storage, worker bundles and decoder assets. Give concurrent writers separate data folders.
+Use one credential provider. Renew clients after a key change. Verify worker readiness before you enable a run.
+On a model change, stop reads and discard old results from the view. Keep saved results tied to their source revision.
+If a restore fails, leave autosave off until recovery. Never overwrite the previous state with an empty one.
 
 ## 2. The shape of an iTwin Studio plugin  (**MAY**: an example of one working shape)
 
@@ -44,7 +55,8 @@ Ask the product owner before you change a MUST. For a SHOULD or MAY, decide and 
 - Arguments and results are structured clone: primitives, plain objects, `ArrayBuffer`, `Uint8Array`. No class instances. Do not plan on RPC interfaces (deprecated).
 - Return a typed result `{ ok } | { error: { code, message } }`. Give each failure a code and a plain message. The frontend shows the message.
 - Never send a key over IPC. Send only "present" and where it comes from.
-- Pattern: one `engine` channel with a method name and an argument list, one `server` channel that returns the base URL of the tile server. Typed commands let a UI and an assistant use the same code path.
+- Define one typed method map for arguments and replies. Use one handler per allowed command. Drop the Electron event before validation.
+- Keep tile access separate. The local session URL is for the viewport only. Never save it or send it to an agent. See [agent tools](agent-tools.md).
 
 ## 5. What the backend gets from the host
 
@@ -64,7 +76,7 @@ Ask the product owner before you change a MUST. For a SHOULD or MAY, decide and 
 - Lines and arrows: a `Decorator` with a `GraphicBuilder` (`addLineString`, `setSymbology`). Build the static part once and keep it in a graphic owner.
 - The glTF sampler is ignored by the renderer (it filters linearly). See [result-converter](result-converter.md) for crisp cells.
 
-## 6b. A minimal backend entry (self-contained sketch)
+## 6b. A minimal backend entry (example with app functions)
 
 ```ts
 import { IpcHost } from "@itwin/core-backend";
@@ -72,17 +84,34 @@ import { StudioHost } from "@itwin/studio-apps-backend-api";
 
 const removers: (() => void)[] = [];
 export async function activateBackend() {
-  StudioHost.finalizeFrontendInitData({ ipc: 1 });               // first: the frontend waits for it
-  const server = await startLoopbackServer();                     // 127.0.0.1, random port, session token (M22)
-  removers.push(IpcHost.handle(StudioHost.appChannel("server"), async () => ({ base: server.base })));
-  removers.push(IpcHost.handle(StudioHost.appChannel("engine"), async (_e: unknown, method: string, args: unknown[]) => {
-    try { return { ok: await methods[method](...args) }; }
-    catch (e) { return { error: { code: "failed", message: (e as Error).message } }; }
-  }));
+  StudioHost.finalizeFrontendInitData({ ipc: 1 });
+  try {
+    const server = await startLoopbackServer();
+    removers.push(IpcHost.handle(StudioHost.appChannel("server"), async () => ({ base: server.base })));
+    removers.push(IpcHost.handle(StudioHost.appChannel("ask"), async (_event, input: unknown) => {
+      try {
+        const query = parseQuestion(input);
+        return { ok: parseAnswer(await askInActiveModel(query)) };
+      } catch {
+        return { error: { code: "query_failed", message: "Cannot read this result." } };
+      }
+    }));
+  } catch {
+    await deactivateBackend();
+    throw new Error("Cannot start the result service.");
+  }
 }
-export async function deactivateBackend() { removers.splice(0).forEach((r) => r()); await stopLoopbackServer(); }
+export async function deactivateBackend() {
+  try {
+    await Promise.allSettled(removers.splice(0).map(async (remove) => remove()));
+  } finally {
+    await stopLoopbackServer();
+  }
+}
 ```
-`startLoopbackServer`, `methods` and `stopLoopbackServer` are yours. Check the exact import names against your Studio version.
+Supply the server lifecycle, schema parsers and model access checks in your backend.
+Make cleanup safe to repeat. Release workers, timers, handlers and session credentials even if one step fails.
+Check imports against your installed Studio version.
 
 ## 7. Pattern: where each job runs
 

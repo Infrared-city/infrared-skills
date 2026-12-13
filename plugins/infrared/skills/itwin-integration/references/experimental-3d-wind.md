@@ -6,7 +6,7 @@ Levels: **MUST** (with an ID from `SKILL.md`) breaks correctness. **SHOULD** is 
 
 ## 1. What it computes
 
-- A volume simulation of wind around the buildings of one window (a CFD model on a regular grid). It is slower and gives more than the SDK ground wind analysis.
+- A volume simulation of wind around the buildings of one window on a regular grid. It is slower and gives more than the SDK ground wind analysis.
 - Outputs: wind speed and direction on the ground grid at pedestrian height; horizontal slices at heights such as 1.75, 5, 15, 25, 35 and 45 m; streamlines (lines with a height); a facade pressure coefficient (Cp) per surface in a second model; a volume file for custom slices.
 - A run takes one wind speed and one direction. For other speeds, scale a field (the speed is a linear scalar on a wind-factor field: a maintainer note, test it). For other directions, run each direction as its own case.
 - Use the SDK wind analysis when a ground map is enough. It is faster and priced by the SDK.
@@ -24,7 +24,7 @@ Levels: **MUST** (with an ID from `SKILL.md`) breaks correctness. **SHOULD** is 
 - **MUST M9** The window origin is the CENTRE of the window. Building metres are measured from the same centre. Never use the SDK south-west frame here. A wrong origin put every result half a window away.
 - **MUST M13** Every building is ONE closed manifold mesh: every edge in exactly two triangles. An open mesh is refused. Roofs are part of the building solid.
 - **MUST M13** Do not put two overlapping shells in ONE entry: the service refuses them. The same shells as two entries give their union.
-- **MUST M13** A thin sheet (a roof plate, a deck, a stand plate) is not solid for the model. Do not send per-triangle slabs: they vanish. Sample the sheet into cells of the model's cell size, make it a few cells thick, and turn each face-connected group of cells into ONE closed mesh. "Worked" means cell counts and a picture. It is not a validation.
+- **MUST M13** A thin sheet (a roof plate, a deck, a screen) is not solid for the model. Do not send per-triangle slabs: they vanish. Sample the sheet into cells of the model's cell size, make it a few cells thick, and turn each face-connected group of cells into ONE closed mesh. "Worked" means cell counts and a picture. It is not a validation.
 - **MUST M13** For a facade pressure run send the building solids unchanged. Cell solids and added installations gave a false pressure peak from their edge faces.
 - The model has no trees. Do not send them. Say so on the card. Nothing goes below z = 0.
 - **MAY** Window size: use the limits of the service catalogue. The facade pressure model has a smaller limit: ask.
@@ -34,8 +34,8 @@ Levels: **MUST** (with an ID from `SKILL.md`) breaks correctness. **SHOULD** is 
 ## 4. Converting results
 
 - Ground field: cut it into coloured tiles with the legend of the manifest and draw it as a ground result (`result-converter.md`, `visualisation.md` section 1). Check the corners and the flip first (**M17**).
-- Slices: one textured quad per height in the air at ground plus height. One active height per layer. Read the heights from the manifest.
-- Streamlines: polylines in world space, coloured per vertex with the wind ramp. Build the static lines once. The result has no vertical component, so lines stay level at their height. Say so.
+- Use one textured plane for the selected height. Read the heights and reference level from the manifest. Show both on the layer.
+- If the result includes streamlines, draw polylines in world space, coloured per vertex with the wind ramp. Build the static lines once. The result has no vertical component, so lines stay level at their height. Say so.
 - **SHOULD** Stop streamlines at walls. The slices above the pedestrian height have coarse cells, so a thin roof or wall is empty only where a cell centre falls in it, and a line steps through the gaps and is drawn through the facade. Trace against the request solids: cut every solid at the line height, draw the segments into a 1 m grid with the inside filled (one solid at a time, so overlapping solids do not cancel), and stop a line at such a cell.
 - The volume file cannot be drawn directly in a BIM viewer. Read it in the backend for a sample at x, y, z or for a custom slice.
 - Arrows: use a coarse grid on the active slice. Take the direction from the nearest streamline vertex at that height.
@@ -43,7 +43,7 @@ Levels: **MUST** (with an ID from `SKILL.md`) breaks correctness. **SHOULD** is 
 
 ## 5. Where to look
 
-- Show the pedestrian-height slice for walkways and the pitch level slice for open areas inside a stadium or a court.
+- Use pedestrian height for paths. For a bridge, check the slice height against the deck elevation and the reference level. A ground slice cannot give a deck reading.
 - **MUST M19** A speed read back from the colours of a slice (through the ramp) is for a picture, not for a number. Numbers come from the value files.
 
 ## 6. Card honesty

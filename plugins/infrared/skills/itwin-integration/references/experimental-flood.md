@@ -55,7 +55,7 @@ Levels: **MUST** (with an ID from `SKILL.md`) breaks correctness. **SHOULD** is 
 
 ## 7. Approval and cost
 
-- **MUST M5** A run needs a per-case approval, as for 3D wind (`experimental-3d-wind.md` section 7). A command returns `needs_approval` until the user confirms. An AI agent never holds an approval.
+- **MUST M5** A run needs a per-case approval, as for 3D wind (`experimental-3d-wind.md` section 7). Return `needs_approval` until the user confirms. Check the separate service budget before submission. An AI agent never holds an approval.
 - Real calls run only when the feature is on in your backend. The service has a daily start limit.
 
 ## 8. Missing inputs
@@ -69,7 +69,7 @@ Drainage networks, canal sections and tide boundaries are usually not open data.
 | HTTP 422 "must be a projected CRS in metres". | A geographic CRS (EPSG 4326) is refused. | Resample your DEM into a UTM zone for the site. |
 | The service refuses the DEM: "cells have no data". | The DEM does not cover the whole domain. | Cover the domain plus a margin (about 40 m wider than the window). |
 | Deep single-cell pits (several metres) in the result. | The default terrain is a coarse global surface model (about 30 m). Roofs and trees act as walls. | Send your own bare-earth DEM. Treat any depth of metres on a flat plaza as an artefact until you prove it is not. |
-| Your own DEM makes trenches at the site edge or river. | Deck tops, floors and cut-outs in the model become holes or walls in a grid. | Build the DEM at 1 m from the ground pieces (kerbs, planters keep their relief). Ignore deck tops. Floor a river trench to a sane depth below the plaza. Neither the default nor our DEM was validated: say so. |
+| Your own DEM makes trenches at the site edge or river. | Deck tops, floors and cut-outs in the model become holes or walls in a grid. | Build the DEM at 1 m from the ground pieces (kerbs, planters keep their relief). Ignore deck tops. Check channel levels against survey data. Record each correction. Report any gaps in validation. |
 | The GeoTIFF is rejected, or the worker crashes. | The npm `geotiff` package pulls a web-worker shim that crashes an SDK worker. | Write the minimal GeoTIFF bytes by hand (projected CRS tags, float pixels) and test them against the service. |
 | A debug copy of the DEM leaks. | It holds the site terrain. | Write a debug copy only to an owner-only folder, off the main thread, or not at all. |
 | The card names the wrong terrain. | The card read the study setting, which can change after the run. | Read the terrain from the run's own request (`auto` or own). A run with another terrain than the study asks for never takes the card. |

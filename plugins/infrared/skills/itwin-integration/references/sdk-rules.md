@@ -12,17 +12,28 @@ Features marked **(preview)** exist only in 1.3 builds. Build numbers are in ver
 - Package the worker bundle and the SDK together with its generated and threaded-core folders next to your app. Do not copy host libraries (`@itwin/*`).
 - The kernel has a memory cap of about 4 GiB. An out-of-memory ends the worker. Refuse big tiles before you price ([translator](translator.md) section 6). (**M11**)
 
-## 2. Price, cap, run  (**MUST M5**)
+## 2. Check, price and run (**MUST M5**, **M25**)
 
-- Ask the EXACT price first: `price({ exact: true })` for a saved city, `previewArea(polygon, { ..., exact: true })` for an area run. The fast price is an estimate and cannot see saved results. A price sends no job and costs no token.
-- Set `maxTokens` to about 1.2 x the exact price. Log every token spent.
-- An identical repeat inside the job retention window is usually not billed (the use-infrared skill, reference `saved-city`, "Price, cache and repeats").
-  UTCI and statistics runs send the 36 hours before the window in some builds, and then a repeat is paid again: check the notes of your build.
-- A "0 tokens, 0 of N tiles" run can be kept results from an identical earlier run. Check that the layer has data before you trust it.
-- Prices move with geometry and cache. Price again after ANY input change: the price can rise when the surroundings change (new job keys).
-- Server failures are refunded. A failed tile throws `AreaRunError`, but the variant IS saved with a gap: `update({ variant, edits: [] })` sends the gap again. Do NOT repeat a saved call with edits: it applies them twice. Read `variants()` first.
-- After a restart your app may hold a run that was only priced. The SDK forgets such a price: the run cannot start. Treat "started in the UI, still priced in the engine" as a lost start and fail it with a plain message. (**SHOULD**)
-- Ask the user's yes before a paid run unless the product owner set a budget. Never start a run in a loop. (**MAY**: a policy)
+1. Define one descriptor per analysis. Include its SDK ID, supported surfaces, input profile, time, weather, settings, unit and statistic. Use the ID from the installed SDK. Never derive it from a display label.
+2. Resolve each case. Check the [mapped inputs](translator.md), memory, window, weather and requested output before pricing. Inspect the overlay first. Show the reason for each failure.
+3. Get an exact quote for the same request you will submit. For SDK 1.3 (preview), use `price({ exact: true })` for a saved city update or the exact option of `previewArea` for an area. A fast estimate can miss saved results. A quote submits no job.
+4. Check every case and the total. Show the scope and cap. Require explicit confirmation. Set `maxTokens` within the approved budget. If the installed version cannot enforce the limit or supply the required quote, disable paid starts.
+5. Save a local run ID before submission. Record the service job IDs as they arrive. Track progress, usage and warnings. On completion, validate the manifest and check that each requested layer contains data.
+6. If geometry, surroundings, case settings or the model revision change, invalidate the quote and repeat the checks. An edit can affect the entire city.
+
+### Recovery (**SHOULD**)
+
+- Limit retries for transient read errors. Increase the wait between attempts. Stop on cancellation. Report the last confirmed state.
+- After a lost reply or restart, check the existing job before another submission. Resume polling by ID. If the state is unknown, report it and block duplicate starts.
+- A quote alone does not prove submission. If no job started and the quote expired, get a new quote. Include previous usage when you check the remaining cap.
+- A repeat within the retention period can reuse results. Check the layer even if no new tiles ran. Some builds include earlier weather hours for UTCI and statistics. Do not assume reuse.
+- Server failures are refunded. A failed tile can raise `AreaRunError` and leave a saved variant with a gap. Check `variants()` first. Price the repair with no edits before `update({ variant, edits: [] })`. Repeating the original edits can apply them twice.
+
+### Experimental services (**MUST M5**, **M13**)
+
+Check access and service limits before you offer 3D wind (beta) or flood (beta).
+Check wind speed, direction and heights, or terrain, rainfall source and output times.
+The SDK cap covers SDK jobs only. Apply the separate service budget and obtain approval for each case. Save its job ID and track it separately.
 
 ## 3. Payload rules and traps  (**MUST M12**)
 
@@ -34,14 +45,14 @@ Features marked **(preview)** exist only in 1.3 builds. Build numbers are in ver
 - Validate the study window and the layer before you ask the price. Pick a "hottest day" from the weather file first (highest daily maximum dry-bulb, ties to the higher daily mean, then the earlier date): it is free.
 - Send an explicit `User-Agent` on every request to a 3D service and its result host. The default Node agent got HTTP 403 "error code: 1010" from edge protection, once after the job was paid.
 - Do not use the npm `geotiff` package inside the SDK worker (it pulls a web-worker shim and crashed the worker). Write minimal GeoTIFF bytes and check them with the service.
-- Thermal comfort `physics`: leave it unset (default `advanced` in 1.3 builds) or use `advanced-wind` (the local wind of the site; several times the price per tile; **SHOULD** where wind matters). `advanced-moist` is the old name of `standard`. Check `physics` against the closed set of tiers before the request.
+- Thermal comfort `physics`: leave it unset (default `advanced` in 1.3 builds) or use `advanced-wind` (local wind at the site, **SHOULD** where wind matters). `advanced-moist` is the old name of `standard`. Check `physics` against the closed set of tiers before the request.
   `v1` and `detail` are deprecated (they run as `standard` with a warning). Sun analyses take no `physics` (a `TypeError`). **(preview)**
 - Wind speed: use the directional blend merge (`strategy="directional_blend"`; the default in 1.3 builds). A wind-speed run takes ONE speed and ONE direction, and each pair is its own paid layer. The speed is a linear scalar on a wind-factor field.
   For a forecast hour you can scale the nearest of several direction layers (your own logic: test the linearity).
 - Weather: a station lookup, or your own EPW file (`parseEpw(text).filterHours({ period })`). A gap in the weather inside the window stops the run before billing. Hours in a typical-year EPW run 1 to 24.
-- Fetched public buildings without `origin` sit about 25 m off. Always give the origin.
-- Trees: give height and crown. A tree edit can cost several hundred tokens. No terrain in a valley gives flat full sun.
-- Free checks (**SHOULD**), no job and no token: `validatePolygon`, `prepareAnalysisPayload`, `polygonOrigin`, `lonLatToLocalPoints`, `previewArea` (fast and `exact: true`). Run them first on any hand-off.
+- Supply the origin for fetched buildings. An incorrect origin shifts the buildings.
+- Trees: give height and crown. Request a new quote after a tree edit. No terrain in a valley gives flat full sun.
+- Checks before submission (**SHOULD**): `validatePolygon`, `prepareAnalysisPayload`, `polygonOrigin`, `lonLatToLocalPoints`, `previewArea` (fast and `exact: true`). Use the preview only after the mapping and memory checks.
 
 ## 4. Choose a statistic that tells places apart  (**MUST M19**)
 
@@ -52,13 +63,13 @@ Features marked **(preview)** exist only in 1.3 builds. Build numbers are in ver
 
 ## 5. Saved city: updates and refresh  (**SHOULD**) **(preview)**
 
-- Build the city once. A change is a variant that pays only the tiles near the change.
+- Build the city once. Use a variant for an edit. Check which tiles the edit affects before you start.
 - After a change of the ground INPUTS (model edit, surroundings, installations), update all analyses of the variant in ONE call. In our runs a single-analysis update left the other analyses of the same variant without a tile pointer ("layer has no tiles"),
-  and one combined update rebuilt them from the stored raw results for a small price. This is the best fit to our evidence, not a statement from the SDK source. Offer a "refresh all results" action with its exact price first.
+  and one combined update rebuilt them from the stored raw results. This is the best fit to our evidence, not a statement from the SDK source. Offer a "refresh all results" action with its exact price first.
 - `update` and `price` of a saved city refuse `contextBufferM`.
 - View-out needs `layers: { areas, landmarks }` in every call that carries it.
 - Sub-areas (`addArea`, `areaStats`, `compare`, `combine`) are **(preview)**.
-- Store precision: ground values are stored in steps (for example 0.1 for UTCI and wind; solar 0.1 kWh/m2). A short evening window can show only two colours: choose windows with enough sun. For checks use the exact float grid (`exportGeoTiff`).
+- Store precision: ground values are stored in steps (for example 0.1 for UTCI and wind; solar 0.1 kWh/m2). A short evening window can show only two colours: choose windows with enough sun. Check against native values. Use a float export only if it preserves the original grid.
 
 ## 6. Experimental 3D wind and flood services  (**MUST M13**)
 
