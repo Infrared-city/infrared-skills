@@ -41,8 +41,9 @@ Read the result: [../interpretation/solar-results.md](../interpretation/solar-re
 
 Send buildings and PV panels, and get the yield of each panel back. Give the
 panels as `installations` with the material preset `pv`
-(`pv-efficiency` 0 to 0.4 is optional; the preset is 0.18). List both faces of
-a flat panel. Meshes are in metres from the south-west corner of the polygon.
+(`pv-efficiency` 0 to 0.4 is optional; the preset is 0.18). One face is enough:
+both sides get sensors. Meshes are in metres from the south-west corner of the
+bounding box of the polygon.
 
 ```python
 def panel(x0, y0, x1, y1, z, efficiency):
@@ -62,9 +63,12 @@ for entry_id, entry in result.pv_yield["entries"].items():
 - Per entry id: `yield-kwh` (kWh, front + back), and per side (`front` = the side
   with more sun) `mean-irradiation` (kWh/m2), `area-m2`, `yield-kwh`.
   TypeScript: `result.pvYield`. No inverter or temperature loss.
-- Sensors every 0.5 m on both faces. Above 1,800 PV sensors in a job, the grid
+- Sensors every 0.5 m on both faces. Above 1,800 PV sensors in a 512 m tile, the grid
   becomes coarser (`step-m`, `coarsened`); the run does not stop.
 - A panel belongs to the tile of its centroid; a tiled run counts it one time.
+- The back side gets only the light that the ground reflects (reflectance 0.2, or the
+  ground material below). A roof directly below does not change it. For a one-sided
+  panel, use the `front` value.
 - Panels also shade the ground grid and the facades of the same run.
 
 Details: <https://infrared.city/docs/sdk/#pv-yield>.
