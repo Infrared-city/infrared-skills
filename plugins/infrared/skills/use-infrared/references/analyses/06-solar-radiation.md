@@ -36,3 +36,35 @@ Weather setup: [../python/weather-and-time.md](../python/weather-and-time.md).
 - Leaf-off trees: from November to March (north of 23.5 N) the trees let more sun through.
 
 Read the result: [../interpretation/solar-results.md](../interpretation/solar-results.md)
+
+## PV yield from panels
+
+Send buildings and PV panels, and get the yield of each panel back. Give the
+panels as `installations` with the material preset `pv`
+(`pv-efficiency` 0 to 0.4 is optional; the preset is 0.18). List both faces of
+a flat panel. Meshes are in metres from the south-west corner of the polygon.
+
+```python
+def panel(x0, y0, x1, y1, z, efficiency):
+    return {"coordinates": [x0, y0, z, x1, y0, z, x1, y1, z, x0, y1, z],
+            "indices": [0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2],
+            "material": {"version": 1, "preset": "pv", "pv-efficiency": efficiency}}
+
+installations = {"roof-pv": panel(12, 12, 28, 28, 12.5, 0.20),
+                 "canopy-pv": panel(40, 12, 60, 24, 4.0, 0.18)}
+result = client.run_area_and_wait(request, polygon, buildings=buildings,
+                                  installations=installations)
+for entry_id, entry in result.pv_yield["entries"].items():
+    print(entry_id, entry["yield-kwh"], entry["front"]["mean-irradiation"],
+          entry["back"]["mean-irradiation"])
+```
+
+- Per entry id: `yield-kwh` (kWh, front + back), and per side (`front` = the side
+  with more sun) `mean-irradiation` (kWh/m2), `area-m2`, `yield-kwh`.
+  TypeScript: `result.pvYield`. No inverter or temperature loss.
+- Sensors every 0.5 m on both faces. Above 1,800 PV sensors in a job, the grid
+  becomes coarser (`step-m`, `coarsened`); the run does not stop.
+- A panel belongs to the tile of its centroid; a tiled run counts it one time.
+- Panels also shade the ground grid and the facades of the same run.
+
+Details: <https://infrared.city/docs/sdk/#pv-yield>.
