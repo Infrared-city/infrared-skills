@@ -77,19 +77,26 @@ def test_the_public_buildings_come_back_only_when_asked() -> None:
 
 
 def _facade_result() -> Any:
-    # Two surfaces of two buildings, two cells each, one triangle per cell.
-    tri = np.array([0, 0, 0, 1, 0, 0, 0, 0, 1], dtype=np.float32)
-    far = tri + np.array([500, 0, 0] * 3, dtype=np.float32)
-    tris = SimpleNamespace(
-        cell_offsets=np.arange(5),
-        drawn=np.ones(4),
-        anchors=np.array([[5.0, 6.0]]),
-        positions=(np.concatenate([tri, far, tri, tri]),),
+    # Two surfaces of two buildings, two cells of 1 m each. The 2nd cell of the
+    # first surface is a frame of its own, 500 m east (outside the area).
+    def frame_at(x: float) -> list:
+        return [x, 6.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0]
+
+    cell = [0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1]
+    pair = [0, 0, 2, 0, 2, 1, 0, 0, 2, 1, 0, 1]
+    outline = np.array(cell + cell + pair, dtype=np.float32)
+    buffers = SimpleNamespace(
+        anchor=np.zeros(3),
+        frames=np.array(frame_at(5.0) + frame_at(505.0) + frame_at(5.0), dtype=np.float32),
+        dims=np.array([1, 1, 0, 1, 1, 1, 2, 1, 2], dtype=np.uint32),
+        outline=outline,
+        outline_offsets=np.array([0, 2, 4, 6], dtype=np.uint32),
     )
     values = np.array([10.0, 20.0, 30.0, 40.0])
     cols = SimpleNamespace(
         ids=("b1/0", "link7-22/0"),
-        triangles=tris,
+        outline=outline,
+        render_buffers=lambda: buffers,
         cell_offsets=np.array([0, 2, 4]),
         physical_values=lambda a, b: values[a:b],
     )
@@ -99,8 +106,8 @@ def _facade_result() -> Any:
 def test_facade_cells_outside_the_area_are_left_out() -> None:
     f = frame.make_frame(LON, LAT, BOX, 5.0)
     out = results.facade_triangles(f, _facade_result(), box_m=f.size_m)
-    assert out["values"] == [10.0, 30.0, 40.0]  # 20 is outside the area
-    assert out["left_out"] == {"outside": 1}
+    assert out["values"] == [10.0, 10.0, 30.0, 30.0, 40.0, 40.0]  # 20 is outside the area
+    assert out["left_out"] == {"outside": 2}
     assert (out["legend_min"], out["legend_max"]) == (10.0, 40.0)
 
 

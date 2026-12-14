@@ -6,7 +6,7 @@ Run on any machine that has pip:
     python build_libs.py 8        # Rhino 8 only: CPython 3.9
     python build_libs.py 9        # Rhino 9: CPython 3.13
 
-It installs ``infrared-sdk[geodata]==1.0.0`` and its dependencies into
+It installs ``infrared-sdk[geodata]==1.3.0`` and its dependencies into
 ``build/rhino<N>/libs`` as wheels for the Python of that Rhino on win_amd64,
 copies ``ir_rhino``, ``ir_rhino7``, ``grasshopper`` and, from ``../revit-dynamo``, the
 shared core ``ir_dynamo`` and ``ir_revit`` (only its pure ``result_mesh`` is used) beside
@@ -33,7 +33,7 @@ from typing import Dict, List
 
 HERE = Path(__file__).resolve().parent
 APPS = HERE.parent
-REQUIREMENT = "infrared-sdk[geodata]==1.0.0"
+REQUIREMENT = "infrared-sdk[geodata]==1.3.0"
 # Rhino version -> the Python version of its script components.
 PYTHONS: Dict[str, str] = {"7": "3.9", "8": "3.9", "9": "3.13"}
 OWN_FOLDERS = [

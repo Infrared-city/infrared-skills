@@ -4,7 +4,7 @@ Run on any machine that has pip:
 
     python build_libs.py
 
-It installs ``infrared-sdk[geodata]==1.0.0`` and its dependencies into
+It installs ``infrared-sdk[geodata]==1.3.0`` and its dependencies into
 ``build/libs`` as wheels for Python 3.9 on win_amd64, copies ``ir_dynamo``,
 ``ir_revit`` and ``dynamo`` (the ``.dyn`` files) beside them, and writes
 ``build/infrared-dynamo-libs.zip``. The zip has no top folder: the user unzips it
@@ -25,7 +25,7 @@ HERE = Path(__file__).resolve().parent
 BUILD = HERE / "build"
 LIBS = BUILD / "libs"
 ZIP = BUILD / "infrared-dynamo-libs.zip"
-REQUIREMENT = "infrared-sdk[geodata]==1.0.0"
+REQUIREMENT = "infrared-sdk[geodata]==1.3.0"
 OWN_FOLDERS = ["ir_dynamo", "ir_revit", "dynamo"]
 
 

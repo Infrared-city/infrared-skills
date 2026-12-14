@@ -48,3 +48,10 @@ def test_a_pandas_that_loads_stays(tmp_path, clean_import_state):
     import pandas
 
     assert pandas.__version__ == "9.9.9"
+
+
+def test_the_pinned_sdk_and_its_pre_releases_load() -> None:
+    assert env.sdk_matches(env.PINNED_SDK)
+    assert env.sdk_matches(env.PINNED_SDK + "rc4")
+    assert not env.sdk_matches("1.0.0")
+    assert not env.sdk_matches(env.PINNED_SDK + ".1")

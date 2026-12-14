@@ -78,7 +78,8 @@ class WeatherClient:
             [30, 31, 31][m - 6] for m in range(time_period.start_month, time_period.end_month + 1)
         )
         hours = time_period.end_hour - time_period.start_hour + 1
-        fields = dict.fromkeys(WeatherDataPoint.model_fields, 1.0)
+        # Every number field; weatherHistory (SDK 1.3) is a dict and stays unset.
+        fields = dict.fromkeys((k for k in WeatherDataPoint.model_fields if k != "weatherHistory"), 1.0)
         return [
             dict(fields, windSpeed=3.0 + (i % 5), windDirection=float(i * 10 % 360), dryBulbTemperature=22.0)
             for i in range(days * hours)

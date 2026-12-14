@@ -34,11 +34,11 @@ WEATHER_RADIUS_KM = 50
 
 
 def _surface_fields(surfaces: str, grid_m: float) -> Dict[str, Any]:
-    # emit_cell_tris gives one drawable triangle list for each cell.
+    # The cells are drawn from the outline of each surface (results.facade_triangles):
+    # SDK 1.3 refuses emit_cell_tris.
     return {
         "analysis_surfaces": surfaces,
         "surface_grid_size": grid_m,
-        "emit_cell_tris": True,
     }
 
 

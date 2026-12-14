@@ -149,7 +149,7 @@ def test_wind_does_not_send_terrain() -> None:
     out = run.run_analysis(
         "ground", "wind", buildings, 16.371, 48.208, terrain_m=terrain, client=client
     )
-    assert not hasattr(client.payload, "ground_geometry")
+    assert getattr(client.payload, "ground_geometry", None) is None
     assert client.payload.terrain_alignment == "to-ground"
     assert any("wind models do not take terrain" in w for w in out["warnings"])
 

@@ -4,7 +4,7 @@ Run an Infrared analysis on Rhino objects with one call: `ir_rhino.entry.run("sv
 
 Use it from the Rhino ScriptEditor (Python 3), from the Rhino 9 AI panel, or from Claude Code connected to Rhino with `MCPConnect` (the Rhino MCP tool `run_python`). Do not write your own SDK code in Rhino for these analyses: the library already handles units, the site frame, true north, ground sheets, foundations, terrain rules, the platform colours and the warnings. It is the Rhino twin of the Revit app ([`revit-dynamo.md`](revit-dynamo.md)) and takes the same command line.
 
-Status (November 2026): first version, Rhino 9 (CPython 3.13). It runs from a clone of this repo: [`cookbook/apps/rhino-grasshopper`](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/rhino-grasshopper) and the shared core `ir_dynamo` in `cookbook/apps/revit-dynamo`. A self-installing release, Rhino 8 and a Grasshopper component come later.
+Status (December 2026): first version, Rhino 9 (CPython 3.13), SDK 1.3.0. The library refuses another SDK version. It runs from a clone of this repo: [`cookbook/apps/rhino-grasshopper`](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/rhino-grasshopper) and the shared core `ir_dynamo` in `cookbook/apps/revit-dynamo`. A self-installing release, Rhino 8 and a Grasshopper component come later.
 
 ## 1. Install (development)
 
@@ -12,7 +12,7 @@ Status (November 2026): first version, Rhino 9 (CPython 3.13). It runs from a cl
 2. Install the SDK into the libs folder with Rhino's own Python:
 
    ```text
-   "%USERPROFILE%\.rhinocode\py313-rh9\python.exe" -m pip install --target "%APPDATA%\Infrared\rhino-grasshopper\py313" "infrared-sdk[geodata]==1.0.0"
+   "%USERPROFILE%\.rhinocode\py313-rh9\python.exe" -m pip install --target "%APPDATA%\Infrared\rhino-grasshopper\py313" "infrared-sdk[geodata]==1.3.0"
    ```
 
 3. The API key: `~/.infrared/api_key.txt` (shared with the Revit app) or the `INFRARED_API_KEY` environment variable. Never put the key in code, in the log or in the chat.
@@ -22,7 +22,7 @@ Status (November 2026): first version, Rhino 9 (CPython 3.13). It runs from a cl
 Run this with `run_python` (or in the ScriptEditor). Change only `REPO` (the clone of infrared-skills) and `COMMAND`:
 
 ```python
-import os, sys
+import contextlib, os, sys
 REPO = r"C:\path\to\infrared-skills"
 COMMAND = "svf"
 LIBS = os.path.join(os.environ["APPDATA"], "Infrared", "rhino-grasshopper", "py313")
@@ -33,8 +33,11 @@ for p in (os.path.join(APPS, "revit-dynamo"), os.path.join(APPS, "rhino-grasshop
 for m in [m for m in sys.modules if m.split(".")[0] in ("ir_rhino", "ir_dynamo", "ir_revit")]:
     del sys.modules[m]  # load the current code on each call
 from ir_rhino import entry
-print("\n".join(entry.run(COMMAND)))
+with contextlib.redirect_stderr(sys.stdout):  # see the note below
+    print("\n".join(entry.run(COMMAND)))
 ```
+
+- Keep the `redirect_stderr` line. The Rhino MCP `run_python` returns no printed output when the script also writes to stderr (a Python warning is enough), and then the agent does not see the cost.
 
 - It sends the **selected** objects (solids, polysurfaces, extrusions, SubDs, meshes) as SDK `buildings`. Nothing else of the model is sent; the surroundings come from `context`. Select first, with the Rhino tools of the MCP server or by asking the user.
 - The word `model` sends every object of the model.

@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import os
+import re
 import sys
 from typing import Optional
 
-PINNED_SDK = "1.0.0"
+PINNED_SDK = "1.3.0"
+# The pinned release and its pre-releases (1.3.0rc4) load; nothing else does.
+_PRE_RELEASE = re.compile(r"(a|b|rc)\d+$")
 KEY_ENV = "INFRARED_API_KEY"
 # The key file is written by the Revit-side password dialog.
 KEY_FILE = os.path.join(os.path.expanduser("~"), ".infrared", "api_key.txt")
@@ -111,12 +114,17 @@ def setup(libs_dir: Optional[str] = None) -> str:
             % exc
         )
     version = str(getattr(infrared_sdk, "__version__", "?"))
-    if version != PINNED_SDK:
+    if not sdk_matches(version):
         raise RuntimeError(
             "infrared-sdk %s is loaded from %s. This script needs %s."
             % (version, getattr(infrared_sdk, "__file__", "?"), PINNED_SDK)
         )
     return version
+
+
+def sdk_matches(version: str) -> bool:
+    """True for ``PINNED_SDK`` and its pre-releases (``1.3.0rc4``)."""
+    return _PRE_RELEASE.sub("", version) == PINNED_SDK
 
 
 def read_api_key() -> str:

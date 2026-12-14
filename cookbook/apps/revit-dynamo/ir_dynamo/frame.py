@@ -10,11 +10,12 @@ They are not a plain translation: the east-west scale depends on the latitude
 of each origin. The kernel gives the exact affine, so no degree maths is
 written here.
 
-NOTE: every kernel call of ir_dynamo is in this file. The functions used
-(``infrared_sdk.tiling.reanchor``, ``infrared_sdk.tiling.tiles.TileService`` and
+NOTE: every kernel call of ir_dynamo is in this file. ``local_to_lon_lat`` is
+public API. The others (``infrared_sdk.tiling.reanchor``,
+``infrared_sdk.tiling.tiles.TileService`` and
 ``infrared_sdk.ground_materials.cleaning.project_polygon_to_meters``) are not
-documented public API. They are pinned to infrared-sdk 1.0.0. A later SDK
-swap touches only this file.
+documented public API. They are pinned to infrared-sdk 1.3. A later SDK swap
+touches only this file.
 """
 
 from __future__ import annotations
@@ -24,14 +25,23 @@ from dataclasses import dataclass
 from typing import Dict, List, Sequence, Tuple
 
 import numpy as np
+from infrared_sdk import local_to_lon_lat
 from infrared_sdk.ground_materials.cleaning import project_polygon_to_meters
 from infrared_sdk.tiling.tiles import TileService
 from infrared_sdk.tiling.reanchor import (
     FrameAffine,
     frame_affine,
     reanchor_coordinates,
-    unproject,
 )
+
+
+def unproject(origin_lon: float, origin_lat: float, x: float, y: float) -> Tuple[float, float]:
+    """``(lon, lat)`` of a point ``x`` m east and ``y`` m north of the origin.
+
+    SDK 1.3 removed ``infrared_sdk.tiling.reanchor.unproject``; the public
+    ``local_to_lon_lat`` gives the same point.
+    """
+    return local_to_lon_lat([origin_lon, origin_lat], x, y)
 
 
 @dataclass(frozen=True)
@@ -188,14 +198,6 @@ def points_to_sdk(frame: SiteFrame, flat_xyz: Sequence[float]) -> np.ndarray:
 def points_to_revit(frame: SiteFrame, flat_xyz: Sequence[float]) -> np.ndarray:
     """Flat SDK-frame ``[x, y, z, ...]`` to the Revit frame."""
     return _move(flat_xyz, frame.to_revit)
-
-
-def tile_to_site(positions: np.ndarray, anchor_xy: Sequence[float]) -> np.ndarray:
-    """Tile-local f32 positions plus the tile anchor: SDK-frame float64 ``(n, 3)``."""
-    xyz = np.asarray(positions, dtype=np.float64).reshape(-1, 3).copy()
-    xyz[:, 0] += anchor_xy[0]
-    xyz[:, 1] += anchor_xy[1]
-    return xyz
 
 
 def grid_cell_m(bounds: Sequence[float], shape: Tuple[int, int]) -> Tuple[float, float]:

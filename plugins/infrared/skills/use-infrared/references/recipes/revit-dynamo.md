@@ -1,6 +1,6 @@
 # Recipe: Infrared SDK in Revit 2026 (Dynamo)
 
-Use the Python SDK (`infrared-sdk` 1.0.0) from a Dynamo Python node in Revit 2026. There is no plugin to install: the user unzips a folder and opens one `.dyn` file.
+Use the Python SDK (`infrared-sdk` 1.3.0) from a Dynamo Python node in Revit 2026. There is no plugin to install: the user unzips a folder and opens one `.dyn` file.
 
 The working script is the cookbook app [`cookbook/apps/revit-dynamo`](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/revit-dynamo). Start from it. Do not write a new graph from zero. Its README is the user guide; this page is for the agent.
 
@@ -23,11 +23,11 @@ API detail: https://infrared.city/docs/sdk/ (agents: https://infrared.city/docs/
 
 Dynamo in Revit 2026 runs CPython 3.9.12. It has no pip. So the packages are built outside Revit.
 
-1. On any machine with Python 3.9 or later and pip, run `python build_libs.py` in the app folder. It downloads the wheels of `infrared-sdk[geodata]==1.0.0` for Python 3.9 on Windows x64 and writes `build/infrared-dynamo-libs.zip` (about 50 MB).
+1. On any machine with Python 3.9 or later and pip, run `python build_libs.py` in the app folder. It downloads the wheels of `infrared-sdk[geodata]==1.3.0` for Python 3.9 on Windows x64 and writes `build/infrared-dynamo-libs.zip` (about 50 MB).
 2. Unzip it into `%APPDATA%\Infrared\revit-dynamo` (the libs folder). The folder must hold `ir_dynamo`, `ir_revit`, `dynamo` and the SDK packages.
 3. Open `dynamo/IR_Analysis.dyn` in Dynamo. The stub reads the libs from `%APPDATA%\Infrared\revit-dynamo`; the `INFRARED_DYNAMO_LIBS` environment variable names another folder.
 
-The zip holds Windows x64 packages only. The script refuses an SDK other than 1.0.0.
+The zip holds Windows x64 packages only. The script refuses an SDK other than 1.3.0 and its pre-releases.
 
 ## 3. API key and location
 
