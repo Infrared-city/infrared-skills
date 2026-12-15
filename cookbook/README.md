@@ -5,7 +5,7 @@ Case studies for the [Infrared SDK](https://infrared.city/docs/sdk/). Each one a
 | Folder | What is in it |
 |---|---|
 | [`notebooks/`](notebooks/) | Ten Python notebooks, 00 to 09. Start here. |
-| [`scripts/`](scripts/) | Three short Python scripts: `quickstart.py`, `own_geometry.py`, `comfort.py`. Each prints the preview cost and asks y/N. `--yes` skips the question. |
+| [`scripts/`](scripts/) | Preview a run, draw a map or [save a wind result and edit a design](scripts/README.md#save-a-wind-map). |
 | [`apps/`](apps/) | Runnable apps: map grid, 3D facades, Cloudflare key proxy (TypeScript), FastAPI backend (Python). |
 | [`sample-data/`](sample-data/) | GeoJSON models (Vienna scenarios, platform upload) used by the examples. |
 
@@ -26,6 +26,10 @@ The apps have their own README with run steps.
 
 ## Cost
 
-Area runs use tokens. A ground analysis bills one job per tile; facade runs bill one job per building batch, and interior runs one job per part. Always call `client.preview_area(...)` first: it is free and runs on your machine. Read `would_bill_jobs` and `estimated_cost_tokens`, then run. Notebook [08](notebooks/08_scale_and_cost.ipynb) shows how.
+A preview reads the price list from the API and starts no job.
+Give `client.preview_area` the same requests and layers as the run.
+For the full plan, set `exact=True`. Read `estimated_cost_tokens`
+before you run. See [notebook 08](notebooks/08_scale_and_cost.ipynb).
+For a saved city, use `project.price` and read `tokens`.
 
 Feedback: <https://github.com/Infrared-city/infrared-skills/issues>
