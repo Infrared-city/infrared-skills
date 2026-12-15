@@ -1,6 +1,7 @@
 # App recipes
 
-Small web apps that use the [Infrared SDK](https://infrared.city/docs/sdk/).
+Use the [architecture guide](../../plugins/infrared/skills/use-infrared/references/architecture-patterns.md) to choose between a browser app with a proxy and a Python service.
+The examples show how to read [ground grids and facade values](../../plugins/infrared/skills/use-infrared/references/results.md).
 
 | App | What it shows |
 |---|---|
@@ -22,3 +23,5 @@ Keep the three TypeScript folders together. Both apps use the
 4. Open the local URL. Select **Run** to start a simulation.
 
 Use `npm run build` to check the types and build the app.
+Both apps request a full job plan and use the estimate as a token limit.
+These [controls](../../plugins/infrared/skills/use-infrared/references/sdk-overview.md#estimates-and-limits) are optional in your app.

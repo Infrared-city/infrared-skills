@@ -18,6 +18,7 @@ Move the pointer over a wall to see the value of that cell.
 
 Follow the [browser app setup](../README.md#run-a-browser-app).
 Change the site with `?lon=..&lat=..` in the URL. The panel shows the sensor count and estimate.
+The app uses the nearest station within 100 km. Check the station and [time period](../../../plugins/infrared/skills/use-infrared/references/inputs.md#daily-hours) for your site.
 
 ## Files
 
@@ -29,11 +30,9 @@ Change the site with `?lon=..&lat=..` in the URL. The panel shows the sensor cou
 | `src/context-mesh.ts` | All buildings as one grey mesh. |
 | `src/ramp.ts` | A colour ramp and the HTML legend. |
 
-Runnable app: [cookbook/apps/facades-3d](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/facades-3d)
-(Vite + TypeScript + three.js). Copy `src/surface-mesh.ts`: it turns the SDK render
-buffers into one mesh with one exact colour per cell.
-Guide: [Facade and roof runs](https://infrared.city/docs/sdk/#facade-and-roof-runs),
-[Draw facade and roof results fast](https://infrared.city/docs/sdk/#facade-and-roof-runs).
+Use [the app code](src/main.ts) to run the analysis. Use [surface-mesh.ts](src/surface-mesh.ts)
+to draw the [render buffers](../../../plugins/infrared/skills/use-infrared/references/results.md#render-buffers) as one mesh.
+The shader reads one value per cell.
 
 ## Run on surfaces
 
@@ -43,6 +42,7 @@ ground grid is then not computed.
 
 ```ts
 const stations = await client.weather.getWeatherFileFromLocation(lat, lon, 100); // km, nearest first
+if (!stations.length) throw new Error("No station within 100 km.");
 const period = { start: { month: 6, day: 1, hour: 6 }, end: { month: 8, day: 31, hour: 20 } };
 const weatherData = await client.weather.filterWeatherData(stations[0].uuid, { period });
 
@@ -59,8 +59,7 @@ const values = surfaceValuesF32(columns);                // kWh/m², NaN = no va
 const range = legendRange(values, "trimmed") ?? [buffers.valueMin, buffers.valueMax];
 ```
 
-- Sensors go on the target buildings of each tile the polygon touches, not only
-  inside the polygon. A bigger `surfaceGridSize` means fewer sensors.
+- A target building can extend outside the polygon. A bigger `surfaceGridSize` means fewer sensors.
 - To draw later, [save the layout with the values](../../../plugins/infrared/skills/use-infrared/references/results.md#render-buffers).
 
 ## Convert render buffers to BufferGeometry
@@ -108,8 +107,8 @@ fragColor = vec4(color, 1.0);
 
 ## Scene frame
 
-Buildings, `anchor` and frames use one frame: metres from the polygon's south-west
-corner, x east, y north, z up. Set `camera.up.set(0, 0, 1)` before `OrbitControls`.
+Buildings, `anchor` and frames use one frame: metres from the south-west
+corner of the polygon bounding box, x east, y north, z up. Set `camera.up.set(0, 0, 1)` before `OrbitControls`.
 Draw the building meshes in grey with `polygonOffset` behind the result, so the
 colours win on the same walls.
 
@@ -138,10 +137,8 @@ Treat `buffers.outline` as read-only. It shares storage with `columns.outline`. 
 
 Read values out of a facade and roof result: pick a cell, sample at your own
 points, get statistics per building or surface, and export them.
-Copy `src/sample.ts` from
-[cookbook/apps/facades-3d](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/facades-3d).
-It works on the SDK `SurfaceColumns` (typed arrays) and has no three.js import.
-Drawing the result: [drawing](#convert-render-buffers-to-buffergeometry).
+Use [sample.ts](src/sample.ts) with [surface-mesh.ts](src/surface-mesh.ts).
+The samples use the SDK `SurfaceColumns` arrays and the [mesh](#convert-render-buffers-to-buffergeometry).
 
 ## What you need to know
 
@@ -151,7 +148,7 @@ Drawing the result: [drawing](#convert-render-buffers-to-buffergeometry).
   last `/`. Get the id with `surfaceId(columns, row)`.
 - `surfaceValuesF32(columns)` gives the physical values (NaN = no value). Make it
   once and keep it. Raw `columns.values` can give plausible wrong numbers.
-- Positions use the run frame: metres from the polygon's south-west corner,
+- Positions use the run frame: metres from the south-west corner of the polygon bounding box,
   x east, y north, z up. `origin` of a surface is the centre of its cell (0, 0).
 
 ## 1. Pick: raycast hit → value and ids

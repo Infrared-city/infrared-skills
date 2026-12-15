@@ -12,6 +12,7 @@ and Shapely 2.1 or later for the geometry examples.
 | [Save a wind map](take_over_wind.py) | Import a completed run and try a tree variant. |
 | [Blender](blender/) | Show facade results in Blender. |
 
+The scripts use optional [estimates and token limits](../../plugins/infrared/skills/use-infrared/references/sdk-overview.md#estimates-and-limits).
 For the first three scripts, answer `n` at the prompt to stop after the
 free preview. The Vienna sun and comfort examples use flat ground.
 If you see `FAR_SHADING_NOT_APPLIED`, check [terrain and distant shade](../../plugins/infrared/skills/use-infrared/references/inputs.md#terrain-and-far-context)
@@ -45,13 +46,9 @@ These examples use invalid inputs to show how to read an error.
 
 ```python
 from pydantic import ValidationError
-from infrared_sdk import (
-    AreaRunError, AreaTimeoutError, InfraredClient, JobFailedError, SvfModelRequest, WindModelRequest,
-)
-from infrared_sdk.analyses.types import AnalysesName
+from infrared_sdk import AnalysesName, InfraredClient, WindModelRequest
 from infrared_sdk.tiling.validation import PolygonValidationError
 
-client = InfraredClient()
 # 1. Payload errors: raised when you build the request. No network call.
 try:
     WindModelRequest(analysis_type=AnalysesName.wind_speed, wind_speed=4.5, wind_direction=22.5)
@@ -60,8 +57,11 @@ except ValidationError as exc:
 
 # 2. Polygon errors: raised by preview_area.
 try:
-    client.preview_area({"type": "Polygon", "coordinates": [[[0, 0], [1, 1], [0, 0]]]},
-                        analysis_type="sky-view-factors")
+    with InfraredClient() as client:
+        client.preview_area(
+            {"type": "Polygon", "coordinates": [[[0, 0], [1, 1], [0, 0]]]},
+            analysis_type="sky-view-factors",
+        )
 except PolygonValidationError as exc:
     print("bad polygon:", str(exc)[:60])
 ```
@@ -72,7 +72,7 @@ Use separate runs for the examples below. See the [result guide](../../plugins/i
 
 ### Share above a threshold
 
-Use the same grid for the result and the Boolean footprint mask.
+Draw the footprint mask over the grid. Check the bounds, row order and building positions before you calculate the share.
 
 ```python
 import numpy as np
@@ -157,7 +157,7 @@ terrain = terrain_mesh_from_grid(slope, step=10.0)
 
 ### Drape a ground result
 
-Use the original mesh and `origin = polygon_origin(polygon)`. Check the grid bounds before you sample.
+Use the original mesh and [the site origin](../../plugins/infrared/skills/use-infrared/references/inputs.md#the-sdk-projection) from `polygon_origin(polygon)`. Check the grid bounds before you sample.
 
 ```python
 from matplotlib.tri import LinearTriInterpolator, Triangulation

@@ -12,10 +12,11 @@ See [app architecture](../../../plugins/infrared/skills/use-infrared/references/
 
 ## Run it
 
+Use the [Python preview](requirements.txt) and [set your key](../../../plugins/infrared/skills/use-infrared/SKILL.md#install-and-key) on the server.
+
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-export INFRARED_API_KEY=...        # from https://infrared.city; keep it on the server
 uvicorn main:app --port 8000
 ```
 
@@ -25,14 +26,14 @@ Then, in a second shell:
 # Optional estimate. This starts no simulation.
 curl -s -X POST localhost:8000/preview -H 'content-type: application/json' -d @sample-site.json
 
-# 2. Start the run. You get the run id at once.
+# Start the run. Use the returned ID in the next commands.
 curl -s -X POST localhost:8000/runs -H 'content-type: application/json' -d @sample-site.json
 # {"run_id":"9c83e327fd37","status":"running","cached":false}
 
-# 3. Ask for the status until it is "done".
+# Ask for the status until it is "done".
 curl -s localhost:8000/runs/9c83e327fd37
 
-# 4. Get the map.
+# Get the map.
 curl -s localhost:8000/runs/9c83e327fd37/result.png -o svf.png
 curl -s "localhost:8000/runs/9c83e327fd37/result.json?step=4" -o svf.json   # every 4th cell
 ```
@@ -41,19 +42,7 @@ While the run is in memory, the same inputs return its ID (`"cached": true`).
 
 ## Request body
 
-```json
-{
-  "polygon": {"type": "Polygon", "coordinates": [[[lon, lat], ...]]},
-  "analysis": "sky-view-factors",
-  "params": {},
-  "buildings": {"type": "FeatureCollection", "features": [
-    {"type": "Feature", "id": "a", "properties": {"height": 18},
-     "geometry": {"type": "Polygon", "coordinates": [[[lon, lat], ...]]}}
-  ]},
-  "public_buildings": false,
-  "allow_large": false
-}
-```
+Use [sample-site.json](sample-site.json) as a complete request. Change `polygon` and the building footprints together.
 
 - `analysis`: `sky-view-factors`, `wind-speed` (`params`: `wind_speed`,
   `wind_direction`) or `direct-sun-hours` (`params`: `month`).
@@ -98,7 +87,7 @@ Check [grid orientation](../../../plugins/infrared/skills/use-infrared/reference
 when you draw the PNG over the plan. Use `result.json` for values and bounds.
 
 For your own site, send GeoJSON footprints with `properties.height` in
-metres. The [geometry helper](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/python-fastapi/geometry.py)
+metres. The [geometry helper](geometry.py)
 makes the meshes. If you have no model, the optional public data path
 needs the geodata extra. It fetches buildings at run time.
 
@@ -115,12 +104,12 @@ needs the geodata extra. It fetches buildings at run time.
 
 ## Adapt the app
 
-[main.py](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/python-fastapi/main.py) shares a
-client and limits concurrent runs. [store.py](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/python-fastapi/store.py)
+[main.py](main.py) shares a
+client and limits concurrent runs. [store.py](store.py)
 checks and reserves the input hash under one lock. Two clicks can share
 one run in the same process. The cache lasts until the run expires or the process stops.
 
-Add request builders in [analyses.py](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/python-fastapi/analyses.py).
+Add request builders in [analyses.py](analyses.py).
 Use the same inputs for any estimate, the run and the cache key.
 See [limits](../../../plugins/infrared/skills/use-infrared/references/sdk-overview.md#estimates-and-limits)
 before you change its tile cap.
@@ -128,7 +117,7 @@ before you change its tile cap.
 Before you serve several users, add sign-in, a quota and access checks
 on each run. For more than one process, share the queue and store.
 See [persistence and users](../../../plugins/infrared/skills/use-infrared/references/architecture-patterns.md#users-and-storage) and the cookbook
-[deployment steps](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/python-fastapi/README.md#deploy).
+[deployment steps](#deploy).
 
 ## Convert GIS data and extrude a footprint
 

@@ -10,7 +10,7 @@ New content goes into an existing page. A new file only for a new SDK folder (sa
 - Add an analysis to its subject page in `references/analyses/`. Use Purpose, Inputs, Parameters, Time period, Outputs, How to read and Limits in this order.
 - Use only code and necessary code comments in each SDK's `quickstart.md` and `reference.md`. Keep headings identical across SDKs.
 - Host pages in `references/platforms/` use Setup, Read the model, Coordinates, Run, Draw results, Check results and Troubleshooting. Keep host code in `snippets/`.
-- Put common guidance in the shared references. Put migration notes in the SDK overview.
+- Put common guidance in the shared references. Put migration notes in the [SDK overview](plugins/infrared/skills/use-infrared/references/sdk-overview.md#migration). Keep estimates and token limits optional.
 - Put full examples in `cookbook/notebooks/`, `cookbook/scripts/` or `cookbook/apps/`. Link them from the skill with absolute GitHub URLs.
 - For an idea you cannot build yet, use a GitHub issue with the label `skill-idea`.
 
@@ -25,6 +25,9 @@ Add contents to pages longer than 100 lines. Keep files within 400 lines. Analys
 ## Before a pull request
 
 Check facts against SDK source and the guide. Run new code. Check links, anchors, front matter YAML and heading order across SDKs and hosts.
+Check the README against the Python and TypeScript changelogs. Keep the preview note and cookbook dependencies in sync with the [install instructions](plugins/infrared/skills/use-infrared/SKILL.md#preview-install).
+Check both marketplace files and both plugin files. Keep the Claude and Cursor descriptions and versions in sync.
+Edit AGENTS.md for Claude Code too. CLAUDE.md links to it. Keep the [Copilot instructions](.github/copilot-instructions.md) in sync and use paths relative to that file.
 Check that a new agent can complete a real task from the skill.
 
 ## Report a problem

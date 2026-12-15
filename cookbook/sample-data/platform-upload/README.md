@@ -8,7 +8,7 @@ Use these files for a synthetic block in Vienna. Add them when you create a proj
 | `variant-b.geojson` | Design variant | same block, taller — becomes Variant A/B |
 | `trees.geojson` | Trees | 60 Points, `height` + `crownDiameter` set |
 | `surfaces.geojson` | Ground surfaces | all 5 canonical materials tagged |
-| *(not committed)* `vienna-synthetic.epw` | Weather | 1.2 MB example. Supply your own EPW. |
+| [Weather files](../vienna-demo/weather/) | Weather | Download the Vienna EPW or supply your own. |
 
 ## Contents
 

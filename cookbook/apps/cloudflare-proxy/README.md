@@ -1,7 +1,7 @@
 # Cloudflare proxy: keep the API key off the browser
 
 A Cloudflare Worker that serves your built app and proxies the Infrared API.
-The API key is a Worker secret. The browser never sees it.
+The API key is a Worker secret. See [where to run the SDK](../../../plugins/infrared/skills/use-infrared/references/architecture-patterns.md#choose-where-to-run-the-sdk).
 
 ![The map-grid app, served and proxied by the Worker (wrangler dev)](screenshot.png)
 
@@ -38,7 +38,8 @@ directly to storage.
 ## Browser client
 
 ```ts
-import { relayUrl } from "./proxy";  // copy of src/proxy.ts, or your own rewrite
+import { InfraredClient } from "@infrared-city/infrared-sdk";
+import { relayUrl } from "./proxy";  // Copy src/proxy.ts into the browser app.
 const client = new InfraredClient({
   baseUrl: `${location.origin}/api/ir`,
   auth: async () => ({}),            // no credential in the browser; the proxy signs
@@ -75,11 +76,11 @@ layers decide who gets through:
 
 ## Server example
 
-The default endpoint
-is production. Set `INFRARED_BASE_URL` only if Infrared gave you another endpoint.
+The [Worker proxy](src/proxy.ts) uses the production API.
+The following example runs the SDK on a Node server.
 
-On a Node server, give the handler a verified session or `null`.
-The site and cap come from the server.
+Give the handler a verified session or `null`.
+The server supplies the site and an optional token limit.
 
 ```ts
 import { InfraredClient, initializeCore, areaGridValuesF32, type Polygon,
@@ -88,7 +89,7 @@ import { InfraredClient, initializeCore, areaGridValuesF32, type Polygon,
 await initializeCore();
 const client = new InfraredClient({ apiKey: process.env.INFRARED_API_KEY });
 const payload = { analysisType: "sky-view-factors" } as const;
-type Site = { polygon: Polygon, buildings: AreaBuildings, maxTokens: number };
+type Site = { polygon: Polygon, buildings: AreaBuildings, maxTokens?: number };
 async function grid(session: { site: Site } | null) {
   if (!session) throw new Error("Sign in");
   const { polygon, buildings, maxTokens } = session.site;
@@ -108,4 +109,4 @@ network can let other devices spend your tokens. Keep local secrets out
 of version control. For a hosted Worker, use a Worker secret.
 
 The same rules apply to other hosts. See
-[Serve many users](https://infrared.city/docs/sdk/#serve-many-users).
+[Users and storage](../../../plugins/infrared/skills/use-infrared/references/architecture-patterns.md#users-and-storage).

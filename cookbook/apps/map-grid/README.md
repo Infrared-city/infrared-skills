@@ -25,13 +25,9 @@ Follow the [browser app setup](../README.md#run-a-browser-app).
 | `src/ramp.ts` | A viridis ramp and the HTML legend. |
 | `vite.config.ts` | Dev server + the proxy from `../cloudflare-proxy/src/proxy.ts`. |
 
-Runnable app: [cookbook/apps/map-grid](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/map-grid)
-(Vite + TypeScript, no framework). Copy it, then change the analysis and the area.
-See [Results](https://infrared.city/docs/sdk/#what-comes-back) and
-[Tiling and runs](https://infrared.city/docs/sdk/#run).
-
-What it does: light basemap, draw a polygon (or a default one), site and cost
-preview, **Run**, the result as a `BitmapLayer`, a legend with units, progress text.
+Use [the app code](src/main.ts) with the [proxy](../cloudflare-proxy/).
+The app selects a full plan with `exact: true` so it can use the estimate as a token limit.
+For a fast estimate, omit `exact`. See [estimates and limits](../../../plugins/infrared/skills/use-infrared/references/sdk-overview.md#estimates-and-limits).
 
 ## Setup in the browser
 
@@ -52,9 +48,6 @@ await initializeCore({ url: new URL(coreUrl, location.href) });
 const polygon = { type: "Polygon" as const, coordinates: [ring] };     // ring: [lon, lat][] , closed
 // Use your meshes if available. This example fetches public buildings.
 const buildings = await client.buildings.getBuildingsInArea(polygon, { analysisType: "sky-view-factors" });
-const p = await client.previewArea(polygon, { payload: { analysisType: "sky-view-factors" }, buildings, exact: true });
-status(`${p.tileCount} tile(s), about ${p.estimatedCostTokens} tokens`);           // optional estimate
-
 // Continue when the user selects Run.
 const result = await client.runAreaAndWait({ analysisType: "sky-view-factors" }, polygon, {
   buildings,
@@ -64,7 +57,7 @@ const result = await client.runAreaAndWait({ analysisType: "sky-view-factors" },
 if (!("gridShape" in result)) throw new Error("Expected a ground grid.");
 ```
 
-The full app sets `maxTokens` to the estimate. The example above omits this optional limit.
+This example omits the optional estimate and token limit.
 
 ## Draw the grid with BitmapLayer
 
@@ -92,7 +85,7 @@ new BitmapLayer({
 - Pass the bounds as a flat `[w, s, e, n]` array.
 - Check alignment: the NaN holes must sit on the basemap's buildings.
 - `colour` is your own ramp between the legend bounds (the app has a viridis
-  table in `src/ramp.ts`). The SDK has no value-to-colour function.
+  table in `src/ramp.ts`). Use one scale for all designs.
 - No canvas code? `await renderGridPng(grid2d, { analysisType, reverseRows: true })` gives a PNG
   (a `Uint8Array`) coloured with the Infrared registry; `grid2d` is `rows` arrays of `cols` values.
   `reverseRows: true` puts north at the top. Missing cells are transparent.
@@ -112,5 +105,5 @@ For an estimate, use the same `payload` and buildings as the run.
 Use `runAreaAndWait` for the wind map. The SDK automatically blends
 wind speed across overlapping tiles along the wind direction.
 
-Weather analyses also need `weatherData`,
-`latitude`, `longitude` and `dateFilters` (see [facades](../facades-3d/README.md)).
+Check the [weather inputs](../../../plugins/infrared/skills/use-infrared/references/inputs.md#which-analyses-use-it) for your analysis.
+See [solar radiation](../facades-3d/README.md#run-on-surfaces) for a request with a weather file.

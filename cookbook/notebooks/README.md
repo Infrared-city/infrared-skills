@@ -20,24 +20,24 @@ Notebooks 04 to 07 and 10 draw 3D views with [`ir_view3d.py`](ir_view3d.py). Sit
 
 ## Run
 
+The [requirements](requirements.txt) select the Python preview from TestPyPI. [Set your key](../../plugins/infrared/skills/use-infrared/SKILL.md#install-and-key) in the same environment. You can also copy [.env.example](.env.example) to `.env` and set the key there. Keep `.env` private.
 Start Jupyter in this folder (`cookbook/notebooks`). The notebooks import `ir_plot`, `ir_site` and `ir_view3d` from here.
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt     # SDK with [geodata], maps, Jupyter
-export INFRARED_API_KEY=...         # or copy .env.example to .env
 jupyter lab
 ```
 
 Python 3.11 or newer. On a headless server, start Jupyter with `xvfb-run -a jupyter lab` so the 3D views can render. The client reads `INFRARED_API_KEY` from the environment.
 
-## Cost
+## Estimates and results
 
 Run one cell at a time. For an optional estimate, read `estimated_cost_tokens` from `preview_area` or `client.analyses.preview_parts`.
 
-Check the warnings. If you see `FAR_SHADING_NOT_APPLIED`, distant buildings
+Check the [warnings](../../plugins/infrared/skills/use-infrared/references/sdk-overview.md#warnings). If you see `FAR_SHADING_NOT_APPLIED`, distant buildings
 can be missing from the shade calculation. Supply terrain if that shade matters.
 If you change the site, layers or time window, change the cache name too.
 Otherwise the notebook can show an earlier result.
 
-Public buildings, trees and ground come from Overture (`infrared-sdk[geodata]`). Source and heights vary by region.
+The `geodata` extra gives access to [public layers](../../plugins/infrared/skills/use-infrared/references/inputs.md#data-sources). Sources and building heights vary by region.
