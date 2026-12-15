@@ -4,6 +4,9 @@ Use `view-out` to check the view from each facade cell. The analysis
 uses buildings, trees, installations, terrain and context.
 No weather or time window is necessary.
 
+See the [view-out notebook](https://github.com/Infrared-city/infrared-skills/blob/main/cookbook/notebooks/10_view_out.ipynb)
+to compare sample windows on four facades of a building in Freiburg.
+
 ## Choose what to see
 
 - Supply your own park or water polygons as `areas`. Public data has no park or sea layer.
@@ -50,7 +53,7 @@ Each column holds a float32 array. NaN means no value.
 Share of view and share of silhouette are two measures. A distant tower
 can be fully visible in silhouette and still take a small share of the view.
 Check which percentage you display. `outputs=["composition"]` gives the shares of
-sky, terrain, buildings and vegetation, and open space below the horizon.
+sky, terrain, buildings and vegetation together, and open space below the horizon.
 It also gives the median view distance in metres. A covered sensor or
 a sensor that faces straight up or down has no reading.
 

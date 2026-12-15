@@ -4,7 +4,7 @@ Case studies for the [Infrared SDK](https://infrared.city/docs/sdk/). Each one a
 
 | Folder | What is in it |
 |---|---|
-| [`notebooks/`](notebooks/) | Start with the [notebook setup](notebooks/README.md#run) and run notebook 00. |
+| [`notebooks/`](notebooks/) | Eleven notebooks. Start with the [notebook setup](notebooks/README.md#run) and run notebook 00. |
 | [`scripts/`](scripts/) | Preview a run, draw a map or [save a wind result and edit a design](scripts/README.md#save-a-wind-map). |
 | [`scripts/malibu/`](scripts/malibu/) | Convert a MALiBU3D LiDAR tile to LAS for a reconstruction tool. |
 | [`apps/`](apps/) | Draw a map or 3D facades. Add a Cloudflare proxy or a FastAPI service. |

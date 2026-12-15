@@ -1,6 +1,6 @@
 # Notebooks
 
-Ten case studies. Each notebook is standalone: run them in any order. They share the plot helpers in [`ir_plot.py`](ir_plot.py).
+Eleven case studies. Run the notebooks in any order. The map helpers are in [`ir_plot.py`](ir_plot.py).
 
 | # | Notebook | Question | Analyses | City |
 |---|---|---|---|---|
@@ -14,8 +14,9 @@ Ten case studies. Each notebook is standalone: run them in any order. They share
 | 07 | [`07_terrain_and_context`](07_terrain_and_context.ipynb) | How many winter sun hours does a hillside get, and what does a ridge take away? | Direct sun hours with terrain and a nearby ridge | example slope near Innsbruck |
 | 08 | [`08_scale_and_cost`](08_scale_and_cost.ipynb) | What does a run cost? How do I run several analyses fast? | Preview, several analyses on one geometry | Rotterdam |
 | 09 | [`09_all_analyses`](09_all_analyses.ipynb) | What do eight area analyses show for one district? How do I run them in one call? | Eight area analyses, one call, overview map | Amsterdam |
+| 10 | [`10_view_out`](10_view_out.ipynb) | Which windows give people the widest view of the sky? (3D) | View-out (experimental) | Freiburg |
 
-Notebooks 04 to 07 draw 3D views with [`ir_view3d.py`](ir_view3d.py). Site helpers are in [`ir_site.py`](ir_site.py).
+Notebooks 04 to 07 and 10 draw 3D views with [`ir_view3d.py`](ir_view3d.py). Site helpers are in [`ir_site.py`](ir_site.py).
 
 ## Run
 
