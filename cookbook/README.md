@@ -4,33 +4,17 @@ Case studies for the [Infrared SDK](https://infrared.city/docs/sdk/). Each one a
 
 | Folder | What is in it |
 |---|---|
-| [`notebooks/`](notebooks/) | Ten Python notebooks, 00 to 09. Start here. |
+| [`notebooks/`](notebooks/) | Start with the [notebook setup](notebooks/README.md#run) and run notebook 00. |
 | [`scripts/`](scripts/) | Preview a run, draw a map or [save a wind result and edit a design](scripts/README.md#save-a-wind-map). |
 | [`scripts/malibu/`](scripts/malibu/) | Convert a MALiBU3D LiDAR tile to LAS for a reconstruction tool. |
-| [`apps/`](apps/) | Runnable apps: map grid, 3D facades, Cloudflare key proxy (TypeScript), FastAPI backend (Python). |
+| [`apps/`](apps/) | Draw a map or 3D facades. Add a Cloudflare proxy or a FastAPI service. |
 | [`sample-data/`](sample-data/) | GeoJSON models (Vienna scenarios, platform upload) used by the examples. |
 
-## Run
+## Before you run an example
 
-```bash
-git clone https://github.com/Infrared-city/infrared-skills.git
-cd infrared-skills/cookbook/notebooks   # run from here: the notebooks import helpers in this folder
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-export INFRARED_API_KEY=...        # get a key at https://infrared.city
-jupyter lab
-```
+Use the setup instructions in the example folder. Check the
+[estimate and budget](../plugins/infrared/skills/use-infrared/references/throughput-and-limits.md#check-the-price)
+before a simulation. [Notebook 08](notebooks/08_scale_and_cost.ipynb)
+shows how to preview several analyses.
 
-On a headless server, run `xvfb-run -a jupyter lab` for the 3D views. Requirements: [`notebooks/requirements.txt`](notebooks/requirements.txt).
-
-The apps have their own README with run steps.
-
-## Cost
-
-A preview reads the price list from the API and starts no job.
-Give `client.preview_area` the same requests and layers as the run.
-For the full plan, set `exact=True`. Read `estimated_cost_tokens`
-before you run. See [notebook 08](notebooks/08_scale_and_cost.ipynb).
-For a saved city, use `project.price` and read `tokens`.
-
-Feedback: <https://github.com/Infrared-city/infrared-skills/issues>
+[Report a problem](https://github.com/Infrared-city/infrared-skills/issues).

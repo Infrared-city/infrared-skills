@@ -9,6 +9,7 @@ matplotlib>=3.9
 contextily>=1.6
 pandas>=2.2
 geopandas>=1.0
+pyproj>=3.6
 shapely>=2.1   # constrained_delaunay_triangles (01_design_variants)
 
 # 3D views in 04-07 (ir_view3d.py). On a server without a display: `xvfb-run -a jupyter ...`.

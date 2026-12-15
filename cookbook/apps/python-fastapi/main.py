@@ -1,6 +1,6 @@
 """A small, fast HTTP API on the Infrared SDK.
 
-POST /preview          tiles, jobs and tokens of a run. Free: sends no job.
+POST /preview          tile count and token estimate. No simulation.
 POST /runs             start an area run in the background, get a run id at once
 GET  /runs/{id}        status and progress
 GET  /runs/{id}/result.json?step=1   physical values (null = no value) and bounds
@@ -29,7 +29,7 @@ from store import Run, RunStore
 log = logging.getLogger("infrared-app")
 
 MAX_TILES_LARGE = 400  # the most tiles this server runs with allow_large
-GEODATA_HINT = 'public_buildings needs the geodata extra: pip install "infrared-sdk[geodata]==1.3.0rc4"'
+GEODATA_HINT = "For public_buildings, enable the geodata extra in requirements.txt and install again."
 
 
 class SiteRequest(BaseModel):
@@ -44,7 +44,7 @@ class SiteRequest(BaseModel):
     )
     # Fallback when the user has no model: public buildings for the polygon.
     public_buildings: bool = False
-    # The SDK refuses more than 100 tiles. True lifts the cap to MAX_TILES_LARGE.
+    # This app limits the site size.
     allow_large: bool = False
 
     @field_validator("polygon")
@@ -77,13 +77,11 @@ class SiteRequest(BaseModel):
         )
         return hashlib.sha256(blob.encode()).hexdigest()[:24]
 
-    def max_tiles(self) -> int | None:
-        return MAX_TILES_LARGE if self.allow_large else None  # None = the SDK cap (100)
+    def max_tiles(self) -> int:
+        return MAX_TILES_LARGE if self.allow_large else 100
 
 
-# Process state. One client for the whole process: it keeps the uploaded tile
-# geometry in memory (about 24 h), so a second analysis on the same site skips
-# the upload. A new client per request would upload everything again.
+# Use one client per process.
 state: dict[str, Any] = {}
 store = RunStore(ttl_s=3600, max_runs=50)  # done runs live 1 h, at most 50 in memory
 
@@ -123,23 +121,20 @@ def check_site(site: SiteRequest) -> dict:
         and importlib.util.find_spec("pyarrow") is None
     ):
         raise HTTPException(422, GEODATA_HINT)
-    request = build_request(site.analysis, site.polygon, site.params)
     try:
+        request = build_request(site.analysis, site.polygon, site.params)
         p = state["client"].preview_area(
             site.polygon,
             payload=request,
-            max_tiles_override=site.max_tiles(),
             buildings=site_buildings(site, fetch_public=False),
         )
-    except (
-        ValueError
-    ) as exc:  # a polygon the SDK refuses, for example over the tile cap
-        hint = (
-            f"This server runs at most {MAX_TILES_LARGE} tiles."
-            if site.allow_large
-            else (f"Send allow_large: true to run up to {MAX_TILES_LARGE} tiles.")
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from None
+    if p.tile_count > site.max_tiles():
+        hint = "" if site.allow_large else " Set allow_large to true for a larger site."
+        raise HTTPException(
+            422, f"This app accepts up to {site.max_tiles()} tiles.{hint}"
         )
-        raise HTTPException(422, f"{exc} {hint}") from None
     return {
         "tiles": p.tile_count,
         "jobs": p.would_bill_jobs,
@@ -174,7 +169,6 @@ def execute(run: Run) -> None:
             site.polygon,
             buildings=buildings,
             on_progress=on_progress,
-            max_tiles_override=site.max_tiles(),
         )
         store.finish(run, "done")
     except (
@@ -196,7 +190,7 @@ def execute(run: Run) -> None:
 @app.post("/runs", status_code=202)
 def start_run(site: SiteRequest) -> dict:
     """Start a run, or return the run that already has these exact inputs."""
-    check_site(site)  # 422 before anything is billed
+    check_site(site)  # 422 before the run
     run, is_new = store.claim(site.key(), site)  # atomic: equal requests share one run
     if is_new:
         state["pool"].submit(execute, run)

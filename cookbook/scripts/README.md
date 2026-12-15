@@ -12,6 +12,11 @@ and Shapely 2.1 or later for the geometry examples.
 | [Save a wind map](take_over_wind.py) | Import a completed run and try a tree variant. |
 | [Blender](blender/) | Show facade results in Blender. |
 
+For the first three scripts, answer `n` at the prompt to stop after the
+free preview. The Vienna sun and comfort examples use flat ground.
+If you see `FAR_SHADING_NOT_APPLIED`, check [terrain and distant shade](../../plugins/infrared/skills/use-infrared/references/analyses/11-terrain-and-context.md)
+before you use the map.
+
 ## Save a wind map
 
 From this folder, run `python take_over_wind.py` for a free preview.
@@ -26,5 +31,5 @@ Choose a new folder. The script asks before it starts each simulation.
    the new design as `park`. You can still read the original map.
 
 If you already have the result, start at `project.take_over` with the original
-schedule, request and layers. The import starts no job. See
+schedule, request and layers. The import starts no simulation. See
 [Import a finished run](../../plugins/infrared/skills/use-infrared/references/saved-city.md#import-a-finished-run).

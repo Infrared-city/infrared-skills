@@ -8,7 +8,7 @@ The guide for this app is the
 | File | What it does |
 |---|---|
 | `main.py` | Endpoints, one shared client, background runs, result cache |
-| `analyses.py` | Analysis name -> SDK request,. Add analyses here. |
+| `analyses.py` | Analysis name -> SDK request. Add analyses here. |
 | `store.py` | Run store: one run per input hash (under a lock), old runs dropped after 1 h |
 | `geometry.py` | Your GeoJSON footprints -> closed building meshes in metres |
 | `sample-site.json` | A 200 m site with three buildings, to test with |
@@ -25,7 +25,7 @@ uvicorn main:app --port 8000
 Then, in a second shell:
 
 ```bash
-# 1. Price it. This sends no job and costs nothing.
+# 1. Price it. This starts no simulation.
 curl -s -X POST localhost:8000/preview -H 'content-type: application/json' -d @sample-site.json
 # Check estimated_cost_tokens before you start the run.
 
@@ -41,7 +41,7 @@ curl -s localhost:8000/runs/9c83e327fd37/result.png -o svf.png
 curl -s "localhost:8000/runs/9c83e327fd37/result.json?step=4" -o svf.json   # every 4th cell
 ```
 
-The same inputs again return the same run (`"cached": true`). It is not billed again.
+While the run is in memory, the same inputs return its ID (`"cached": true`).
 
 ## Request body
 
@@ -63,9 +63,8 @@ The same inputs again return the same run (`"cached": true`). It is not billed a
   `wind_direction`) or `direct-sun-hours` (`params`: `month`).
 - `buildings`: your footprints in lon/lat, with `height` in metres.
 - `public_buildings`: set it to `true` only when you have no model. Install
-  `infrared-sdk[geodata]==1.3.0rc4` for it. Without it, the API answers 422 with
-  the install line.
-- `allow_large`: the SDK refuses more than 100 tiles (HTTP 422). Set it to
+  the `geodata` extra in [requirements.txt](requirements.txt) for it.
+- `allow_large`: this app refuses more than 100 tiles (HTTP 422). Set it to
   `true` to run up to 400 tiles. Check the price with `/preview` first.
 - A bad polygon (not one closed ring of `[lon, lat]` points) gets 422.
 

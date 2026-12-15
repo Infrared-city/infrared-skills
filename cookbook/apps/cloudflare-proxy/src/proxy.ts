@@ -2,14 +2,8 @@
 // The Cloudflare Worker (worker.ts) uses it in production. The Vite dev servers
 // of ../map-grid and ../facades-3d use the same file, so dev = prod.
 //
-//   /api/ir/billing/pricing -> public price list at the API root (no key)
-//   /api/ir/<path>          -> https://api.infrared.city/v2/<path>  (+ X-Api-Key)
-//                              only the SDK routes in API_ROUTES; everything else -> 403
-//   /api/s3/<host>/<key>?.. -> https://<host>/<key>?..              (result download, no key)
-//
-// Why the second route: the result download is a presigned storage URL on
-// another origin, and that bucket sends no CORS headers, so the browser blocks
-// it. The relay forwards it without any credential: the URL carries its own signature.
+// The SDK asks for a Link header, then downloads the file. Give it a local
+// route. Only the server reads the actual download URL from the API.
 
 export interface ProxyEnv {
   /** The Infrared API key. A secret: `wrangler secret put INFRARED_API_KEY`. */
@@ -21,7 +15,7 @@ export interface ProxyEnv {
 const API_ROOT = "https://api.infrared.city";
 const PRICING = "/billing/pricing";
 const API_PREFIX = "/api/ir/";
-const RELAY_PREFIX = "/api/s3/";
+const RELAY_PREFIX = "/api/results/";
 /**
  * The only API routes the proxy forwards: the calls the TypeScript SDK makes for
  * area runs, surface (facade) runs and preview. Every other path (account, keys,
@@ -29,6 +23,7 @@ const RELAY_PREFIX = "/api/s3/";
  * Paths are relative to /v2. Ids and analysis names are plain [A-Za-z0-9_-] only.
  */
 const ID = "[A-Za-z0-9_-]+";
+const RESULT_PATH = new RegExp(`^/async/jobs/(${ID})/results$`);
 const API_ROUTES: ReadonlyArray<[method: string, path: RegExp]> = [
   ["POST", /^\/uploads\/presign$/],                         // upload URL for the geometry
   ["GET", /^\/binary\/v1\/capabilities$/],                  // which binary schemas the API reads
@@ -37,7 +32,7 @@ const API_ROUTES: ReadonlyArray<[method: string, path: RegExp]> = [
   ["POST", new RegExp(`^/async/(?!jobs$)${ID}$`)],           // submit one job (JSON)
   ["GET", /^\/async\/jobs$/],                                // batch status (?ids=...)
   ["GET", new RegExp(`^/async/jobs/${ID}$`)],                // status of one job
-  ["GET", new RegExp(`^/async/jobs/${ID}/results$`)],        // result download URL
+  ["GET", RESULT_PATH],                                      // result link
   ["GET", /^\/billing\/pricing$/],                           // public price list (preview with pricing)
 ];
 
@@ -47,13 +42,12 @@ export function isAllowedRoute(method: string, path: string): boolean {
   return API_ROUTES.some(([rm, re]) => rm === m && re.test(path));
 }
 
-/** Only the results bucket may be relayed. Never relay any host: that is an open proxy. */
-export const RESULTS_HOST = /^infrared-async-inference-jobs-outputs\.s3\.[a-z0-9-]+\.amazonaws\.com$/;
+// Use an HTTPS link even on localhost. The browser maps it to its own origin.
+const RELAY_ORIGIN = "https://results.invalid";
 
-/** Browser-side helper: the relay path for a presigned result URL, or the URL unchanged. */
 export function relayUrl(url: string): string {
-  const u = new URL(url, "http://relative.invalid");
-  return RESULTS_HOST.test(u.host) ? `${RELAY_PREFIX}${u.host}${u.pathname}${u.search}` : url;
+  const u = new URL(url, RELAY_ORIGIN);
+  return u.origin === RELAY_ORIGIN && u.pathname.startsWith(RELAY_PREFIX) ? u.pathname : url;
 }
 
 const json = (status: number, message: string) =>
@@ -82,10 +76,16 @@ export async function handleProxy(request: Request, env: ProxyEnv): Promise<Resp
     // Pricing is public. It uses the API root and needs no credentials.
     if (path === PRICING) return fetch(API_ROOT + PRICING, { method: request.method });
     if (!env.INFRARED_API_KEY) return json(500, "INFRARED_API_KEY is not set on the proxy");
+    const result = RESULT_PATH.exec(path);
+    if (result) {
+      return new Response(null, {
+        headers: { Link: `<${RELAY_ORIGIN}${RELAY_PREFIX}${result[1]}>; rel="results"`, "Cache-Control": "no-store" },
+      });
+    }
     const target = `${API_ROOT}/v2${path}${url.search}`;
     const headers = new Headers(request.headers);
     for (const h of ["host", "cookie", "authorization", "origin", "referer"]) headers.delete(h);
-    headers.set("X-Api-Key", env.INFRARED_API_KEY);  // the only place the key exists
+    headers.set("X-Api-Key", env.INFRARED_API_KEY);
     const hasBody = request.method !== "GET" && request.method !== "HEAD";
     return fetch(target, {
       method: request.method,
@@ -96,11 +96,20 @@ export async function handleProxy(request: Request, env: ProxyEnv): Promise<Resp
     } as RequestInit);
   }
 
-  // Relay: GET/HEAD only, results bucket only, no key, no cookies.
+  // The caller can give a result ID only. Never accept a URL from a browser.
   if (request.method !== "GET" && request.method !== "HEAD") return json(405, "relay is read-only");
-  const rest = url.pathname.slice(RELAY_PREFIX.length);
-  const slash = rest.indexOf("/");
-  const host = slash > 0 ? rest.slice(0, slash) : "";
-  if (!RESULTS_HOST.test(host)) return json(403, "host not allowed");
-  return fetch(`https://${host}${rest.slice(slash)}${url.search}`, { method: request.method });
+  const id = url.pathname.slice(RELAY_PREFIX.length);
+  if (!new RegExp(`^${ID}$`).test(id)) return json(403, "invalid result ID");
+  if (!env.INFRARED_API_KEY) return json(500, "INFRARED_API_KEY is not set on the proxy");
+  const reply = await fetch(`${API_ROOT}/v2/async/jobs/${id}/results`, {
+    headers: { "X-Api-Key": env.INFRARED_API_KEY }, redirect: "error",
+  });
+  if (!reply.ok) return reply;
+  await reply.body?.cancel();
+  const link = reply.headers.get("Link")?.trim() ?? "";
+  const href = /^<([^<>\s]+)>(?:\s*;\s*rel=(?:"results"|results))?$/i.exec(link)?.[1] ?? link;
+  if (!/^https:\/\/[a-z0-9.-]+\.s3\.[a-z0-9-]+\.amazonaws\.com\//i.test(href)) {
+    return json(502, "invalid result link");
+  }
+  return fetch(href, { method: request.method, redirect: "error" });
 }

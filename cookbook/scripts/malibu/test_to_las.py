@@ -7,7 +7,6 @@ from unittest.mock import patch
 
 import laspy
 import numpy as np
-
 import to_las
 
 

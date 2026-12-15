@@ -26,6 +26,7 @@ from infrared_sdk import local_to_lon_lat, polygon_origin
 from matplotlib.colors import BoundaryNorm, ListedColormap
 from matplotlib.patches import Patch
 from matplotlib.patheffects import withStroke
+from pyproj import Transformer
 
 CACHE = Path(os.environ.get("IR_CACHE", Path.home() / ".cache" / "infrared-cookbook"))
 BASEMAP = cx.providers.Esri.WorldGrayCanvas  # light, free, no key
@@ -125,16 +126,15 @@ def cached_object(name: str, make: Callable[[], Any]) -> Any:
     return pickle.loads(gzip.decompress(path.read_bytes()))
 
 
-def _merc(lon: float, lat: float) -> tuple[float, float]:
-    """lon/lat to Web Mercator metres (the frame of the basemap tiles)."""
-    y = math.log(math.tan(math.pi / 4 + math.radians(lat) / 2))
-    return 6378137 * math.radians(lon), 6378137 * y
+# Only the basemap uses Web Mercator. Use SDK helpers for the site frame.
+_merc = Transformer.from_crs("EPSG:4326", "EPSG:3857", always_xy=True).transform
 
 
 def _scale_bar(ax: Any, lat: float, metres: int = 100) -> None:
     """A plain scale bar in the lower right corner."""
     (x0, x1), (y0, y1) = ax.get_xlim(), ax.get_ylim()
-    length = metres / math.cos(math.radians(lat))  # Mercator stretch
+    east, _ = local_to_lon_lat((0, lat), metres, 0)
+    length, _ = _merc(east, lat)
     xe, ys = x1 - 0.04 * (x1 - x0), y0 + 0.05 * (y1 - y0)
     ax.plot(
         [xe - length, xe],

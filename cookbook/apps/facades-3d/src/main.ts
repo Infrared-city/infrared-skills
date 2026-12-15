@@ -1,6 +1,6 @@
 // Facade + roof solar radiation viewer: Infrared TypeScript SDK + three.js.
 //
-// Flow: start the WASM core -> read buildings and weather -> preview the jobs
+// Flow: start the WASM core -> read buildings and weather -> preview the cost
 // (free) -> "Run" -> render buffers -> one three.js mesh, coloured per cell.
 
 import * as THREE from "three";
@@ -59,10 +59,7 @@ addEventListener("resize", () => {
 });
 renderer.setAnimationLoop(() => renderer.render(scene, camera));
 
-// ---- SDK client. The browser has no API key: the same-origin proxy adds it. ----
-// `auth` returns no header here. Without `auth` (and without apiKey/token/getToken)
-// the constructor throws, so an empty `auth` is the way to say "the proxy signs".
-// `fetch` sends the presigned result download through the proxy relay (no CORS on that bucket).
+// The proxy adds the key and reads result files on the server.
 await initializeCore({ url: new URL(coreUrl, location.href) });
 const client = new InfraredClient({
   baseUrl: `${location.origin}/api/ir`,
@@ -74,18 +71,22 @@ const client = new InfraredClient({
 const buildings = await client.buildings.getBuildingsInArea(polygon);
 scene.add(createContextMesh(buildings.buildings));
 const stations = await client.weather.getWeatherFileFromLocation(lat, lon, 100);
+if (!stations.length) {
+  status("No weather station within 100 km. Select another site.");
+  throw new Error("Missing weather station");
+}
 const weatherData = await client.weather.filterWeatherData(stations[0].uuid, { period });
 
 const input = {
   analysisType: "solar-radiation",
   analysisSurfaces: "all",        // facades and roofs; the ground grid is not computed
-  surfaceGridSize: 3,             // cell size in metres: bigger = fewer sensors = fewer jobs
+  surfaceGridSize: 3,             // cell size in metres: bigger = fewer sensors
   latitude: lat, longitude: lon, dateFilters: { period }, weatherData,
 } as const;
 
 // Ask for the full plan to get the sensor count.
 const preview = await client.previewArea(polygon, { payload: input, buildings, exact: true });
-status(`${preview.plannedJobCount} job(s) · ${preview.sensorCount?.toLocaleString()} sensors\n`
+status(`${preview.sensorCount?.toLocaleString()} sensors\n`
   + `about ${preview.estimatedCostTokens} tokens. Press Run.`);
 $("run").removeAttribute("disabled");
 
@@ -96,11 +97,13 @@ $("run").addEventListener("click", async () => {
   const t0 = performance.now();
   try {
     status("Submitting...");
-    // runAreaAndWait polls in batches; do not write your own poll loop.
-    const columns = (await client.runAreaAndWait(input, polygon, {
-      buildings, maxTokens: preview.estimatedCostTokens,
-      onProgress: (s) => status(`Running: ${s.completedCount} of ${s.totalCount} job(s) done`),
-    })) as SurfaceColumns;
+    const columns = await client.runAreaAndWait(input, polygon, {
+      buildings, maxTokens: preview.estimatedCostTokens, retries: 0,
+      onProgress: (s) => status(`Running: ${s.completedCount} of ${s.totalCount} done`),
+    });
+    if (!("kind" in columns) || columns.kind !== "surface-columns") {
+      throw new Error("Expected facade and roof values.");
+    }
     const buffers = surfaceRenderBuffers(columns);
     const values = surfaceValuesF32(columns);           // physical kWh/m2, for the tooltip
     const range = legendRange(values, "trimmed") ?? [buffers.valueMin, buffers.valueMax];

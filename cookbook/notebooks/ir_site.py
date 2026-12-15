@@ -251,3 +251,51 @@ def fetch_epw(url: str = VIENNA_EPW_URL, cache_dir: str | Path = "cache") -> Pat
             name = next(n for n in z.namelist() if n.endswith(".epw"))
             target.write_bytes(z.read(name))
     return target
+
+
+def plant_avenue(
+    base: dict, road: shapely.LineString, offset_m: float = 13, step_m: float = 11
+) -> dict:
+    """The base design plus one row of plane trees on each side of the road."""
+    origin = road.coords[0]
+
+    def local(geom: shapely.Geometry) -> shapely.Geometry:
+        return shapely.transform(geom, lambda xy: lon_lat_to_local_points(origin, xy))
+
+    centre = local(road)
+    blocked = shapely.union_all(
+        [
+            local(shape(f["geometry"])).buffer(clearance)
+            for layer, clearance in (("buildings", 4), ("trees", 6))
+            for f in base[layer]["features"]
+        ]
+    )
+    spots = [
+        row.interpolate(d)
+        for side in (offset_m, -offset_m)
+        for row in [centre.offset_curve(side)]
+        for d in np.arange(step_m / 2, row.length, step_m)
+    ]
+    new = [
+        {
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": list(local_to_lon_lat(origin, p.x, p.y)),
+            },
+            "properties": {
+                "species": "Platanus x acerifolia (new avenue)",
+                "height": 16.0,
+                "crownDiameter": 12.0,
+            },
+        }
+        for p in spots
+        if not blocked.contains(p)
+    ]
+    return {
+        **base,
+        "trees": {
+            "type": "FeatureCollection",
+            "features": base["trees"]["features"] + new,
+        },
+    }

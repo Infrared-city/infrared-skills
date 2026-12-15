@@ -238,7 +238,9 @@ def add_context(path, analysed):
 def add_trees(path, lo, hi):
     """Each tree as an 8-sided double cone: cheap, reads as a canopy from above."""
     verts, tris = [], []
-    for x, y, h, crown in json.load(open(path)):
+    with open(path, encoding="utf-8") as file:
+        trees = json.load(file)
+    for x, y, h, crown in trees:
         if not (lo[0] < x < hi[0] and lo[1] < y < hi[1]):
             continue
         r, n = crown / 2, len(verts)

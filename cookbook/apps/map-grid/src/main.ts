@@ -1,7 +1,7 @@
 // Sky view factor on a map: Infrared TypeScript SDK + MapLibre + deck.gl.
 //
 // Flow: start the WASM core -> pick an area (default or drawn) -> preview the
-// jobs (free) -> "Run" -> merged ground grid -> BitmapLayer + legend.
+// cost (free) -> "Run" -> merged ground grid -> BitmapLayer + legend.
 
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -9,21 +9,19 @@ import { MapboxOverlay } from "@deck.gl/mapbox";
 import { BitmapLayer, PathLayer, PolygonLayer, ScatterplotLayer } from "@deck.gl/layers";
 import type { Layer } from "@deck.gl/core";
 import coreUrl from "@infrared-city/infrared-sdk/core.wasm?url";
-import { InfraredClient, initializeCore, legendRange, type AreaResult } from "@infrared-city/infrared-sdk";
+import { InfraredClient, initializeCore, legendRange } from "@infrared-city/infrared-sdk";
 import type { Polygon } from "@infrared-city/infrared-sdk/tiling";
 import { relayUrl } from "../../cloudflare-proxy/src/proxy.ts";
 import { gridToCanvas } from "./grid-image.ts";
 import { VIRIDIS, rampTable, renderLegend } from "./ramp.ts";
 
-const ANALYSIS = "sky-view-factors";          // no weather needed: fast and cheap
+const ANALYSIS = "sky-view-factors";          // No weather or time window needed.
 type Ring = [number, number][];
 
 const $ = (id: string) => document.getElementById(id)!;
 const status = (text: string) => ($("status").textContent = text);
 
-// ---- SDK client. The browser has no API key: the same-origin proxy adds it. ----
-// An empty `auth` is accepted; without it (and without apiKey/token/getToken) the constructor throws.
-// `fetch` sends the presigned result download through the proxy relay (that bucket has no CORS).
+// The proxy adds the key and reads result files on the server.
 await initializeCore({ url: new URL(coreUrl, location.href) });
 const client = new InfraredClient({
   baseUrl: `${location.origin}/api/ir`,
@@ -83,7 +81,7 @@ async function showPreview(): Promise<void> {
     if (current !== revision) return;
     ready = next;
     const p = next.preview;
-    status(`${p.tileCount} tile(s), ${p.plannedJobCount} job(s), about ${p.estimatedCostTokens} tokens.\nPress Run.`);
+    status(`${p.tileCount} tile(s), about ${p.estimatedCostTokens} tokens.\nPress Run.`);
     $("run").removeAttribute("disabled");
   } catch (error) {
     if (current === revision) status((error as Error).message);
@@ -134,10 +132,11 @@ $("run").addEventListener("click", async () => {
   const t0 = performance.now();
   try {
     status("Submitting...");
-    const result = (await client.runAreaAndWait(payload, polygon, {
-      buildings, maxTokens: preview.estimatedCostTokens,
+    const result = await client.runAreaAndWait(payload, polygon, {
+      buildings, maxTokens: preview.estimatedCostTokens, retries: 0,
       onProgress: (s) => status(`Running: ${s.completedCount} of ${s.totalCount} tile(s) done`),
-    })) as AreaResult;
+    });
+    if (!("gridShape" in result)) throw new Error("Expected a ground grid.");
 
     const range = legendRange(result, "exact") ?? [0, 100];
     gridLayer = new BitmapLayer({

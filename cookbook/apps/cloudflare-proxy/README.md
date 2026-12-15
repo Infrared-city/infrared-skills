@@ -7,11 +7,13 @@ The API key is a Worker secret. The browser never sees it.
 
 ## Run it
 
-1. Build an app and install: `(cd ../map-grid && npm install && npm run build) && npm install`
+1. Follow the [browser setup](../README.md#run-a-browser-app) for package access. Build the map and install the Worker dependencies. `(cd ../map-grid && npm install && npm run build) && npm install`
 2. Put the key in `.dev.vars` (git-ignored): `INFRARED_API_KEY=...`
-3. `npx wrangler dev` and open <http://localhost:8787>. Press **Run**.
+3. Run `npm run build` for a local check. Run `npx wrangler dev` and open <http://localhost:8787>. Check the estimate before you select **Run**.
 
-Deploy: `npx wrangler secret put INFRARED_API_KEY`, then `npx wrangler deploy`.
+Run `npm test` with Node.js 22.6 or later to check the relay with local test responses.
+Before a public deployment, add the [access checks](#protection) and store
+the key with `npx wrangler secret put INFRARED_API_KEY`.
 
 ## What the Worker does
 
@@ -19,14 +21,12 @@ Deploy: `npx wrangler secret put INFRARED_API_KEY`, then `npx wrangler deploy`.
 |---|---|---|
 | `/api/ir/billing/pricing` | `https://api.infrared.city/billing/pricing` | Public price list. No key. |
 | `/api/ir/*` | `https://api.infrared.city/v2/*` | Only the routes the SDK calls (`API_ROUTES` in `src/proxy.ts`); all others get 403. Adds `X-Api-Key`. Drops `Authorization`, cookies, `Origin`. |
-| `/api/s3/<host>/<key>` | `https://<host>/<key>` | Result download only. GET/HEAD, results bucket only, no key. |
-| everything else | the static app (`assets`) | `run_worker_first` sends only `/api/*` to the Worker. |
+| `/api/results/<id>` | Result file | The proxy gets the download link from the API. It sends no API key or cookies to storage. |
+| Other paths | Static app | The Worker handles `/api/*` first. |
 
-Why the relay: the result of a job is a presigned storage URL on another origin.
-That bucket sends no CORS headers, so the browser blocks the download. The relay
-forwards it with no credential (the URL carries its own signature). The geometry
-**upload** goes straight to storage: that bucket allows it. Never relay any host:
-an open relay is an open proxy.
+The browser can send a result ID only. The proxy reads the file because
+the storage service can block a direct browser download. Uploads go
+directly to storage.
 
 ## Browser client
 
@@ -48,14 +48,12 @@ The proxy spends **your** key for every visitor that it lets through. These
 layers decide who gets through:
 
 - **Route allowlist** (`API_ROUTES` in `src/proxy.ts`): only the calls the SDK makes
-  for upload, single and batch submission, status, result download and pricing. Account, key and billing
-  routes get 403. When a new SDK version calls a new route, add it there.
+  for the analysis and its results. Other routes return 403.
 - **Origin check** (`src/proxy.ts`): a POST must come from the Worker's own origin or
   from `ALLOWED_ORIGINS`. This stops other web pages. It does not stop scripts: a
   script can send any `Origin`.
 - **Rate limit** (`RUN_LIMITER` in `wrangler.jsonc`): 60 write calls per minute per
-  client IP. A run of N tiles makes about 2 N write calls (upload URL + submit), so
-  set the limit above 2 x the tiles of your largest run.
+  client IP. Check the limit with a typical site.
 - **Your sign-in check**: for a public app, check the user's session in
   `src/worker.ts` before `handleProxy`, and key the rate limit on the user, not the IP.
   This is the real protection of your token budget.

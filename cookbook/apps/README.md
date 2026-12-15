@@ -4,18 +4,21 @@ Small web apps that use the [Infrared SDK](https://infrared.city/docs/sdk/).
 
 | App | What it shows |
 |---|---|
-| [`map-grid/`](map-grid/) | MapLibre + deck.gl. Draw an area, see the job preview, press Run, see the ground grid with a legend. |
+| [`map-grid/`](map-grid/) | MapLibre + deck.gl. Draw an area, check the estimate, press Run, see the ground grid with a legend. |
 | [`facades-3d/`](facades-3d/) | three.js. Solar radiation on facades and roofs, one colour per cell, value on hover. |
-| [`cloudflare-proxy/`](cloudflare-proxy/) | Production setup. A Cloudflare Worker holds the API key and serves the app. |
+| [`cloudflare-proxy/`](cloudflare-proxy/) | Server setup. A Cloudflare Worker holds the API key and serves the app. |
 | [`python-fastapi/`](python-fastapi/) | Python service for previews, runs and maps. |
 
-Keep the API key on the server. Anyone who can read the key can spend tokens.
-The browser calls `/api/ir/*` on its own origin. The proxy reads public prices without a key.
-It adds the key to the API routes on its list. Other API routes get 403.
-The Vite development server and the Worker both use
-[`cloudflare-proxy/src/proxy.ts`](cloudflare-proxy/src/proxy.ts). Keep the three
-folders side by side.
+## Run a browser app
 
-For the map and facade apps, set `GITHUB_TOKEN` with package read access
-before you run `npm install`. The local `.npmrc` reads it from the environment.
-See the [SDK installation guide](../../plugins/infrared/skills/use-infrared/references/install.md).
+Keep the three TypeScript folders together. Both apps use the
+[proxy](cloudflare-proxy/README.md#what-the-worker-does).
+
+1. Set `GITHUB_TOKEN` with package read access. The local `.npmrc` reads
+   it during [installation](../../plugins/infrared/skills/use-infrared/references/install.md#typescript).
+2. Set `INFRARED_API_KEY` in the server environment.
+3. In the app folder, run `npm install` and `npm run dev`. Keep the server
+   on localhost. Other users on your network could spend your tokens.
+4. Open the local URL. Check the estimate before you press **Run**.
+
+Use `npm run build` to check the types and build the app.

@@ -1,8 +1,7 @@
 """Your own geometry: direct sun hours on midsummer day for a Vienna block.
 
 Run:
-    pip install infrared-sdk matplotlib shapely
-    export INFRARED_API_KEY=...
+    Follow the setup in README.md.
     python own_geometry.py  # --yes: no cost question; --verbose: SDK progress
 
 It reads your own model (here the Vienna Karlsplatz baseline in
@@ -24,23 +23,20 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
-
-# SDK progress lines stay hidden unless you pass --verbose (set before the import).
-if "--verbose" not in sys.argv:
-    os.environ.setdefault("INFRARED_QUIET", "1")
-
-from infrared_sdk import InfraredClient, SolarModelRequest  # noqa: E402
-from infrared_sdk.analyses.types import AnalysesName  # noqa: E402
-from infrared_sdk.models import TimePeriod  # noqa: E402
+from infrared_sdk import InfraredClient, SolarModelRequest
+from infrared_sdk.analyses.types import AnalysesName
+from infrared_sdk.models import TimePeriod
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "notebooks"))  # ir_site.py: GeoJSON -> meshes
-import ir_site as site  # noqa: E402
+import ir_site as site
 
 DATA = HERE.parent / "sample-data" / "vienna-demo" / "scenarios" / "01-baseline"
 
 
 def main() -> None:
+    if "--verbose" not in sys.argv:
+        os.environ.setdefault("INFRARED_QUIET", "1")
     client = InfraredClient(api_key=os.environ["INFRARED_API_KEY"])
 
     # 1. Your model. The run polygon is the bbox of the footprints plus 30 m; its
@@ -53,26 +49,37 @@ def main() -> None:
     trees = site.trees_from_geojson(site.read_geojson(DATA / "trees.geojson"))
     print(f"{len(buildings)} buildings, {len(trees)} trees")
 
-    # 2. Direct sun hours on 21 June, 05-21 h. It needs a time window and a location.
+    # 2. Direct sun hours on 21 June, 08-18 h. It needs a time window and a location.
     lon, lat = np.mean(polygon["coordinates"][0][:4], axis=0)
     request = SolarModelRequest(
         analysis_type=AnalysesName.direct_sun_hours,
         latitude=lat,
         longitude=lon,
         time_period=TimePeriod(
-            start_month=6, start_day=21, start_hour=5, end_month=6, end_day=21, end_hour=21
+            start_month=6,
+            start_day=21,
+            start_hour=8,
+            end_month=6,
+            end_day=21,
+            end_hour=18,
         ),
     )
-    preview = client.preview_area(polygon, payload=request, buildings=buildings, vegetation=trees)
-    print(
-        f"tiles {preview.tile_count}, jobs {preview.would_bill_jobs}, "
-        f"cost {preview.estimated_cost_tokens} tokens"
+    preview = client.preview_area(
+        polygon, payload=request, exact=True, buildings=buildings, vegetation=trees
     )
+    print(f"tiles {preview.tile_count}, cost {preview.estimated_cost_tokens} tokens")
     if "--yes" not in sys.argv and input("Run? [y/N] ").strip().lower() != "y":
         return
 
     # 3. Run, and read real values (NaN = no value).
-    result = client.run_area_and_wait(request, polygon, buildings=buildings, vegetation=trees)
+    result = client.run_area_and_wait(
+        request,
+        polygon,
+        max_tokens=preview.estimated_cost_tokens,
+        retries=0,
+        buildings=buildings,
+        vegetation=trees,
+    )
     grid = result.physical_grid()
     values = grid[np.isfinite(grid)]
     print(
@@ -85,7 +92,12 @@ def main() -> None:
     rows, cols = grid.shape
     fig, ax = plt.subplots(figsize=(8, 8))
     im = ax.imshow(
-        grid, origin="lower", cmap="plasma", vmin=0, vmax=np.nanmax(grid), extent=(0, cols, 0, rows)
+        grid,
+        origin="lower",
+        cmap="plasma",
+        vmin=0,
+        vmax=np.nanmax(grid),
+        extent=(0, cols, 0, rows),
     )  # row 0 = south
     for feature in footprints["features"]:
         x, y = site.footprint_xy(feature, origin).exterior.xy
