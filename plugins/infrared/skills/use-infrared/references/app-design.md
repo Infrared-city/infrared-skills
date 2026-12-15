@@ -71,7 +71,7 @@ support screening and design comparison, not code-compliant assessment.
 | Daylight | `daylight-factor`, no weather | Only what changes daylight (glazing, shading) | Mean per room, grid on the floor | Says nothing about direct sun, glare or annual autonomy |
 | Outdoor heat | `thermal-comfort-index` (UTCI) for a hot window; `thermal-comfort-statistics` for hours | Trees, shade, surfaces | Map and zone values | Include the buildings and trees that shade the area |
 | Sun and shade | `direct-sun-hours` summer and winter day | Massing, trees | Hours map | Cheap context for heat and gardens |
-| Pedestrian wind | `pedestrian-wind-comfort` (Lawson) over a year, or `wind-speed` per direction | Massing, screens | Comfort classes at entrances, corners | — |
+| Pedestrian wind | `pedestrian-wind-comfort` (Lawson) over a year, or `wind-speed` per direction | Building massing and trees | Comfort classes at entrances and corners | Wind analyses remove installations, including screens. |
 | Solar | `solar-radiation` on roofs and facades | Roof layout | kWh/m² per roof | — |
 
 Before you compare options, check that the maps line up. Use the same
@@ -140,19 +140,22 @@ Choose by primary user:
 ## 6. Run state
 
 Runs move `draft → priced → queued → running → done | failed | cancelled`.
-Derive "outdated" from pins (model version, design revision, profile,
-inputs). Check it again when the user opens a run. Choose pins carefully: too many mark everything
-outdated, too few show stale results as current. Price all missing or
-outdated runs in one quote with one confirmation ("Run all"). Show
-missing, zero and failed differently.
+Save the model revision, design, weather file, time window and analysis
+settings with each result. When a user opens a run or changes an input,
+compare the current inputs with the saved ones. Mark the result as
+outdated if they differ and show what changed. For imported daylight,
+also check [the layer status](saved-city.md#import-a-finished-run).
+
+Show the cost to update missing or outdated results. Show a missing
+result, a failed run and a zero value separately.
 
 ## 7. Invariants to test
 
 These held in every layout users accepted. Test them as transitions on a
 real saved project, not on mocks.
 
-1. A selection never changes the question: changing a design, operation or
-   A/B keeps the study, metric, room, scroll position and open detail.
+1. When the user changes a design, operation or comparison, keep the
+   study, metric, room, scroll position and open detail.
 2. A missing run says what is missing and offers Run. It does not blank
    other studies or switch to another study.
 3. Navigation and header do not move between modes.

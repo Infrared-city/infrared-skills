@@ -31,7 +31,7 @@ Choose an analysis name to open its guide.
 | `vegetation` (trees) | Yes | Yes | Yes | Yes | Obstacles in area runs |
 | `ground_materials` | Yes (albedo, `irrigated`, `soil-moisture`, `dt-max`) | Yes (reflectance) | Not read | Not read | Not read |
 | `installations` (shape) | Yes, shade | Yes, shade | Yes, shade | Yes, shade | Dropped with warning (`INSTALLATIONS_NOT_SUPPORTED`) |
-| installation `transmittance` | Yes | Yes | Check the result | Yes | Not read |
+| installation `transmittance` | Yes | Yes | Not read (opaque) | Yes | Not read |
 | installation `pv` preset | Shade like an opaque piece | Shade + `pv_yield` | Shade | Shade | Not read |
 | `physics` | `advanced` (default) / `standard` (`None`) / `advanced-wind` | not a field | not a field | not a field | not a field |
 

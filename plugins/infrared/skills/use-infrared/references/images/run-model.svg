@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 372" role="img" aria-labelledby="t d">
 <title id="t">One run: what goes where</title>
-<desc id="d">Two inputs on the left. The request object (payload) holds the analysis type, weather and time period, installations, physics and analysis surfaces. The call run_area_and_wait takes the polygon and the keyword arguments buildings, vegetation and ground_materials. The SDK cuts the polygon into 512 m tiles, sends one job for each tile and analysis, and merges a grid with 1 m cells, row 0 south, NaN where there is no value. Crop the grid to your polygon and place it with result.bounds.</desc>
+<desc id="d">Two inputs on the left. The request object (payload) holds the analysis type, weather and time period, installations, physics and analysis surfaces. The call run_area_and_wait takes the polygon and the keyword arguments buildings, vegetation and ground_materials. The SDK cuts the polygon into 512 m tiles, sends one job for each tile and analysis, and merges a grid with 1 m cells, row 0 south, NaN where there is no value. Mask cells outside the polygon. Keep the full grid for result.bounds.</desc>
 <style>
 svg{--bg:#ffffff;--panel:#f3f8f8;--edge:#c8dede;--ink:#0a0f1a;--muted:#64748b;--teal:#2b7c85;--accent:#176587;--bld:#cbd5e1;--bldedge:#64748b;--sun:#d97706;--green:#3f8f4f;--pv:#1e3a5f;--sail:#e0f2fe;--hot:#dc2626;--cool:#2563eb;--mid:#f1f5f9}
 @media (prefers-color-scheme:dark){svg{--bg:#0a0f1a;--panel:#111a27;--edge:#1e293b;--ink:#f8fafc;--muted:#94a3b8;--teal:#1fb5bf;--accent:#23e5e5;--bld:#334155;--bldedge:#94a3b8;--sun:#fbbf24;--green:#6fcf7f;--pv:#93c5fd;--sail:#1e3a5f;--hot:#f87171;--cool:#60a5fa;--mid:#1e293b}}
@@ -44,8 +44,9 @@ text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;fill
 <path d="M600,98 L676,104 L682,164 L606,168 Z" fill="var(--teal)" fill-opacity="0.55" stroke="var(--ink)" stroke-width="2"/>
 <text class="s" x="588" y="196">1 m cells, row 0 = south</text>
 <text class="s" x="588" y="212">NaN = no value</text>
-<text class="s" x="588" y="228">crop to your polygon</text>
-<text class="s" x="588" y="244">place with result.bounds</text>
+<text class="s" x="588" y="228">Mask outside the polygon.</text>
+<text class="s" x="588" y="244">Keep the full grid for</text>
+<text class="s" x="588" y="260">result.bounds.</text>
 <text class="s" x="20" y="344">Preview first: preview_area(polygon, payload=request, buildings=...) is free and gives would_bill_jobs.</text>
 <text class="s" x="20" y="362">Read result.warnings after every run.</text>
 </svg>

@@ -150,9 +150,18 @@ Use the account ledger for the actual charges.
 
 ## Edit a design
 
-Pick a fresh name for an alternative. The update reads only the cells
-that the edit touches. Start with a complete `live` build. Check that
-the polygon contains the tree. Use your remaining budget for the edit.
+Pick a fresh name for an alternative. By default, an edit checks tiles
+within 128 m of the change. For sun, sky and daylight, it also checks
+where a changed building casts shade, up to 512 m from the building.
+For wind speed, the SDK redraws the changed tiles and one ring around them.
+
+Check the estimate and update for `EDIT_NEAR_REACH`. More distant tiles
+keep their saved values. For the full reach, use `refresh="all"`
+(TypeScript `refresh: "all"`) in both `project.price` and `project.update`.
+The SDK checks the whole variant and reuses tiles whose inputs still match.
+
+Start with a complete `live` build. Check that the polygon contains the
+tree. Use your remaining budget for the edit.
 
 ```python
 project.add_area("block", polygon)
@@ -269,8 +278,9 @@ For GLB, test a sample in your viewer. For maps, check the exported outline agai
 
 `changed.area` covers edited objects. The result box (`area` at the top
 level of each variant in `variants()`) covers the tiles computed again.
-It can extend beyond the edit. Check the suggested `reach_m` of 512 m for shadows and
-look at neighbouring wind tiles too.
+It can extend beyond the edit. The `reach_m` of 512 m in the comparison
+is a guide to where to look outside the area. Check the [reach of the
+edit](#edit-a-design) for each analysis.
 
 ## Import a finished run
 
@@ -293,6 +303,11 @@ if a building or its values are missing, a frame is over 0.5 m from its
 building or a cell without a sensor has a value. Use `update` for walls.
 Missing tiles give `TAKE_OVER_GAPS`. Imported tiles have the reason
 `taken-over` and stay while their inputs match.
+
+If an edit reaches a tile with imported daylight readings, the SDK keeps
+the old readings. Look for `DAYLIGHT_RESULT_OUTDATED` in the update and
+`facts.outdated` on the layer in the viewer. Import a complete daylight
+result for the new design into the same variant to replace the readings.
 
 With no variant, the import creates `live` only if it does not exist.
 Otherwise it creates a named variant. A duplicate unnamed import is

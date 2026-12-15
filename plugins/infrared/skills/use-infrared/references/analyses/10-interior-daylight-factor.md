@@ -60,8 +60,8 @@ The visible-light transmittance (0 to 1) is set for each opening:
 Without it the request default `glazing_transmittance` applies.
 Do not put a window in `barriers`: it is then opaque and the field is flat.
 The `openings` mesh and the factor set how much light enters. Leave
-`daylight_bounces` unset for the faster split-flux method. Installations
-block light. Check a sample before you rely on their transmittance.
+`daylight_bounces` unset for the faster split-flux method. Daylight factor treats
+all installations as opaque, including glass.
 `ground_albedo` acts only with `daylight_bounces=1` or `2`.
 Exterior light is traced: buildings seen through the openings re-emit part of the sky. A sealed room
 or a room with no openings gives exactly 0, and that is the answer.

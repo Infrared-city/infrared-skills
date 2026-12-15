@@ -14,8 +14,10 @@ npm install -D tsx
 
 ## The whole flow
 
-Save as `quickstart.ts`, set `"type": "module"` in `package.json`, run
-`INFRARED_API_KEY=... npx tsx quickstart.ts`.
+Save as `quickstart.ts`, set `"type": "module"` in `package.json` and run
+`npx tsx quickstart.ts`. Set `RUN_BUDGET` in your environment to the number
+of tokens you can spend. Leave it unset to see the estimate only. The cap
+covers first submissions, so this example turns off automatic retries.
 
 ```ts
 import {
@@ -25,7 +27,7 @@ import {
 // 1. Start the SDK once in each thread.
 await initializeCore();
 
-// 2. One client per process. Keep the key on the server, never in a browser.
+// 2. One client per process. Keep the key on the server so others cannot spend your tokens.
 const client = new InfraredClient({ apiKey: process.env.INFRARED_API_KEY });
 
 // 3. The area (GeoJSON, lon/lat) and your own buildings (metres, origin = SW corner of the area).
@@ -43,15 +45,24 @@ const buildings = { tower: { coordinates, indices } };
 const preview = await client.previewArea(polygon, {
   payload: { analysisType: "sky-view-factors" }, buildings, exact: true,
 });
-console.log(`${preview.tileCount} tile(s), about ${preview.estimatedCostTokens} tokens`);
+console.log(`${preview.plannedJobCount} job(s), about ${preview.estimatedCostTokens} tokens`);
 
-// 5. Run and read the merged result.
+// 5. Check the budget and read the warnings before you use the grid.
+const budget = Number(process.env.RUN_BUDGET ?? 0);
+if (budget === 0) {
+  console.log("Preview only. Set RUN_BUDGET to run the simulation.");
+  process.exit(0);
+}
+if (!Number.isSafeInteger(budget) || preview.estimatedCostTokens > budget) {
+  throw new Error("Check RUN_BUDGET against the estimate.");
+}
 const result = (await client.runAreaAndWait({ analysisType: "sky-view-factors" }, polygon, {
-  buildings,
+  buildings, maxTokens: budget, retries: 0,
   onProgress: (s) => console.log(`${s.completedCount}/${s.totalCount} tiles done`),
 })) as AreaResult;
+for (const warning of result.warnings ?? []) console.warn(warning);
 
-// 6. Read real values with the helper (never the raw mergedGrid). NaN = no value.
+// 6. Read real values with the helper. NaN = no value.
 const values = areaGridValuesF32(result);
 const [rows, cols] = result.gridShape;           // row 0 = SOUTH edge
 console.log({ rows, cols, bounds: result.bounds, range: legendRange(result, "exact") });
@@ -73,7 +84,7 @@ Tested output (1 tile): `rows: 512, cols: 512`, `bounds` = the tile in degrees,
 - **Grid orientation.** `gridShape = [rows, cols]`, row 0 = south, `bounds = [w, s, e, n]`.
   Flip the rows for an image (north up).
 - Use `runAreaAndWait` to wait for the result.
-  For long runs: `runArea` (returns a schedule) + `checkAreaState` + `mergeAreaJobs`.
+  For long runs, see [how to save and resume a run](../async-and-jobs.md).
 - **Own data first.** Pass your meshes as `buildings` (`{ id: { coordinates, indices } }`,
   flat arrays, metres, z up). Public `getBuildingsInArea(polygon)` is the fallback;
   pass the whole returned object, so the SDK can check its frame and read margin.

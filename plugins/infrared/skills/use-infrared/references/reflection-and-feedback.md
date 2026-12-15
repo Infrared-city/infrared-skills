@@ -1,23 +1,17 @@
-# Reflection & feedback
+# Review the guide and offer feedback
 
-Read once at the end of the task — not on every step.
+At the end of the task, check whether a step was missing, hard to find
+or incorrect. If the guide worked as expected, you are done.
 
-## 30-second self-check
+If you found a problem, offer the user a short draft they can send to
+the [skill maintainers](https://github.com/Infrared-city/infrared-skills/issues).
+Leave the decision to send it to the user.
 
-Did anything in this skill steer you wrong?
+## Optional feedback draft
 
-- A symbol, import path, unit, enum, or shape was stated wrong.
-- A recommended pattern turned out to be slow, deprecated, or unsupported.
-- A topic the task needed was missing or hard to find.
+- **Page and section** — Where did you find the problem?
+- **Expected result** — What did the guide say would happen?
+- **Observed result** — What happened and how did it affect the task?
+- **Suggested change** — What would help the next reader?
 
-If none — done. Move on without telling the user about this file.
-
-## If something was off
-
-```bash
-gh issue create --repo Infrared-city/infrared-skills --label skill-feedback \
-  --title "<one-line description>" \
-  --body "Where (file + section). What the skill said vs. what was true. Severity. Suggested fix if any."
-```
-
-Skip: praise, "had to think for a moment", or SDK bugs unrelated to skill claims (report those at <https://infrared.city/docs/sdk>).
+Leave out credentials, private project details and customer data.

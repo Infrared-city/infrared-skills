@@ -35,7 +35,7 @@ Set these fields under `energy_settings`.
 | `construction_preset`, `use_preset` | For example `at/pre-1919@1` with `office@2`, `dwelling@2`, `school@2` or `retail@2`. |
 | `u_values` | Include `interior_wall` and `interior_floor` where needed. There is no stated default for `door`. |
 | `glazing` | `u_value` is the centre-of-glass value. The frame is separate. The default `edge_psi` is 0.06 W/(m K). |
-| `occupancy` | Use `internal_gains` and `ventilation_per_floor_area` in place of separate gains and `ach_natural`. |
+| `occupancy` | Give total `internal_gains` in W/m² and `ventilation_per_floor_area` in m³/(h·m²) of floor area. |
 | `airtightness.n50` | Air changes per hour at 50 Pa replace `ach_infiltration` (default 0.10 per hour). |
 | `heat_recovery` | Ventilation air only. Range 0 to 0.95, default 0. |
 | `construction_class` | `very-light`, `light`, `medium` (default), `heavy` or `very-heavy`. A specified `internal_heat_capacity` of 10,000 to 1,000,000 J/(m² K) overrides the class. |
@@ -85,8 +85,10 @@ Read `EnergyAreaResult.heat_wave` in Python or `heatWave` in TypeScript.
 
 The hourly profile is on by default. Set `hourly_profile=False` to skip
 it. The annual zone and building values are NaN in heat-wave mode.
-The SDK omits hourly profiles when `rooms × hours × 7 > 25,000,000`
-across the run. Check `ENERGY_HEATWAVE_HOURLY_CAPPED`.
+If the whole run exceeds 25 million hourly values (rooms × hours × 7),
+the SDK omits all hourly profiles and keeps the room summaries.
+Check for `ENERGY_HEATWAVE_HOURLY_CAPPED`. Use a shorter window or
+a smaller area if you need hourly values.
 
 ### TypeScript example
 

@@ -13,7 +13,7 @@ python -m pip install --pre -i https://test.pypi.org/simple/ \
 python -m pip show infrared-sdk
 ```
 
-Check for `Version: 1.3.0rc4`. In a host such as Rhino, also check
+Check that the version matches the install command. In Rhino, also check
 `infrared_sdk.__file__` to see which copy the host loaded.
 
 ## TypeScript
@@ -33,7 +33,7 @@ npm install @infrared-city/infrared-sdk@1.3.0-next.4
 npm ls @infrared-city/infrared-sdk
 ```
 
-Check for `@infrared-city/infrared-sdk@1.3.0-next.4`. If you read Parquet data
+Check that the version matches the install command. If you read Parquet data
 (public buildings), also install the optional peers `hyparquet` and
 `hyparquet-compressors`.
 

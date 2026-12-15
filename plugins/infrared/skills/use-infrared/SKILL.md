@@ -110,7 +110,7 @@ and look at a picture of the result before you report numbers.
 | Design variants, saved city, compare | [saved-city](references/saved-city.md), [design-variants](references/design-variants.md), [compare-and-derive](references/recipes/compare-and-derive.md), [agent-workflow](references/agent-workflow.md) |
 | Web app (map, 3D facades, many users) | [typescript/map-grid](references/typescript/map-grid.md), [typescript/facades-3d](references/typescript/facades-3d.md), [typescript/cloudflare-proxy](references/typescript/cloudflare-proxy.md), [persistence-and-users](references/recipes/persistence-and-users.md) |
 | Backend service, many sites, speed | [python-fastapi-app](references/recipes/python-fastapi-app.md), [building-fast-apps](references/building-fast-apps.md), [async-and-jobs](references/async-and-jobs.md), [throughput-and-limits](references/throughput-and-limits.md), [typescript/threads-and-workers](references/typescript/threads-and-workers.md) |
-| A host platform | [Bentley iTwin and BIM hosts](references/platforms/itwin.md), [iTwin tiles and frame](references/platforms/itwin-tiles-and-frame.md), Grasshopper and Rhino ([start](references/platforms/grasshopper.md), [geometry](references/platforms/grasshopper-geometry-and-drawing.md), [pitfalls](references/platforms/grasshopper-pitfalls.md)), [SketchUp](references/platforms/sketchup-plugin.md), [Blender](references/platforms/blender.md) |
+| A host platform | [Bentley iTwin and BIM hosts](references/platforms/itwin.md), [Grasshopper and Rhino](references/platforms/grasshopper.md), [SketchUp](references/platforms/sketchup-plugin.md), [Blender](references/platforms/blender.md) |
 | Share results, report pages | [sharing-and-report-pages](references/sharing-and-report-pages.md) |
 | Files for the Infrared platform (no code) | [platform-byo-upload](references/platform-byo-upload.md) |
 | Warnings, errors, refusals | [warnings-and-refusals](references/warnings-and-refusals.md), [python/errors-and-retries](references/python/errors-and-retries.md) |
@@ -119,4 +119,4 @@ and look at a picture of the result before you report numbers.
 
 - SDK guide: <https://infrared.city/docs/sdk/> (one file: <https://infrared.city/docs/sdk/sdk.md>, index: <https://infrared.city/docs/sdk/llms.txt>).
 - Cookbook: notebooks, scripts and apps in [`cookbook/`](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook).
-- When you finish, [reflection-and-feedback](references/reflection-and-feedback.md) asks what in this skill helped or was missing.
+- If a step was missing or incorrect, offer an [optional feedback draft](references/reflection-and-feedback.md).

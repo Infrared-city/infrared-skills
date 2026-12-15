@@ -50,8 +50,10 @@ radiation run, PV installations receive sensors on both sides. Wind drops them w
 | Model | How installations act |
 |---|---|
 | solar radiation, daylight availability | Shade the ground grids. `transmittance` lets light through. |
-| direct sun hours, sky view factor | The shape affects the grids. Check the effect of transmission separately. |
-| thermal comfort | Read them (shade and radiation; wind ignores them). |
+| direct sun hours, sky view factor | All pieces are opaque, including glass. |
+| thermal comfort | Shade and heat depend on the material. The wind does not change. |
+| daylight factor, energy balance | All pieces are opaque and shade the rooms. |
+| wall surface temperature | Each piece shades the wall behind it. |
 
 ## Physics tiers
 

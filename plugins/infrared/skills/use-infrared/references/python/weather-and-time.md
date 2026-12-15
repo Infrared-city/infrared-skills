@@ -143,7 +143,7 @@ buildings = {"tower": {"coordinates": coordinates, "indices": indices}}
 
 # Preview each request with its own payload. Cost grows with the number of requests.
 for name, req in {"utci": utci, "tcs": tcs, "solar": solar, "wind": wind, "pwc": pwc}.items():
-    p = client.preview_area(polygon, payload=req)
+    p = client.preview_area(polygon, payload=req, buildings=buildings)
     print(name, p.would_bill_jobs, "job(s)", p.estimated_cost_tokens, "tokens")
 
 # One call, several analyses on the same geometry. Results keep the list order.
@@ -153,3 +153,5 @@ print("Winter solar (kWh/m2):", float(np.nanmax(res_solar.physical_grid())))
 ```
 
 Wind analyses plan more jobs for the same area. Preview with `payload=`.
+Use `client.run_area_and_wait(wind, polygon, buildings=buildings)` for a
+wind map. The SDK automatically blends wind speed across overlapping tiles.

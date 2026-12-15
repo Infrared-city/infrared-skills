@@ -14,7 +14,13 @@ Load the key from your environment so that you can share the script safely.
 
 ## One run, end to end
 
+Set `RUN_BUDGET` in your environment to the number of tokens you can
+spend. Leave it unset to see the estimate only. The cap covers first
+submissions, so this example turns off automatic retries.
+
 ```python
+import os
+
 import numpy as np
 from infrared_sdk import InfraredClient, SvfModelRequest
 from infrared_sdk.analyses.types import AnalysesName
@@ -44,8 +50,18 @@ request = SvfModelRequest(analysis_type=AnalysesName.sky_view_factors)
 preview = client.preview_area(polygon, payload=request, buildings=buildings, exact=True)
 print(preview.would_bill_jobs, preview.estimated_cost_tokens)
 
-# 6. Run. The SDK returns the merged result.
-result = client.run_area_and_wait(request, polygon, buildings=buildings)
+# 6. Check the budget and read the warnings before you use the grid.
+budget = int(os.environ.get("RUN_BUDGET", "0"))
+if budget == 0:
+    print("Preview only. Set RUN_BUDGET to run the simulation.")
+    raise SystemExit(0)
+if preview.estimated_cost_tokens > budget:
+    raise SystemExit("The estimate exceeds RUN_BUDGET.")
+result = client.run_area_and_wait(
+    request, polygon, buildings=buildings, max_tokens=budget, retries=0
+)
+for warning in result.warnings:
+    print(warning)
 
 # 7. Read values with the helper. NaN means "no value".
 grid = result.physical_grid()          # 2-D array, row 0 = south, 1 m cells

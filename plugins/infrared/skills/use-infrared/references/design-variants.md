@@ -177,20 +177,20 @@ print(result.warnings)                                          # e.g. INSTALLAT
 | PV canopy | `pv`, `pv-efficiency` 0 to 0.4 | Opaque shade; `pv_yield` in solar radiation |
 | Green layer in front of a facade | `green-climbing`, `green-modular`, `green-living-wall` | Shade on the wall and the street |
 | Louvres, fins | `metal`, `wood`, `concrete` (opaque) | Shade |
-| Glass canopy | `glass` + `transmittance` | Check light transmission below |
+| Glass canopy | `glass` or `glass-reflective` | Clear glass lets 60% of light through. Reflective glass lets 20% through. |
 
-Result in this example (courtyard 60 x 50 m, against the same site without installations):
-mean UTCI -1.0 K, best cell -4.9 K, area above 32 C from 650 m2 to 200 m2. The server warns
-`INSTALLATIONS_WIND_NOT_MODELLED`: the wind under a sail is the wind of the weather file.
+The warning `INSTALLATIONS_WIND_NOT_MODELLED` means that the pieces
+change the shade and heat but do not change the wind.
 
 ### Glass canopy
 
 The default `transmittance` is 0.60 for `glass` and 0.20 for
-`glass-reflective`. Check the effect for your analysis before you use
-the result. See the [materials guide](https://infrared.city/docs/sdk/#materials).
+`glass-reflective`. Direct sun hours, sky view factor, daylight factor
+and energy balance treat both as opaque. See [how installations affect
+each analysis](design-parameters.md#how-installations-affect-each-analysis).
 
 ```python
-glass = {"glass-canopy": flat(45, 60, 65, 75, 4, {"version": 1, "preset": "glass", "transmittance": 0.6})}
+glass = {"glass-canopy": flat(45, 60, 65, 75, 4, {"version": 1, "preset": "glass"})}
 request = utci_request(installations={**installations, **glass})
 ```
 
@@ -274,7 +274,7 @@ console.log(grid.length, (result as any).warnings);
 
 | You set | What happens |
 |---|---|
-| `transmittance` for sun hours or SVF | Both read the shape. Check the effect of transmission separately. |
+| `transmittance` for sun hours or SVF | Both treat the installation as opaque. |
 | `roof-material` with `physics=None` (`standard`) | Ignored, `ROOF_MATERIAL_ADVANCED_ONLY` |
 | `physics="advanced"` in a daytime window | Almost no change at street level (most useful after sunset) |
 | A tree with no `height` / `crownDiameter` | Silent defaults of 6 m / 4 m. An invalid size gives `TREE_SIZE_DEFAULTED` |

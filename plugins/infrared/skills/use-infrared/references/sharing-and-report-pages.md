@@ -69,5 +69,5 @@ call `revoke_share` with the old ID until the state is `revoked`.
    missing values. Zero can be a valid result.
 4. For facades and roofs, follow the 3D Tiles links. Use the layer
    legend to show values. Show cells with no value as missing.
-   See [the iTwin example](platforms/itwin-tiles-and-frame.md#place-facades-and-roofs)
+   See [the iTwin example](platforms/itwin.md#place-facades-and-roofs)
    and the [public viewer guide](https://infrared.city/docs/sdk/#own-viewer).

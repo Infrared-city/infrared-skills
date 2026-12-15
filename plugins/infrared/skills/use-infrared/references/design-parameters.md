@@ -31,14 +31,18 @@ factor, EB energy balance, VO view-out (experimental).
 | Change | Field | Moves | Notes |
 |---|---|---|---|
 | Massing: add, remove, raise a building | `buildings`: one mesh per building (`coordinates`, `indices`) | SH, DA, SVF, SR, UTCI, TCS, WST, W, PWC, VO | Metres, one frame. Close your meshes. A building read from outlines with no closed shell gets the warning `BUILDING_SHELL_NOT_CLOSED`. DF and EB use their own rooms (sections 3, 4) |
-| Facade and roof material | per building `material`, `roof_material` (TS `roofMaterial`): `{"version": 1, "preset": ..., "rho-solar": ..., "emissivity": ...}` | UTCI, TCS, SR, WST, EB (wall and roof absorptance), DA on facade and roof sensors | `rho-solar` is solar reflectance 0–1 (absorptance = 1 − rho-solar); `emissivity` 0–1. An unknown preset becomes `default` with a warning. Roof material counts for UTCI and TCS only with `physics="advanced"` (the default) |
+| Facade and roof material | Use `material` for facades. For roofs, use `roof-material` in a Python mesh dictionary, `roof_material` on a Python `DotBimMesh` model and `roofMaterial` in TypeScript. | UTCI, TCS, SR, WST, EB (wall and roof absorptance), DA on facade and roof sensors | `rho-solar` is solar reflectance 0–1 (absorptance = 1 − rho-solar); `emissivity` 0–1. An unknown preset becomes `default` with a warning. Roof material counts for UTCI and TCS only with `physics="advanced"` (the default) |
 | PV on a facade | material key `"pv-efficiency"` 0–0.4 | SR | The SDK does not type this key of the material object. The service reads it. |
-| Trees: add, remove, size | `vegetation` points with `genus`, `height`, `crownDiameter` (a diameter) | SH, DA, SVF, SR, UTCI, TCS, WST, VO, DF; W only in area runs, as wind obstacles | Genus picks the tree model, not its size. A missing size silently becomes 6 m high, 4 m crown. A size of 0, negative or not a number becomes the same default with the warning `TREE_SIZE_DEFAULTED` |
+| Trees: add, remove, size | `vegetation` points with `genus`, `height`, `crownDiameter` (a diameter) | SH, DA, SVF, SR, UTCI, TCS, WST, VO, DF. Trees also act as obstacles in W and PWC area runs | Genus picks the tree model, not its size. A missing size silently becomes 6 m high, 4 m crown. A size of 0, negative or not a number becomes the same default with the warning `TREE_SIZE_DEFAULTED` |
 | Tree light | per tree `transmissivity` (0–1) | as trees | A per-tree `transmissivity` holds all year and overrides the automatic season (section 7) |
 | Ground surfaces | `ground_materials` by name: `asphalt`, `concrete`, `soil`, `vegetation`, `water` (unset ground is `concrete`); per feature `albedo` (0–1), `dt-max` (0–50 K), `irrigated`, `soil-moisture` | UTCI, TCS, SR, WST | When `irrigated` and `soil-moisture` are both set, `soil-moisture` wins |
 | Terrain | `ground_geometry`, `terrain_alignment` (`as-is`, `auto-align`, `assume-aligned`) | all but W, PWC | Unset: buildings that start at z = 0 are seated on the terrain with their roof parts and trees; buildings already on the terrain stay; a mixed scene warns `TERRAIN_ALIGNMENT_UNCLEAR` and runs as given |
 | Far shade | `context_geometry` (low-poly meshes); run options `context_reach_m` (600 m; TS `contextReachM`) and `far_context` (`"height"` default, or `"off"`) | SH, DA, SVF, SR, UTCI, TCS; DF and EB through room runs | Supply distant hills in `context_geometry` |
 | Global thermal controls | `wall_albedo`, `wall_absorptivity`, `canopy_transmissivity`, `ground_albedo` (0–1), `ground_dt_max` (0–50) | UTCI, TCS, WST | A quick what-if before you model materials per surface. Other analyses refuse these fields (`TypeError`). `ground_albedo` also exists, with other meanings, in `energy_settings` and in DF |
+
+A facade material can be as simple as `{"version": 1, "preset": "brick"}`.
+If a Python mesh dictionary uses `roof_material` or `roofMaterial`, the SDK
+ignores the field and warns `MATERIAL_KEY_MISSPELT`.
 
 ### View-out
 
@@ -59,11 +63,20 @@ Installation presets include `shade-sail-light`, `shade-sail-dark`,
 `shade-mesh`, `pv`, `metal`, `wood`, `glass`, `green-climbing`. A roof-only
 preset such as `light-roof` on a facade gives `MATERIAL_ROOF_PRESET_ON_FACADE`.
 
-- UTCI, TCS, SR, DA and SVF see installations as shade, and SH sees them
-  too. Test `transmittance` on your case before you quote a value.
-- DF and EB read installations as occluders. Treat them as opaque unless
-  you have tested a `transmittance`.
-- Wind drops installations with the warning `INSTALLATIONS_NOT_SUPPORTED`.
+### How installations affect each analysis
+
+If you omit `transmittance`, the preset sets the share of light that
+passes through. For `glass` it is 0.60 and for `glass-reflective` it is 0.20.
+
+| Analysis | Effect |
+|---|---|
+| UTCI and comfort statistics | Each piece casts shade and exchanges heat. Light transmission depends on `transmittance`. The wind does not change. |
+| Wall surface temperature | Each piece shades the wall behind it. |
+| Solar radiation and daylight availability | Shade depends on `transmittance`. |
+| Direct sun hours and sky view factor | All pieces are opaque, including glass. |
+| Daylight factor and energy balance | All pieces are opaque and shade the rooms. |
+| Wind speed and pedestrian wind comfort | The SDK removes installations and warns `INSTALLATIONS_NOT_SUPPORTED`. |
+
 - Solar radiation reports `pv_yield` (TS `pvYield`): the yield of each
   `pv` installation by id and side (`front`, `back`). It is empty when no
   installation uses the `pv` preset.
@@ -118,8 +131,10 @@ weather year; `warm_up_days` 7). The annual values are then NaN.
 | Occupant | `comfort`: `air_speed`, `clothing`, `metabolic_rate` | 0.1 m/s, 0.5 clo, 1.0 met |
 | Other | `hourly_profile`, `initial_mass_temperature`, `moisture_gains` | profile on by default |
 
-The SDK omits hourly profiles when `rooms × hours × 7 > 25,000,000`
-across the run. Check `ENERGY_HEATWAVE_HOURLY_CAPPED`.
+If the whole run exceeds 25 million hourly values (rooms × hours × 7),
+the SDK omits all hourly profiles and keeps the room summaries.
+Check for `ENERGY_HEATWAVE_HOURLY_CAPPED`. Use a shorter window or
+a smaller area if you need hourly values.
 
 Results per room (`EnergyAreaResult.heat_wave`, TS `heatWave`): peak air
 and operative temperature (with the hour of the window), peak SET, PET and
@@ -136,8 +151,8 @@ energy (`delivered_kwh`, `electricity_kwh`).
 | Weather from a station | `client.weather.get_weather_file_from_location(lat=, lon=, radius=)` lists the nearest stations (metadata and `uuid`); `filter_weather_data(identifier=<uuid>, time_period=)` gives the hours; then `from_weatherfile_payload(...)` | UTCI, TCS, SR; EB with a full year | TypeScript: `getWeatherFileFromLocation(lat, lon, radius?)`, `filterWeatherData(source, filters)` |
 | Weather from your file | `parse_epw(path)`; EB: `EnergyBalanceModelRequest.from_weather(...)` | UTCI, TCS, SR, EB | TypeScript: `client.weather.parseEpw(text)` and pass the result as `weather` in the input (there is no `fromWeatherfilePayload`). EB needs a full year: 8760 hours, or 8784 with `year=` set to a leap year |
 | Future climate | any morphed or generated EPW | same | The SDK has no future-weather source. `climate` (for example `"2050"`) is only a label for a saved-city layer; the file decides the weather. Name the file's method in the app |
-| Time window | `TimePeriod(start_month, start_day, start_hour, end_month, end_day, end_hour)` | SH, DA, SR, UTCI, TCS | Hours inclusive (08 to 18 is 11 hours a day), local standard time of the file. A window across midnight is refused before billing. TypeScript nests it: `{ period: { start: {month, day, hour}, end: {...} } }`. DF has no time; EB uses the year |
-| Location | `latitude`, `longitude` | sun, weather | Area runs fill it per tile. TypeScript weather models take `site: { latitude, longitude }` |
+| Time window | `TimePeriod(start_month, start_day, start_hour, end_month, end_day, end_hour)` | SH, DA, SR, UTCI, TCS | Hours inclusive (08 to 18 is 11 hours a day), local standard time of the file. A window across midnight is refused before billing. For TypeScript weather inputs, use `dateFilters: { period: { start: {month, day, hour}, end: {...} } }`. DF has no time; EB uses the year |
+| Location | `latitude`, `longitude` | sun, weather | For TypeScript area runs with weather, put `latitude`, `longitude` and `dateFilters` at the top level. Use `site: { latitude, longitude }` only with `WeatherDocument.modelInputs`. |
 | Physics | `physics`: `advanced` (default), `None` or `standard` (runs standard), `advanced-wind` (local wind) | UTCI, TCS, WST | Check the price for the selected tier |
 | Wind | `wind_speed` (m/s at 10 m, above 0, up to 30), `wind_direction` (whole degrees 0–360, where the wind comes from, 0 = north) | W | W takes one speed and direction; PWC takes hourly series |
 | Comfort criteria | `criteria`: `lawson-1970`, `lawson-2001`, `lawson-lddc`, `vdi-3787`, `davenport`, `nen-8100-comfort`, `nen-8100-safety` | PWC | |

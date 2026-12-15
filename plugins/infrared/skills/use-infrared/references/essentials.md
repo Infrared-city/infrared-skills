@@ -62,8 +62,9 @@ Check [repeat billing](saved-city.md#price-cache-and-repeats) before you run aga
 - `preview_area` without `payload=` prices the wind grid, not your analysis.
 
 **Check before you run**
-- Supply weather for thermal and solar radiation requests. Use
-  `from_weatherfile_payload` in Python to check the time window.
+- For thermal comfort, wall temperature and solar radiation, use the
+  Python weather builder `from_weatherfile_payload`. It rejects gaps in
+  the required weather data for the selected window before it sends a job.
 - Check the [saved variant](saved-city.md) before you repeat an edit.
   You can move a building twice.
 - Interior entities must be nested (rooms inside buildings).

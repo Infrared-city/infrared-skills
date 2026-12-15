@@ -87,7 +87,8 @@ Pedestrian wind comfort is classes: use `result.legend`, not a ramp. See
 
 Change `analysisType`. Wind analyses plan more jobs for the same area.
 Preview again with the same `payload` and buildings as the run.
-Use `runAreaAndWait` for the wind map.
+Use `runAreaAndWait` for the wind map. The SDK automatically blends
+wind speed across overlapping tiles along the wind direction.
 
 Weather analyses also need `weatherData`,
 `latitude`, `longitude` and `dateFilters` (see [facades-3d.md](facades-3d.md)).

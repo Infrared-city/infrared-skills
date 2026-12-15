@@ -5,6 +5,17 @@ You describe a site in Python or TypeScript. The SDK prepares the inputs,
 splits the site into tiles, sends jobs to Infrared and joins the results.
 You can read values in your code, draw a map or keep a city for later edits.
 
+## Which way to run
+
+- **One-time area run.** For one map or study, use `run_area_and_wait`
+  or `runAreaAndWait`. Start with [Python](python/quickstart.md) or
+  [TypeScript](typescript/quickstart.md).
+- **Saved city.** To edit the site and compare designs, use
+  [`project.update`](saved-city.md#build-the-city). It reuses unchanged tiles.
+- **Import a finished run.** To keep results you already have, use
+  [`project.take_over` or `project.takeOver`](saved-city.md#import-a-finished-run).
+  The import sends no jobs. For a ground grid, keep the original schedule.
+
 ## Contents
 
 1. [Install the SDK](#install-the-sdk)
@@ -131,7 +142,7 @@ material. Use ground polygons for paving, soil and grass. Ground layers must
 not overlap. An overlap can have no effect, with no warning. Give trees a height and crown diameter.
 
 Use `installations` for shade sails, screens or panels. Set the material
-and its light transmission. For [PV yield](https://infrared.city/docs/sdk/#pv-yield),
+and check [which analyses use light transmission](design-parameters.md#how-installations-affect-each-analysis). For [PV yield](https://infrared.city/docs/sdk/#pv-yield),
 use the `pv` preset and one ID per panel or array. Read `pv_yield`
 (`pvYield`) by ID. `yield-kwh` is front + back. Use the front yield for a one-sided panel.
 
@@ -193,7 +204,7 @@ and [gbXML](https://infrared.city/docs/sdk/#gbxml).
 Use `client.preview_area` or `await client.previewArea(...)` with the payload,
 polygon and layers you intend to run. The fast price is an estimate.
 Use `exact=True` or `exact: true` for the planned job count. This
-starts no simulation. Check the plan warnings.
+starts no simulation. Check the job count and token estimate.
 
 More sensors can add jobs without changing the site.
 `max_tokens` (`maxTokens`) caps what a run may cost. A run whose price
@@ -251,7 +262,7 @@ See [The saved city](https://infrared.city/docs/sdk/#the-saved-city),
 For a custom viewer, follow the variant pointer to the root. Select
 layers by their facts. Draw continuous ramps and class legends separately.
 Read each layer's legend and use the SDK's readers for
-[ground values](platforms/itwin-tiles-and-frame.md#read-ground-values).
+[ground values](platforms/itwin.md#read-ground-values).
 
 Use `client.storage` for read links or a hosted page. Choose a short
 link for temporary access. Rotate or revoke long links as needed.

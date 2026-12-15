@@ -23,9 +23,9 @@ Guide chapter "Serve many users": <https://infrared.city/docs/sdk/sdk.md>.
 
 1. **The Infrared key bills your account.** It stays on your server. Each user signs in to
    *your* app; the proxy or the service adds the key.
-2. **Check the user before every billed call.** The proxy or `POST /runs` checks the sign-in
-   and the user's quota. Preview is free: allow it more often.
-3. **Cache by input hash.** Include all inputs and check access before returning a stored run.
+2. **Check the user before every billed call.** Have the proxy or service
+   check the session and the user's quota. A preview sends no jobs.
+3. **Cache by user and input hash.** Get the user ID from the verified session.
 4. **Save the merged result.** See [repeat billing](../saved-city.md#price-cache-and-repeats).
 5. **Check the price with preview.** This example uses one app credit per job.
    Infrared prices vary by analysis. Refund app credits if the run fails.
@@ -37,7 +37,7 @@ Four tables are enough. Put big files in a bucket, not in the database.
 | Table | Key columns | Why |
 |---|---|---|
 | `users` | `id`, `email`, `credits` | Sign-in and balance |
-| `runs` | `id`, `user_id`, `input_hash` (unique), `status`, `jobs`, `schedule_json`, `result_key`, `error` | One row per distinct run; the cache |
+| `runs` | `id`, `(user_id, input_hash)` (unique pair), `status`, `jobs`, `schedule_json`, `result_key`, `error` | One row per user and set of inputs |
 | `credit_ledger` | `user_id`, `delta`, `reason`, `ref` (unique with `reason`) | Every charge and refund, idempotent |
 | `projects` (optional) | `id`, `user_id`, `name`, `polygon`, `state_json` | Sites, scenarios, UI state |
 
@@ -54,9 +54,10 @@ class Base(DeclarativeBase): ...
 
 class Run(Base):
     __tablename__ = "runs"
+    __table_args__ = (UniqueConstraint("user_id", "input_hash"),)
     id: Mapped[str] = mapped_column(String(32), primary_key=True)
-    user_id: Mapped[str] = mapped_column(String(64), index=True)   # who started it first
-    input_hash: Mapped[str] = mapped_column(String(64), unique=True)  # the cache key
+    user_id: Mapped[str] = mapped_column(String(64), index=True)
+    input_hash: Mapped[str] = mapped_column(String(64))
     analysis: Mapped[str] = mapped_column(String(48))
     status: Mapped[str] = mapped_column(String(16), default="queued")  # queued|running|done|failed
     jobs: Mapped[int] = mapped_column(Integer, default=0)             # from the preview
@@ -114,22 +115,28 @@ from sqlalchemy.exc import IntegrityError
 def start_run(db, blobs, client, pool, user, request, polygon, buildings) -> dict:
     key = input_hash(request, polygon, buildings)
     with db.session() as s:
-        if (old := s.query(Run).filter_by(input_hash=key).one_or_none()) and old.status != "failed":
+        runs = s.query(Run).filter_by(user_id=user.id, input_hash=key)
+        old = runs.one_or_none()
+        if old and old.status != "failed":
             return {"run_id": old.id, "cached": True}            # same inputs: no new bill
-        if old:
-            s.delete(old)
         jobs = client.preview_area(polygon, payload=request, buildings=buildings, exact=True).would_bill_jobs
         if balance(s, user.id) < jobs:
             raise PermissionError("not enough credits")          # HTTP 402 to your front end
         run = Run(id=uuid.uuid4().hex, user_id=user.id, input_hash=key,
                   analysis=request.analysis_type, jobs=jobs)
-        s.add(run)
-        s.add(CreditLedger(user_id=user.id, delta=-jobs, reason="run", ref=run.id))
         try:
-            s.commit()                                           # unique input_hash: a parallel click loses here
+            if old:
+                s.delete(old)
+                s.flush()  # Release this user's failed entry before the insert.
+            s.add(run)
+            s.add(CreditLedger(user_id=user.id, delta=-jobs, reason="run", ref=run.id))
+            s.commit()
         except IntegrityError:
             s.rollback()
-            return {"run_id": s.query(Run).filter_by(input_hash=key).one().id, "cached": True}
+            winner = runs.one_or_none()  # Another click can create the same run.
+            if winner is None or winner.status == "failed":
+                raise
+            return {"run_id": winner.id, "cached": True}
         run_id = run.id                                          # read it while the session is open
     pool.submit(execute, db, blobs, client, run_id, request, polygon, buildings)
     return {"run_id": run_id, "cached": False}
@@ -153,9 +160,9 @@ Then use `physical_grid()`, `bounds` and the legend as for a live result.
   layout one time for each geometry (`layout.to_bytes()`). See "Save and reload" in the guide.
 - **Long runs that must survive a deploy:** use `run_area` and store `schedule.to_dict()` in
   `schedule_json`. A start-up task resumes open runs ([../async-and-jobs.md](../async-and-jobs.md)).
-- **Share results.** A run belongs to its input hash, not to one user. A second user with
-  the same inputs gets the stored result. Decide if that is allowed in your app (public sites:
-  usually yes; private designs: add `user_id` or a project id to the hash).
+- **Check access on every read.** Look up the run with both `user_id` from
+  the session and the requested run ID before you return its status, result
+  or download link. For sharing, check the owner's grant first.
 
 ## The browser app (proxy) version
 
@@ -165,8 +172,9 @@ Use the [cookbook proxy](../typescript/cloudflare-proxy.md) for a browser app.
   calls and add the key on the server.
 - Record the jobs for each user in the app ledger.
 - Store results from the browser: send the decoded grid (`areaGridValuesF32(result)`) with
-  `result.bounds` and the legend to your bucket through the Worker, keyed by the input hash.
-  Before a run, ask the Worker for that hash first.
+  `result.bounds` and the legend to your bucket through the Worker. Store each
+  file under its run ID. Before a run, have the Worker check the input hash
+  for the signed-in user only.
 - Delete the `geometryUrlStore` at sign-out ([../building-fast-apps.md](../building-fast-apps.md)).
 
 ## Storage: pick one path
@@ -237,7 +245,8 @@ make the handler idempotent with a unique key on the payment id.
 
 ## Check before you call it done
 
-- [ ] The same inputs from two users or two clicks give one run and one ledger charge.
+- [ ] Two clicks with the same inputs by one user give one run and one ledger charge.
+- [ ] Two users with the same inputs get separate runs. Each can read only their own result.
 - [ ] A failed run gives the credits back, and the same inputs can run again.
 - [ ] A stored result reloads after a restart and draws the same map.
 - [ ] No Infrared key in the front end, the logs or a response.

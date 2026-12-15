@@ -64,8 +64,8 @@ and [when a repeat costs money](saved-city.md#price-cache-and-repeats).
   is mostly NaN. NaN = no value (outside the site, or no sensor).
 - Place the grid with `result.bounds` = `(west, south, east, north)` in degrees. The grid can extend past the polygon.
 - Ground cells under buildings can be NaN or 0. Mask them before a mean or a minimum.
-- **Crop to a polygon** (the court, the street) before you report a number. The helper
-  `cell_mask(result, polygon)` is in [recipes/compare-and-derive](recipes/compare-and-derive.md).
+- **Mask cells outside the polygon** before you calculate statistics. Keep the full grid
+  for `result.bounds`. Use the helper `cell_mask(result, polygon)` in [recipes/compare-and-derive](recipes/compare-and-derive.md).
 - Two runs on the same polygon give the same grid: compare cell by cell. Check that
   `result_a.bounds == result_b.bounds`.
 
