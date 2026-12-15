@@ -9,9 +9,9 @@ description: >-
   building model. Read ground maps, facade or roof results, room values
   and result legends. Edit a saved city and compare design variants.
   Plan a climate app, dashboard or plugin for the web, Bentley iTwin,
-  Grasshopper, Rhino, SketchUp or Blender. Use when the user mentions
-  Infrared City, infrared.city, infrared-sdk or exchanging GeoJSON, OBJ,
-  EPW or GeoTIFF files with Infrared.
+  Revit with Dynamo, Grasshopper, Rhino, SketchUp or Blender. Use when
+  the user mentions Infrared City, infrared.city, infrared-sdk or
+  exchanging GeoJSON, OBJ, EPW or GeoTIFF files with Infrared.
 allowed-tools: Bash(pip:*), Bash(uv:*), Bash(python:*), Bash(python3:*), Bash(npm:*), Bash(node:*), Bash(curl:*)
 license: Apache-2.0
 ---
@@ -112,7 +112,7 @@ and look at a picture of the result before you report numbers.
 | Design variants, saved city, compare | [saved-city](references/saved-city.md), [import a wind map](https://github.com/Infrared-city/infrared-skills/blob/main/cookbook/scripts/take_over_wind.py), [design-variants](references/design-variants.md), [compare-and-derive](references/recipes/compare-and-derive.md), [agent-workflow](references/agent-workflow.md) |
 | Web app (map, 3D facades, many users) | [typescript/map-grid](references/typescript/map-grid.md), [typescript/facades-3d](references/typescript/facades-3d.md), [facades-sampling](references/typescript/facades-sampling.md), [typescript/cloudflare-proxy](references/typescript/cloudflare-proxy.md), [persistence-and-users](references/recipes/persistence-and-users.md) |
 | Backend service, many sites, speed | [python-fastapi-app](references/recipes/python-fastapi-app.md), [building-fast-apps](references/building-fast-apps.md), [async-and-jobs](references/async-and-jobs.md), [throughput-and-limits](references/throughput-and-limits.md), [typescript/threads-and-workers](references/typescript/threads-and-workers.md) |
-| A host platform | [Bentley iTwin and BIM hosts](references/platforms/itwin.md), [Grasshopper and Rhino](references/platforms/grasshopper.md), [SketchUp](references/platforms/sketchup-plugin.md), [Blender](references/platforms/blender.md) |
+| A host platform | [Bentley iTwin and BIM hosts](references/platforms/itwin.md), [Revit with Dynamo](references/platforms/revit-dynamo.md), [Grasshopper and Rhino](references/platforms/grasshopper.md), [SketchUp](references/platforms/sketchup-plugin.md), [Blender](references/platforms/blender.md) |
 | Share results, report pages | [sharing-and-report-pages](references/sharing-and-report-pages.md) |
 | Files for the Infrared platform (no code) | [platform-byo-upload](references/platform-byo-upload.md) |
 | Warnings, errors, refusals | [warnings-and-refusals](references/warnings-and-refusals.md), [python/errors-and-retries](references/python/errors-and-retries.md) |
