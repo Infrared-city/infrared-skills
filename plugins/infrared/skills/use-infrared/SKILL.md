@@ -51,6 +51,9 @@ single rooms.
 Sensors on facades, roofs and terrain: [09](references/analyses/09-facade-terrain.md).
 Terrain and far shade: [11](references/analyses/11-terrain-and-context.md).
 Inputs per analysis: [analyses-at-a-glance](references/analyses-at-a-glance.md).
+What a designer can change and what it moves (geometry, trees, materials,
+installations, rooms, heat-wave operations, weather and settings):
+[design-parameters](references/design-parameters.md).
 Infrared also runs 3D wind fields and flood depth as beta services; ask
 Infrared for access.
 

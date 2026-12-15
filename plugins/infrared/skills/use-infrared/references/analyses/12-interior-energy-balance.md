@@ -35,3 +35,11 @@ hourly room model, and its results are not comparable with the monthly 1.0 resul
 
 - Keep one building whole. A single storey sent alone loses heat through its slabs.
 - Use the result to compare designs. The older monthly method in the public guide uses different inputs.
+
+## Heat-wave week (1.3)
+
+`heat_wave=HeatWave(...)` runs an hourly room model for one week (default:
+the hottest 7 days) with night ventilation, blinds or shutters, a room air
+conditioner and wall build-ups, and returns per-room peak temperatures,
+hours above 26 and 31 °C, hot nights, TM59 and EN 16798 hours. It replaces
+the annual values. Fields and outputs: [design-parameters](../design-parameters.md#5-rooms-heat-wave-week-operations--13).

@@ -82,7 +82,8 @@ file and show its source and method in the app.
 ## 4. Result dimensions
 
 One value depends on many choices. Classify each once for this app and
-use the same names in data, storage keys and UI.
+use the same names in data, storage keys and UI. Which SDK inputs each
+design option or operation can change: [design-parameters](design-parameters.md).
 
 | Dimension | Examples | Usually | New run? | Changed by |
 |---|---|---|---|---|
