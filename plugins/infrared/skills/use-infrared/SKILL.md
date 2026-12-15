@@ -7,14 +7,63 @@ license: Apache-2.0
 
 # Use Infrared
 
-Infrared simulates urban microclimate and building performance. This page
-routes you to the right reference. Read the page for your task before you
-write SDK calls; the API is not stable enough to write from memory.
+## What Infrared is
 
-**First:** read [essentials](references/essentials.md) (coordinates, inputs,
-tiles, cost and the traps that do not raise errors). Check the installed SDK
-version against [versions-and-preview](references/versions-and-preview.md);
-items marked **1.3** or **(preview)** need SDK 1.3.
+Infrared City is a climate intelligence layer for the built environment.
+It simulates how wind, sun, heat, daylight and energy behave around and
+inside buildings, for any site, on demand, through one API. You bring the
+geometry (or use public data); Infrared returns maps on the ground, values
+on facades and roofs, and results per room.
+
+- **SDK** in Python (`pip install infrared-sdk`) and TypeScript
+  (`npm install @infrared-city/infrared-sdk`). Large areas are cut into
+  512 m tiles and merged for you.
+- **Saved city (1.3):** a project with design variants; an edit re-runs
+  only the changed tiles.
+- **Platform** at <https://platform.infrared.city> for upload and viewing
+  without code. Billing is in tokens: one job is one tile for one analysis.
+
+## Simulations
+
+| Analysis | Answers | Unit | Where |
+|---|---|---|---|
+| `wind-speed` | How fast is the wind for a direction? | m/s | Ground |
+| `pedestrian-wind-comfort` | Is the wind comfortable over a year (Lawson)? | class | Ground |
+| `direct-sun-hours` | How many hours of direct sun? | h | Ground, facades |
+| `daylight-availability` | How much of the window has daylight? | % | Ground, facades |
+| `sky-view-factors` | How open is the sky? | % | Ground, facades |
+| `solar-radiation` | How much solar energy arrives? | kWh/m² | Ground, facades, roofs |
+| `thermal-comfort-index` | How does it feel outside (UTCI)? | °C | Ground |
+| `thermal-comfort-statistics` | For how long is it comfortable, hot or cold? | % of time | Ground |
+| `daylight-factor` (beta) | Daylight in a room under an overcast sky | % | Rooms |
+| `energy-balance` (beta) | Room temperature, heating and cooling need | °C, kWh | Rooms |
+
+3D wind fields and flood depth are available as beta services on request.
+Inputs per analysis: [analyses-at-a-glance](references/analyses-at-a-glance.md).
+One page per analysis in `references/analyses/` (01–12).
+
+## Always read first
+
+1. [essentials](references/essentials.md): coordinates, inputs, tiles,
+   cost and the traps that do not raise an error. A frame mistake still
+   runs and bills, and puts a plausible result in the wrong place.
+2. [versions-and-preview](references/versions-and-preview.md): items
+   marked **1.3** or **(preview)** need SDK 1.3.
+3. The page for your task (table below). The API changes between versions,
+   so code from memory tends to be wrong.
+
+## Preflight before a paid run
+
+```
+- [ ] SDK version checked; preview features only on 1.3
+- [ ] Key in INFRARED_API_KEY, not in code, logs or the frontend
+- [ ] Polygon in [lon, lat]; meshes in metres, z up, from the SW corner
+- [ ] Inputs overlaid on a map or the model and looked at
+- [ ] Weather given for UTCI, comfort statistics and solar radiation
+- [ ] Time window right (no night hours for sun hours; local time)
+- [ ] Price previewed; cap set near 1.2 x the exact price
+- [ ] After the run: result.warnings read, values plausible, picture looked at
+```
 
 ## What do you want to do?
 
@@ -32,19 +81,6 @@ items marked **1.3** or **(preview)** need SDK 1.3.
 | Share results, report pages | [sharing-and-report-pages](references/sharing-and-report-pages.md) |
 | Files for the Infrared platform (no code) | [platform-byo-upload](references/platform-byo-upload.md) |
 | Warnings, errors, refusals | [warnings-and-refusals](references/warnings-and-refusals.md), [python/errors-and-retries](references/python/errors-and-retries.md) |
-
-## Which analysis?
-
-| Question | Analysis | Page |
-|---|---|---|
-| How fast is the wind? Comfortable for people? | `wind-speed`, `pedestrian-wind-comfort` | [01](references/analyses/01-wind-speed.md), [02](references/analyses/02-pedestrian-wind-comfort.md) |
-| Daylight? Hours of direct sun? | `daylight-availability`, `direct-sun-hours` | [03](references/analyses/03-daylight-availability.md), [04](references/analyses/04-direct-sun-hours.md) |
-| Open sky? Solar energy? | `sky-view-factors`, `solar-radiation` | [05](references/analyses/05-sky-view-factors.md), [06](references/analyses/06-solar-radiation.md) |
-| How does it feel outside, for how long? | `thermal-comfort-index` (UTCI), `thermal-comfort-statistics` | [07](references/analyses/07-thermal-comfort-utci.md), [08](references/analyses/08-thermal-comfort-statistics.md) |
-| Facades, roofs, terrain, far shade | sensors and context | [09](references/analyses/09-facade-terrain.md), [11](references/analyses/11-terrain-and-context.md) |
-| Daylight in a room? Room temperature, heating and cooling? | `daylight-factor`, `energy-balance` | [10](references/analyses/10-interior-daylight-factor.md), [12](references/analyses/12-interior-energy-balance.md) |
-
-All inputs by analysis: [analyses-at-a-glance](references/analyses-at-a-glance.md).
 
 ## Docs and examples
 
