@@ -161,4 +161,4 @@ real saved project, not on mocks.
   north, context, rooms.
 - Run every promised study and variant; reopen; read the values.
 - Inspect every mode with real results at a narrow and a wide width.
-- Never show the app without results. Never show test data as real.
+- Show the app with real results only; a test value shown as real costs trust.
