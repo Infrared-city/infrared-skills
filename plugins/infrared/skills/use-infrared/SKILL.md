@@ -18,9 +18,12 @@ license: Apache-2.0
 
 # Use Infrared
 
-## What Infrared is
+## Contents
 
-See the [SDK overview](references/sdk-overview.md) for all models and workflows.
+- [Infrared](#what-infrared-is) · [Simulations](#simulations) · [First steps](#read-first)
+- [Preflight](#preflight-before-a-paid-run) · [Tasks](#what-do-you-want-to-do) · [Docs and examples](#docs-and-examples)
+
+## What Infrared is
 
 This skill follows the current SDK. For an older SDK, use the skill branch of that version in Infrared-city/infrared-skills.
 
@@ -42,10 +45,10 @@ single rooms.
 |---|---|---|---|---|
 | `wind-speed` | How fast is the wind for each direction? | m/s | Ground | [01](references/analyses/01-wind-speed.md) |
 | `pedestrian-wind-comfort` | Is the wind comfortable over a year (Lawson)? | class | Ground | [02](references/analyses/02-pedestrian-wind-comfort.md) |
-| `daylight-availability` | What share of the selected time has enough daylight? | % | Ground, facades, roofs | [03](references/analyses/03-daylight-availability.md) |
-| `direct-sun-hours` | How many hours of direct sun? | h | Ground, facades, roofs | [04](references/analyses/04-direct-sun-hours.md) |
-| `sky-view-factors` | How open is the sky? | % | Ground, facades, roofs | [05](references/analyses/05-sky-view-factors.md) |
-| `solar-radiation` | How much energy arrives? What is the PV yield? | kWh/m², kWh per panel | Ground, facades, roofs, panels | [06](references/analyses/06-solar-radiation.md) |
+| `daylight-availability` | What share of the selected time has enough daylight? | % | Ground, facades, roofs, points | [03](references/analyses/03-daylight-availability.md) |
+| `direct-sun-hours` | How many hours of direct sun? | h | Ground, facades, roofs, points | [04](references/analyses/04-direct-sun-hours.md) |
+| `sky-view-factors` | How open is the sky? | % | Ground, facades, roofs, points | [05](references/analyses/05-sky-view-factors.md) |
+| `solar-radiation` | How much energy arrives? What is the PV yield? | kWh/m², kWh per panel | Ground, facades, roofs, points, panels | [06](references/analyses/06-solar-radiation.md) |
 | `thermal-comfort-index` | How does it feel outside (UTCI)? | °C | Ground | [07](references/analyses/07-thermal-comfort-utci.md) |
 | `thermal-comfort-statistics` | For how long is it comfortable, hot or cold? | % of time | Ground | [08](references/analyses/08-thermal-comfort-statistics.md) |
 | `daylight-factor` (beta) | Daylight in a room under an overcast sky | % | Rooms, points, flat surfaces | [10](references/analyses/10-interior-daylight-factor.md) |
@@ -53,12 +56,10 @@ single rooms.
 | `view-out` (experimental) | What can you see from each facade? | % of the view (median distance in m with composition) | Facades | [13](references/analyses/13-view-out.md) |
 | `wall-surface-temperature` (experimental) | How hot are the walls and how does the street feel? | °C | Walls, ground | [14](references/analyses/14-wall-surface-temperature.md) |
 
-Sensors on facades, roofs and terrain: [09](references/analyses/09-facade-terrain.md).
-Terrain and far shade: [11](references/analyses/11-terrain-and-context.md).
-Inputs per analysis: [analyses-at-a-glance](references/analyses-at-a-glance.md).
-What a designer can change and what it moves (geometry, trees, materials,
-installations, rooms, heat-wave operations, weather and settings):
-[design-parameters](references/design-parameters.md).
+See [09](references/analyses/09-facade-terrain.md) for surface sensors and [custom points](references/python/surfaces-and-sensors.md#your-own-sensor-points).
+See [11](references/analyses/11-terrain-and-context.md) for terrain and distant shade.
+Check [model inputs](references/analyses-at-a-glance.md) and
+[which design changes affect each model](references/design-parameters.md).
 
 ## Read first
 
@@ -106,9 +107,10 @@ and look at a picture of the result before you report numbers.
 | Your own buildings, trees, ground, terrain | [byo-inputs](references/byo-inputs.md), [shaping-data](references/shaping-data.md), [geospatial-crs](references/geospatial-crs.md), [geometry-pitfalls](references/geometry-pitfalls.md) |
 | Weather, time windows, sensors | [03-time-period](references/03-time-period.md), [python/weather-and-time](references/python/weather-and-time.md), [python/surfaces-and-sensors](references/python/surfaces-and-sensors.md) |
 | Rooms: daylight, energy, overheating | [12](references/analyses/12-interior-energy-balance.md), [10](references/analyses/10-interior-daylight-factor.md), [python/interior](references/python/interior.md) |
+| Interpret results | [Wind](references/interpretation/wind-results.md), [solar and daylight](references/interpretation/solar-results.md), [thermal comfort](references/interpretation/thermal-results.md) |
 | Read and draw results | [interpretation/grid-conventions](references/interpretation/grid-conventions.md), [surface-results-integration](references/surface-results-integration.md), [rendering-results-well](references/recipes/rendering-results-well.md) |
 | Design variants, saved city, compare | [saved-city](references/saved-city.md), [design-variants](references/design-variants.md), [compare-and-derive](references/recipes/compare-and-derive.md), [agent-workflow](references/agent-workflow.md) |
-| Web app (map, 3D facades, many users) | [typescript/map-grid](references/typescript/map-grid.md), [typescript/facades-3d](references/typescript/facades-3d.md), [typescript/cloudflare-proxy](references/typescript/cloudflare-proxy.md), [persistence-and-users](references/recipes/persistence-and-users.md) |
+| Web app (map, 3D facades, many users) | [typescript/map-grid](references/typescript/map-grid.md), [typescript/facades-3d](references/typescript/facades-3d.md), [facades-sampling](references/typescript/facades-sampling.md), [typescript/cloudflare-proxy](references/typescript/cloudflare-proxy.md), [persistence-and-users](references/recipes/persistence-and-users.md) |
 | Backend service, many sites, speed | [python-fastapi-app](references/recipes/python-fastapi-app.md), [building-fast-apps](references/building-fast-apps.md), [async-and-jobs](references/async-and-jobs.md), [throughput-and-limits](references/throughput-and-limits.md), [typescript/threads-and-workers](references/typescript/threads-and-workers.md) |
 | A host platform | [Bentley iTwin and BIM hosts](references/platforms/itwin.md), [Grasshopper and Rhino](references/platforms/grasshopper.md), [SketchUp](references/platforms/sketchup-plugin.md), [Blender](references/platforms/blender.md) |
 | Share results, report pages | [sharing-and-report-pages](references/sharing-and-report-pages.md) |

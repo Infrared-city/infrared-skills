@@ -6,25 +6,23 @@ This page shows the shape of the code. For each call, the docs page has the full
 - Guide: <https://infrared.city/docs/sdk/> (one file: <https://infrared.city/docs/sdk/sdk.md>)
 - Client reference: <https://infrared.city/docs/sdk/python/>
 
+## Contents
+
+- [Install](#install-and-key) · [Site inputs](#site-inputs) · [Preview and run](#preview-and-run)
+- [Plot](#look-at-it) · [Checks](#rules-that-save-you-a-run) · [Next](#next)
+
 ## Install and key
 
 [Install the SDK](../install.md) and set `INFRARED_API_KEY`.
 
 Load the key from your environment so that you can share the script safely.
 
-## One run, end to end
+## Site inputs
 
-Set `RUN_BUDGET` in your environment to the number of tokens you can
-spend. Leave it unset to see the estimate only. The cap covers first
-submissions, so this example turns off automatic retries.
+Use this block for the Python examples in this guide. Replace the
+polygon and mesh with your site data. This block starts no jobs.
 
 ```python
-import os
-
-import numpy as np
-from infrared_sdk import InfraredClient, SvfModelRequest
-from infrared_sdk.analyses.types import AnalysesName
-
 # 1. The area: one GeoJSON polygon in WGS84, ring order [lon, lat].
 lon, lat = 16.371, 48.208
 polygon = {"type": "Polygon", "coordinates": [[
@@ -39,6 +37,21 @@ coordinates = [c for z in (0, 30) for x, y in xy for c in (x, y, z)]
 indices = [0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4,
            1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7]
 buildings = {"tower": {"coordinates": coordinates, "indices": indices}}
+```
+
+## Preview and run
+
+Set `RUN_BUDGET` to the number of tokens for one run. Leave it unset
+to see the estimate only. The limit covers initial submissions, so the
+example turns off automatic retries. For another analysis, replace
+`request` and pass the same layers to the preview and the run.
+
+```python
+import os
+
+import numpy as np
+from infrared_sdk import InfraredClient, SvfModelRequest
+from infrared_sdk.analyses.types import AnalysesName
 
 # 3. The client reads INFRARED_API_KEY from the environment.
 client = InfraredClient()
@@ -52,10 +65,10 @@ print(preview.would_bill_jobs, preview.estimated_cost_tokens)
 
 # 6. Check the budget and read the warnings before you use the grid.
 budget = int(os.environ.get("RUN_BUDGET", "0"))
-if budget == 0:
+if budget <= 0:
     print("Preview only. Set RUN_BUDGET to run the simulation.")
     raise SystemExit(0)
-if preview.estimated_cost_tokens > budget:
+if preview.estimated_cost_tokens is None or preview.estimated_cost_tokens > budget:
     raise SystemExit("The estimate exceeds RUN_BUDGET.")
 result = client.run_area_and_wait(
     request, polygon, buildings=buildings, max_tokens=budget, retries=0

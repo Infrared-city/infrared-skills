@@ -3,6 +3,8 @@
 The hours of direct sun that a cell gets over the time window, with shade from buildings.
 It needs a time period and a location. It needs no weather array. The unit is hours.
 
+Use the Python [site inputs](../python/quickstart.md#site-inputs) and the client from the quick start.
+
 ```python
 from infrared_sdk import SolarModelRequest
 from infrared_sdk.analyses.types import AnalysesName
@@ -10,31 +12,23 @@ from infrared_sdk.models import TimePeriod
 
 request = SolarModelRequest(
     analysis_type=AnalysesName.direct_sun_hours,
-    latitude=48.208, longitude=16.371,
-    time_period=TimePeriod(start_month=6, start_day=1, start_hour=6,   # daylight only
-                           end_month=6, end_day=30, end_hour=20),
+    latitude=lat, longitude=lon,
+    time_period=TimePeriod(start_month=6, start_day=1, start_hour=9,   # check daylight at your site
+                           end_month=6, end_day=30, end_hour=16),
 )
-result = client.run_area_and_wait(request, polygon, buildings=buildings)
-hours = result.physical_grid()
 ```
+
+Use this request in the [preview and run](../python/quickstart.md#preview-and-run) example.
 
 ## What the number is
 
-The default `accuracy` is `standard`. The sum includes the selected hours of each day in the date span. Count the start and end hours.
-June, days 1 to 30, 11:00 to 14:00 sums about 120 hours on open ground. It is astronomical:
-clouds are not subtracted.
-
-For a number that is easy to read, divide by the number of days: `hours / days_in_window` gives hours per day.
-Always normalise before you compare two different windows.
+The default `accuracy` is `standard`. The result includes the selected
+hours of each day in the date span. See [hours per day](../interpretation/solar-results.md#direct-sun-hours).
 
 ## Keep the window inside daylight
 
-Night hours count as sun on open ground. A 24-hour window can read 24.0 h.
-
-- Use the sun position at the site. Choose `start_hour` and `end_hour` so the sun
-  stays above the horizon throughout the window on every selected day.
-- The smell: `grid.max()` equals the number of hours in the window, and the window has night hours.
-- Daylight availability is not affected. Facade and roof runs are mostly not affected.
+On a ground grid, night hours count as sun. Check that the sun stays
+above the horizon between `start_hour` and `end_hour` on each date.
 
 ## Pitfalls
 

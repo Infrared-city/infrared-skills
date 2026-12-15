@@ -102,7 +102,7 @@ except PartsRunError as exc:
 
 Pass `buildings=` to `run_area` or `run_area_and_wait`. The SDK makes rooms
 from these meshes. The request field `buildings` is for `execute()`.
-Set `RUN_BUDGET` to the approved token cap.
+Use the [site inputs](quickstart.md#site-inputs). Set `RUN_BUDGET` to the approved token cap.
 
 ```python
 import os
@@ -111,12 +111,6 @@ from infrared_sdk.models import TimePeriod
 
 client = InfraredClient()
 budget = int(os.getenv("RUN_BUDGET", "0"))
-lon, lat = 16.371, 48.208
-polygon = {"type": "Polygon", "coordinates": [[
-    [lon, lat], [lon + 0.001, lat], [lon + 0.001, lat + 0.001],
-    [lon, lat + 0.001], [lon, lat],
-]]}
-buildings = client.buildings.get_area(polygon)
 station = client.weather.get_weather_file_from_location(lat=lat, lon=lon)[0]
 print(station["fileName"])
 year = TimePeriod(start_month=1, start_day=1, start_hour=0,

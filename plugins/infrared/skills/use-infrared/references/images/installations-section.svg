@@ -34,6 +34,6 @@ text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;fill
 <text class="b" x="34" y="374">Which models see them</text>
 <text class="m" x="34" y="398">UTCI, comfort statistics</text><text class="s" x="300" y="398">shade + transmittance; wind not changed (warning)</text>
 <text class="m" x="34" y="418">solar radiation, daylight</text><text class="s" x="300" y="418">shade and transmittance, PV yield for solar only</text>
-<text class="m" x="34" y="438">sun hours, sky view factor</text><text class="s" x="300" y="438">shade from the shape, check transmittance</text>
+<text class="m" x="34" y="438">sun hours, sky view factor</text><text class="s" x="300" y="438">Opaque shade. Transmittance has no effect.</text>
 <text class="m" x="34" y="458">wind speed, wind comfort</text><text class="s" x="300" y="458">not read</text>
 </svg>

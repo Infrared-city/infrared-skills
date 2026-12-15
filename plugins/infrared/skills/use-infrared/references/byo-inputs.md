@@ -25,22 +25,18 @@ Local mesh coordinates need to stay below 100,000 m in magnitude.
 
 ## Extrude a footprint in Python
 
+Use `polygon` from the [Python quick start](python/quickstart.md#site-inputs).
 This helper takes one closed polygon without holes and a positive height
 in metres. It needs Shapely 2.1 or later. For holes or a collection of
 footprints, see the [cookbook helper](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/python-fastapi/geometry.py).
 
 ```python
-import math
+from infrared_sdk import lon_lat_to_local, polygon_origin
 import shapely
 from shapely.geometry import Polygon
 from shapely.geometry.polygon import orient
 
-# Use the south-west corner of the run polygon bounds for every footprint.
-lon0, lat0 = 16.371, 48.208
-
-def to_metres(lon: float, lat: float) -> tuple[float, float]:
-    scale = math.pi * 6_371_000 / 180
-    return (lon - lon0) * scale * math.cos(math.radians(lat0)), (lat - lat0) * scale
+origin = polygon_origin(polygon)
 
 def extrude(footprint: dict, height: float, base_z: float = 0.0) -> dict:
     """Closed solid from a GeoJSON Polygon (lon/lat) and a height in metres."""
@@ -49,7 +45,7 @@ def extrude(footprint: dict, height: float, base_z: float = 0.0) -> dict:
     points = footprint["coordinates"][0]
     if len(points) < 4 or points[0] != points[-1] or height <= 0:
         raise ValueError("Check the closed ring and height")
-    ring = [to_metres(*point[:2]) for point in points[:-1]]
+    ring = [lon_lat_to_local(origin, *point[:2]) for point in points[:-1]]
     poly = orient(Polygon(ring), 1.0)                       # counter-clockwise
     if not poly.is_valid or poly.is_empty or len(set(ring)) != len(ring):
         raise ValueError("Check the footprint for crossings and repeated points")
@@ -72,9 +68,7 @@ def extrude(footprint: dict, height: float, base_z: float = 0.0) -> dict:
         idx += [i, j, n + j, i, n + j, n + i]
     return {"coordinates": coords, "indices": idx}
 
-footprint = {"type": "Polygon", "coordinates": [[
-    [16.372, 48.209], [16.373, 48.209], [16.373, 48.210],
-    [16.372, 48.210], [16.372, 48.209]]]}
+# Supply a GeoJSON footprint from your site.
 buildings = {"block-a": extrude(footprint, 24.0)}
 ```
 
@@ -133,7 +127,7 @@ print(cleaned.report)
 - **Per-feature overrides:** a feature can carry `albedo` (0–1), `dt-max` (0–50 K),
   `irrigated: true`, or `soil-moisture` in its properties (beating the layer default). `ground_albedo`
   on the request sets one value for the whole run. Invalid values warn (`result.warnings`) without failing.
-- Keep ground layers separate. An overlap can have no effect, with no warning.
+- Cut a new lawn out of the asphalt first. An overlap can hide a change without a warning.
   Check the boundaries again if you replace a fetched layer.
 
 ## Terrain and installations

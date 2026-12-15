@@ -42,19 +42,13 @@ and [when a repeat costs money](saved-city.md#price-cache-and-repeats).
 
 | You asked for | You get | Read it with |
 |---|---|---|
-| Ground grid (default) | `AreaResult`: one grid of 1 m cells for each 512 m tile, merged | `result.physical_grid()` (2-D, row 0 = south) |
+| Ground grid (default) | `AreaResult`: one grid of 1 m cells for each 512 m tile, merged | `result.physical_grid()` |
 | Facades and roofs (`analysis_surfaces`) | `SurfaceAnalysisResult` | `result.columns`, `columns.physical_values()` |
 | PV pieces in a solar-radiation run | `result.pv_yield` | `pv_yield["entries"][id]` |
 | What the server changed | `result.warnings` (list of texts, `CODE: ...`) | [warnings-and-refusals](warnings-and-refusals.md) |
 
-- The grid covers the whole tile, not only your polygon. A small site is a 512 x 512 grid that
-  is mostly NaN. NaN = no value (outside the site, or no sensor).
-- Place the grid with `result.bounds` = `(west, south, east, north)` in degrees. The grid can extend past the polygon.
-- Ground cells under buildings can be NaN or 0. Mask them before a mean or a minimum.
-- **Mask cells outside the polygon** before you calculate statistics. Keep the full grid
-  for `result.bounds`. Use the helper `cell_mask(result, polygon)` in [recipes/compare-and-derive](recipes/compare-and-derive.md).
-- Two runs on the same polygon give the same grid: compare cell by cell. Check that
-  `result_a.bounds == result_b.bounds`.
+Check [grid bounds and masks](interpretation/grid-conventions.md)
+before you [compare grids](recipes/compare-and-derive.md).
 
 ## 4. Cost
 

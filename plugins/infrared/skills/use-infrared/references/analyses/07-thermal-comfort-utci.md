@@ -8,17 +8,17 @@
 The felt outdoor temperature in degrees C at about 1.5 m, from air temperature, humidity, wind
 and radiation. The mean radiant temperature is computed inside the model from your geometry.
 
-The default is `physics="advanced"`.
-Missing trees and ground materials can hide differences between streets.
-If the map looks flat, check the inputs before you report a site result. Supply `vegetation`, `ground_materials` and the
-[site terrain](11-terrain-and-context.md). The advanced tier models the
-heat that walls and ground release after sunset.
+Check the trees, ground materials and [terrain](11-terrain-and-context.md).
+Missing layers can hide differences between streets.
 
 ## The weather path
 
 Choose the window and get the weather rows from a station (`filter_weather_data`)
 or your EPW file (`parse_epw`). Build the base request. Then use `from_weatherfile_payload`
 to add the place, window and weather. It checks for gaps before submission.
+
+Use the Python [site inputs](../python/quickstart.md#site-inputs) and the
+[weather source](../python/weather-and-time.md#weather-source). Set `station_uuid` to the selected station ID.
 
 ```python
 from infrared_sdk import UtciModelRequest
@@ -35,38 +35,35 @@ request = UtciModelRequest.from_weatherfile_payload(
         physics="advanced",                    # ground and wall afterglow after sunset
         # optional comfort materials: wall_albedo=0.4, ground_albedo=0.2, canopy_transmissivity=0.03, ...
     ),
-    location=Location(latitude=48.208, longitude=16.371),
+    location=Location(latitude=lat, longitude=lon),
     time_period=tp, weather_data=rows,
 )
-# For buildings that start at z = 0, you can request alignment.
+# If you have a terrain mesh and the buildings start at z = 0, add these two lines.
 request.ground_geometry = {"terrain": terrain}
 request.terrain_alignment = "auto-align"
-result = client.run_area_and_wait(request, polygon,
-                                  buildings=buildings, vegetation=trees, ground_materials=ground)
-utci = result.physical_grid()           # degrees C, NaN = no value
 ```
 
-TypeScript has no base request. Put the place, the window and the weather in the input:
+Use this request in the [preview and run](../python/quickstart.md#preview-and-run) example. Pass
+`vegetation=trees` and `ground_materials=ground` to both calls.
+
+In TypeScript, start with the [site inputs](../typescript/quickstart.md#site-inputs).
+Use the following payload in the [preview and run](../typescript/quickstart.md#preview-and-run).
+Include `vegetation` and `groundMaterials` in both calls.
 
 ```ts
 const period = { start: { month: 7, day: 15, hour: 12 }, end: { month: 7, day: 15, hour: 16 } };
-const stations = await client.weather.getWeatherFileFromLocation(48.208, 16.371);
+const stations = await client.weather.getWeatherFileFromLocation(lat, lon, 100);
 const weatherData = await client.weather.filterWeatherData(stations[0].uuid, { period });
 // or your own file: weather: client.weather.parseEpw(text) in place of weatherData
-const result = await client.runAreaAndWait({
+const payload = {
   analysisType: "thermal-comfort-index", physics: "advanced",
-  latitude: 48.208, longitude: 16.371, dateFilters: { period }, weatherData,
-}, polygon, { buildings, vegetation, groundMaterials });
-const utci = areaGridValuesF32(result as AreaResult);   // degrees C, NaN = no value
+  latitude: lat, longitude: lon, dateFilters: { period }, weatherData,
+} as const;
 ```
 
 ## Physics tiers and class-hour layers
 
-- Choose a [physics tier](../analyses-at-a-glance.md).
-- `advanced-wind` uses local wind from buildings and trees. If the SDK cannot plan local
-  wind, it warns `LOCAL_WIND_UNAVAILABLE`, uses the supplied wind and
-  bills the job as `advanced`.
-  Check the price and [repeat billing](../saved-city.md#price-cache-and-repeats).
+- Choose a [physics level](../analyses-at-a-glance.md#physics-tiers-for-utci-and-tcs).
 - The base request accepts `ground_geometry`, `installations` and `terrain_alignment`.
 - If [comfort statistics](08-thermal-comfort-statistics.md) give the same value everywhere,
   set `utci_output="histogram"` for UTCI category hours per cell.
@@ -94,22 +91,14 @@ const utci = areaGridValuesF32(result as AreaResult);   // degrees C, NaN = no v
 - Weather history (optional): the SDK adds the 36 hours before the window, so walls are warm at the
   start of an evening window. It comes from the EPW file or the first catalog row. Keep that first row
   when you cut the list. Windows across calendar months use no history. A gap can leave the run without history and without a warning.
-- Trees and ground materials change the result a lot. Pass them: a run with none is not a result.
-- The window may include dark hours. The `advanced` tier (default, pass `physics=None` to opt out to `standard`) models the ground and wall afterglow after
-  sunset: asphalt and concrete stay warm for hours, soil and grass cool fast. The standard tier
-  uses a simpler model for wall and ground cooling.
-  Air temperature comes from the weather file.
-- Read grid values with `physical_grid()`.
+- The window can include hours after sunset.
 - No facade or point sensors here. Terrain (`ground_geometry`) works; `context_geometry` also works when `ground_geometry` is provided.
 - Warnings from server or SDK checks are collected in `result.warnings` ([../warnings-and-refusals.md](../warnings-and-refusals.md)).
 
 ## Pitfalls
 
 - The grid is one aggregate over the window. It is not a single hour and not an annual mean.
-- Material changes the value strongly: sunny asphalt and shaded grass can differ by 10 to 15 C
-  three metres apart. Calculate a separate mean for each material.
-- After sunset the spread between materials comes from the afterglow. Run with `physics="advanced"`,
-  or the evening hours show almost no material spread.
+- Check the distribution for each material before you select a threshold.
 - For the share of time in comfort, heat stress or cold stress, use the statistics analysis.
 
 Read the result: [../interpretation/thermal-results.md](../interpretation/thermal-results.md)

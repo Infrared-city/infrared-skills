@@ -38,7 +38,7 @@ Check [repeat billing](saved-city.md#price-cache-and-repeats) before you run aga
 - **Colour:** a fixed scale per analysis keeps maps comparable
   ([rendering-results-well](recipes/rendering-results-well.md)). Legends
   are a ramp (numbers) or classes (pedestrian wind comfort); see
-  [saved-city](saved-city.md#the-legend-ramp-or-classes).
+  [saved layer legends](sharing-and-report-pages.md#read-the-legend).
 - **Cost**. Use `preview_area` or `previewArea` with the same inputs.
   The fast price is an estimate. Use `exact=True` (`exact: true`) for a
   plan and `max_tokens` (`maxTokens`) for the limit on first sends.

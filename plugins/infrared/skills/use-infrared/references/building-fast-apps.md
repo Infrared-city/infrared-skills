@@ -1,8 +1,17 @@
 # Keep an Infrared app responsive
 
 Measure where the wait occurs. A slow upload, a frozen map and a long
-merge have different remedies. For a small first app, choose a
-[cookbook example](recipes/hackathon-tools.md).
+merge have different remedies.
+
+## Choose a starting point
+
+| What the reader needs | Starting point |
+|---|---|
+| A figure for a study | [Python quick start](python/quickstart.md) |
+| A map with a site picker | [Browser map](typescript/map-grid.md) |
+| Values on walls and roofs | [3D viewer](typescript/facades-3d.md) |
+| A map inside a CAD model | [SketchUp](platforms/sketchup-plugin.md) |
+| A service for several clients | [FastAPI](recipes/python-fastapi-app.md) |
 
 ## Before a run
 
@@ -39,12 +48,7 @@ as the model files they open.
 Decode once. A mouse move only needs a lookup in the decoded data.
 Group nearby point reads into one request.
 
-| Result | Python | TypeScript |
-|---|---|---|
-| Ground | `result.physical_grid()` | `areaGridValuesF32(result)` |
-| Surfaces | `result.columns.render_buffers()` | `surfaceRenderBuffers(columns)` |
-
-Keep a [fixed scale](recipes/rendering-results-well.md) for each analysis.
+Use the [grid and surface readers](interpretation/grid-conventions.md) and a shared scale.
 Save the merged result if users will return to it. Release unused
 schedules with `client.forget_schedule(schedule)` in Python or
 `client.jobs.captures.forgetSchedule` in TypeScript.

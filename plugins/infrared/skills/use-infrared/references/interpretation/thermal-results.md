@@ -18,31 +18,13 @@ temperature (computed inside the model), humidity and wind. The grid is one aggr
 | 0 to 9 | Slight cold stress |
 | below 0 | Moderate to extreme cold stress |
 
-Read values with `physical_grid()`. A window may include dark hours.
-With `physics="advanced"`, the heat that walls and ground release after
-sunset depends on the material. Soil and grass cool faster than asphalt
-and concrete. The standard tier uses a simpler model for this effect.
-
-**Pitfalls**: surface material changes the value a lot (sunny asphalt against shaded grass: 10 to
-15 C three metres apart). Do not average across material classes. Trees and ground materials
-matter: pass them.
+Check the [thermal inputs](../analyses/07-thermal-comfort-utci.md#parameters).
+Compare areas with the same ground material and shade.
 
 ## thermal-comfort-statistics (TCS)
 
-The percent of the `TimePeriod` window (0 to 100) that the UTCI is in the band of the `subtype`.
-All cells of one run share the same window.
-
-| `TcsSubtype` | Band |
-|---|---|
-| `thermal_comfort` | UTCI 9 to 26 C |
-| `heat_stress` | UTCI 26 C or more |
-| `cold_stress` | UTCI 9 C or less |
-
-The window selects the same hours on each day in the date span (see [../03-time-period.md](../03-time-period.md)).
-One call gives one subtype. The three bands do not need to add up to 100 %.
-
-**Pitfalls**: compare designs only with the same weather file and the same window. Different windows
-give different shares.
+Read the percentage of selected hours in the [requested band](../analyses/08-thermal-comfort-statistics.md#subtypes).
+Check the time window before you compare results.
 
 See also: [../analyses/07-thermal-comfort-utci.md](../analyses/07-thermal-comfort-utci.md),
 [../analyses/08-thermal-comfort-statistics.md](../analyses/08-thermal-comfort-statistics.md).

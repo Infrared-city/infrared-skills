@@ -6,7 +6,6 @@
 # Install with Extension Manager. For signing see https://extensions.sketchup.com/developers.
 module IRInfrared
   INCH = 0.0254
-  M_PER_DEG = 6_371_000.0 * Math::PI / 180   # metres per degree on the SDK sphere
 
   # Model point (inches) -> metres east/north of the model origin, rotated to true north.
   def self.model_to_en(pt, north_rad)
@@ -15,16 +14,11 @@ module IRInfrared
      x * Math.sin(north_rad) + y * Math.cos(north_rad)]
   end
 
-  # Square of size_m around the click. Returns [polygon, corner_en].
-  def self.site_polygon(click_en, size_m, origin_lat, origin_lon)
-    ce, cn = click_en[0] - size_m / 2.0, click_en[1] - size_m / 2.0   # SW corner, metres
-    lat0 = origin_lat + cn / M_PER_DEG                                # latitude of the corner
-    ll = lambda do |e, n|                                             # [lon, lat], GeoJSON order
-      [origin_lon + e / (M_PER_DEG * Math.cos(lat0 * Math::PI / 180)), origin_lat + n / M_PER_DEG]
-    end
-    ring = [ll.(ce, cn), ll.(ce + size_m, cn), ll.(ce + size_m, cn + size_m),
-            ll.(ce, cn + size_m), ll.(ce, cn)]
-    [{ "type" => "Polygon", "coordinates" => [ring] }, [ce, cn]]
+  # Pass these bounds and the model origin to site_box in the Python service.
+  def self.site_bounds(click_en, size_m)
+    e, n = click_en
+    half = size_m / 2.0
+    [e - half, n - half, e + half, n + half]
   end
 
   # One face -> flat coordinates and indices in the run frame (metres).

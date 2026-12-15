@@ -13,13 +13,10 @@ one. Material keys are kebab-case keys of a plain object in both SDKs
 (`"rho-solar"`, `"pv-efficiency"`).
 
 ## Contents
-1. Outdoor: geometry and materials
-2. Installations (canopies, sails, pergolas, PV)
-3. Rooms: daylight factor
-4. Rooms: energy balance (annual)
-5. Rooms: heat-wave week (operations)
-6. Run inputs and settings
-7. What you cannot set
+
+- [Outdoor inputs](#1-outdoor-geometry-and-materials) · [Installations](#2-installations-canopies-sails-pergolas-pv) · [Daylight factor](#3-rooms-daylight-factor)
+- [Annual energy](#4-rooms-energy-balance-annual) · [Heat waves](#5-rooms-heat-wave-week-operations) · [Run settings](#6-run-inputs-and-settings)
+- [Limits](#7-what-you-cannot-set)
 
 Analyses: W wind speed, PWC pedestrian wind comfort, SH sun hours, DA
 daylight availability, SVF sky view, SR solar radiation, UTCI, TCS comfort
@@ -31,9 +28,9 @@ factor, EB energy balance, VO view-out (experimental).
 | Change | Field | Moves | Notes |
 |---|---|---|---|
 | Massing: add, remove, raise a building | `buildings`: one mesh per building (`coordinates`, `indices`) | SH, DA, SVF, SR, UTCI, TCS, WST, W, PWC, VO | Metres, one frame. Close your meshes. A building read from outlines with no closed shell gets the warning `BUILDING_SHELL_NOT_CLOSED`. DF and EB use their own rooms (sections 3, 4) |
-| Facade and roof material | Use `material` for facades. For roofs, use `roof-material` in a Python mesh dictionary, `roof_material` on a Python `DotBimMesh` model and `roofMaterial` in TypeScript. | UTCI, TCS, SR, WST, EB (wall and roof absorptance), DA on facade and roof sensors | `rho-solar` is solar reflectance 0–1 (absorptance = 1 − rho-solar); `emissivity` 0–1. An unknown preset becomes `default` with a warning. Roof material counts for UTCI and TCS only with `physics="advanced"` (the default) |
+| Facade and roof material | Use `material` for facades. For roofs, use `roof-material` in a Python mesh dictionary, `roof_material` on a Python `DotBimMesh` model and `roofMaterial` in TypeScript. | UTCI, TCS, SR, WST, EB (wall and roof absorptance), DA on facade and roof sensors | `rho-solar` is solar reflectance 0–1 (absorptance = 1 − rho-solar); `emissivity` 0–1. An unknown preset becomes `default` with a warning. See [thermal physics](analyses-at-a-glance.md#physics-tiers-for-utci-and-tcs) for roof effects. |
 | PV on a facade | material key `"pv-efficiency"` 0–0.4 | SR | The SDK does not type this key of the material object. The service reads it. |
-| Trees: add, remove, size | `vegetation` points with `genus`, `height`, `crownDiameter` (a diameter) | SH, DA, SVF, SR, UTCI, TCS, WST, VO, DF. Trees also act as obstacles in W and PWC area runs | Genus picks the tree model, not its size. A missing size silently becomes 6 m high, 4 m crown. A size of 0, negative or not a number becomes the same default with the warning `TREE_SIZE_DEFAULTED` |
+| Trees: add, remove, size | `vegetation` points with `genus`, `height`, `crownDiameter` (a diameter) | SH, DA, SVF, SR, UTCI, TCS, WST, VO, DF. Trees also act as obstacles in W and PWC area runs | Check [tree sizes and defaults](byo-inputs.md#trees). |
 | Tree light | per tree `transmissivity` (0–1) | as trees | A per-tree `transmissivity` holds all year and overrides the automatic season (section 7) |
 | Ground surfaces | `ground_materials` by name: `asphalt`, `concrete`, `soil`, `vegetation`, `water` (unset ground is `concrete`); per feature `albedo` (0–1), `dt-max` (0–50 K), `irrigated`, `soil-moisture` | UTCI, TCS, SR, WST | When `irrigated` and `soil-moisture` are both set, `soil-moisture` wins |
 | Terrain | `ground_geometry`, `terrain_alignment` (`as-is`, `auto-align`, `assume-aligned`) | all but W, PWC | Unset: buildings that start at z = 0 are seated on the terrain with their roof parts and trees; buildings already on the terrain stay; a mixed scene warns `TERRAIN_ALIGNMENT_UNCLEAR` and runs as given |
@@ -112,9 +109,7 @@ daylight-factor request has no typed TypeScript fields yet.
 | Zoning (area runs) | `zoning.mode` (`storeys` or `perimeter-core`), `zoning.storey_height`, `zoning.wwr` (per facing `n`, `e`, `s`, `w`), `zoning.perimeter_depth`, `zoning.min_core_width` | `storeys`, 3.0 m, 0.30, 4.57 m, 3.0 m |
 | Context | `context_geometry`, `installations`; trees and ground materials in area runs and saved cities only | A single energy job does not use trees or ground materials |
 
-Read annual heating and cooling need in kWh/m² per year for each zone.
-The buildings table gives kWh per building. The result excludes boiler,
-heat pump and chiller efficiency.
+See [energy results](analyses/12-interior-energy-balance.md#run-and-price) for zone and building units.
 
 ## 5. Rooms: heat-wave week (operations)
 
@@ -131,18 +126,7 @@ weather year; `warm_up_days` 7). The annual values are then NaN.
 | Occupant | `comfort`: `air_speed`, `clothing`, `metabolic_rate` | 0.1 m/s, 0.5 clo, 1.0 met |
 | Other | `hourly_profile`, `initial_mass_temperature`, `moisture_gains` | profile on by default |
 
-If the whole run exceeds 25 million hourly values (rooms × hours × 7),
-the SDK omits all hourly profiles and keeps the room summaries.
-Check for `ENERGY_HEATWAVE_HOURLY_CAPPED`. Use a shorter window or
-a smaller area if you need hourly values.
-
-Results per room (`EnergyAreaResult.heat_wave`, TS `heatWave`): peak air
-and operative temperature (with the hour of the window), peak SET, PET and
-UTCI, Kelvin-hours of room air above 26 °C and above 31 °C, hot nights
-(room air above 26 °C), TM59 night hours and share, EN 16798-1 hours above
-the adaptive limit (category II), mean air change, and the hourly profile.
-With `cooling` set, the air conditioner reports delivered and electric
-energy (`delivered_kwh`, `electricity_kwh`).
+See [heat-wave results](analyses/12-interior-energy-balance.md#heat-wave-mode) for room summaries, hourly profiles and missing values.
 
 ## 6. Run inputs and settings
 
@@ -153,7 +137,7 @@ energy (`delivered_kwh`, `electricity_kwh`).
 | Future climate | any morphed or generated EPW | same | The SDK has no future-weather source. `climate` (for example `"2050"`) is only a label for a saved-city layer; the file decides the weather. Name the file's method in the app |
 | Time window | `TimePeriod(start_month, start_day, start_hour, end_month, end_day, end_hour)` | SH, DA, SR, UTCI, TCS | Hours inclusive (08 to 18 is 11 hours a day), local standard time of the file. A window across midnight is refused before billing. For TypeScript weather inputs, use `dateFilters: { period: { start: {month, day, hour}, end: {...} } }`. DF has no time; EB uses the year |
 | Location | `latitude`, `longitude` | sun, weather | For TypeScript area runs with weather, put `latitude`, `longitude` and `dateFilters` at the top level. Use `site: { latitude, longitude }` only with `WeatherDocument.modelInputs`. |
-| Physics | `physics`: `advanced` (default), `None` or `standard` (runs standard), `advanced-wind` (local wind) | UTCI, TCS, WST | Check the price for the selected tier |
+| Physics | `physics`: [Thermal physics levels](analyses-at-a-glance.md#physics-tiers-for-utci-and-tcs) | UTCI, TCS, WST | Check the price for the selected tier |
 | Wind | `wind_speed` (m/s at 10 m, above 0, up to 30), `wind_direction` (whole degrees 0–360, where the wind comes from, 0 = north) | W | W takes one speed and direction; PWC takes hourly series |
 | Comfort criteria | `criteria`: `lawson-1970`, `lawson-2001`, `lawson-lddc`, `vdi-3787`, `davenport`, `nen-8100-comfort`, `nen-8100-safety` | PWC | |
 | Comfort statistic | `subtype`: `thermal-comfort`, `heat-stress`, `cold-stress` | TCS | |

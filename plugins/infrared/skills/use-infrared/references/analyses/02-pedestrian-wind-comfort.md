@@ -3,6 +3,13 @@
 A comfort class for each cell, from a full time series of wind. The class follows one standard
 that you choose. Cells hold class codes. Set `RUN_BUDGET` to the approved token cap.
 
+## Contents
+
+- [Safety](#safety-layer) · [Wind fields](#blended-wind-fields) · [Parameters](#parameters)
+- [Pitfalls](#pitfalls)
+
+Use the [site polygon](../python/quickstart.md#site-inputs). The example loads public buildings and trees.
+
 ```python
 import os
 from infrared_sdk import InfraredClient, PwcModelRequest
@@ -11,13 +18,9 @@ from infrared_sdk.models import TimePeriod, extract_weather_fields
 
 client = InfraredClient()
 budget = int(os.getenv("RUN_BUDGET", "0"))
-polygon = {"type": "Polygon", "coordinates": [[
-    [16.371, 48.208], [16.374, 48.208], [16.374, 48.210],
-    [16.371, 48.210], [16.371, 48.208],
-]]}
 buildings = client.buildings.get_area(polygon)
 trees = client.vegetation.get_area(polygon).features
-station_uuid = client.weather.get_weather_file_from_location(lat=48.208, lon=16.371)[0]["uuid"]
+station_uuid = client.weather.get_weather_file_from_location(lat=lat, lon=lon)[0]["uuid"]
 print(station_uuid)
 year = TimePeriod(start_month=1, start_day=1, start_hour=0,
                   end_month=12, end_day=31, end_hour=23)

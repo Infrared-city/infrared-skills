@@ -1,7 +1,9 @@
 # Daylight availability (`daylight-availability`)
 
-The share of the time window in which a cell gets enough daylight, with shade from buildings.
+The result is the percentage of the selected time with enough daylight at each cell.
 It needs a time period and a location. It needs no weather array.
+
+Use the Python [site inputs](../python/quickstart.md#site-inputs) and the client from the quick start.
 
 ```python
 from infrared_sdk import SolarModelRequest
@@ -10,24 +12,19 @@ from infrared_sdk.models import TimePeriod
 
 request = SolarModelRequest(
     analysis_type=AnalysesName.daylight_availability,
-    latitude=48.208, longitude=16.371,        # required: they set the sun position
+    latitude=lat, longitude=lon,        # required: they set the sun position
     time_period=TimePeriod(start_month=6, start_day=1, start_hour=9,
                            end_month=6, end_day=30, end_hour=17),
     accuracy="standard",                      # or "precision": finer rays, slower
 )
-result = client.run_area_and_wait(request, polygon, buildings=buildings)
-daylight = result.physical_grid()             # see the unit note below
 ```
+
+Use this request in the [preview and run](../python/quickstart.md#preview-and-run) example.
 
 `SolarModelRequest` is shared with direct sun hours. Only `analysis_type` differs. The default `accuracy` is `standard`.
 
-## Unit
-
-The grid is the **percent of the window** with enough daylight (0 to 100). Judge it as a share of the window, never in lux.
-
 ## Pitfalls
 
-- Not lux. Do not compare it with indoor light standards.
 - Short windows (one day) are valid but rarely useful. Use a season.
 - A year hides winter and summer differences. Pair it with direct sun hours.
 - Daylight availability removes night hours itself. Direct sun hours does not.

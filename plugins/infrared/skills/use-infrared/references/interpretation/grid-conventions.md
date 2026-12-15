@@ -1,9 +1,9 @@
-# Grid conventions (the one home for helper and grid rules)
+# Read and place a result grid
 
 ## Contents
 
-- [Decode values](#always-read-through-the-helper) · [Cell values](#what-each-cell-means) · [Grid](#the-grid)
-- [Plot bounds](#plot-bounds-fix-them-for-each-analysis) · [Compare scenarios](#compare-scenarios) · [GeoTIFF](#export-to-geotiff)
+- [Decode values](#always-read-through-the-helper) · [Grid](#the-grid) · [Masks](#masks-and-zeros)
+- [Plot bounds](#plot-bounds-fix-them-for-each-analysis) · [GeoTIFF](#export-to-geotiff)
 
 Ground grid runs return an `AreaResult`. The same rules hold for wind, solar and thermal.
 
@@ -19,24 +19,9 @@ It can give plausible wrong results.
 | Render buffers | `result.columns.render_buffers()` | `surfaceRenderBuffers(columns)` |
 | Legend range | `result.min_legend`, `result.max_legend` | `result.minLegend`, `result.maxLegend` |
 
-Class results (pedestrian wind comfort) have no numeric legend range: `min_legend` is `None` and
-`result.legend` holds the class names.
-
-## What each cell means
-
-| Analysis | Unit | Range | Meaning |
-|---|---|---|---|
-| `wind-speed` | m/s | 0 to 30 | Speed at pedestrian level for one inflow |
-| `pedestrian-wind-comfort` | class code | 0 to 4 for Lawson LDDC (A best) | Class of the chosen criterion |
-| `daylight-availability` | % of window | 0 to 100 | Share of the window with enough daylight |
-| `direct-sun-hours` | hours | 0 to hours in the window | Sum of sun hours. Keep the window daylight-only |
-| `sky-view-factors` | % | 0 to 100 | Visible sky |
-| `solar-radiation` | kWh/m2 | 0 to hundreds | Energy over the window |
-| `thermal-comfort-index` | degrees C | -40 to 50 | Felt temperature over the window |
-| `thermal-comfort-statistics` | % of window | 0 to 100 | Share of time in the chosen band |
-
-Per-analysis classes: [wind-results.md](wind-results.md), [solar-results.md](solar-results.md),
-[thermal-results.md](thermal-results.md).
+For wind comfort, read [class names](wind-results.md) from `result.legend`.
+There is no numeric legend range. Check [units](../../SKILL.md#simulations)
+before you plot a result.
 
 ## The grid
 
@@ -45,61 +30,74 @@ Per-analysis classes: [wind-results.md](wind-results.md), [solar-results.md](sol
 | Cell pitch | 1 m by 1 m |
 | One tile | 512 m. A larger area is tiled |
 | Outside the polygon, or off the terrain | NaN. This is "no data", not "cold" or "dark" |
-| Under a building footprint, on a terrain-draped run | 0.0. A real value. Mask it with your footprints |
+| Under a building footprint, on a terrain-draped run | Can be 0.0. Mask the footprint before you measure ground values. |
 | Row 0 | South edge of the grid |
 | Column 0 | West edge of the grid |
 | North up | `origin="lower"` in matplotlib, unflipped in Plotly |
 | Extent | `result.bounds` = (west, south, east, north) of the real grid |
 
-The grid covers whole tiles. Place it with `result.bounds`, then mask or crop it to your polygon.
-For `area = client.buildings.get_area(polygon)`, project each mesh in `area.buildings.values()`
-onto the XY plane. Use the union of its triangles as the footprint to mask ground cells.
+Keep the whole image when you use `result.bounds`. The grid can extend
+past the polygon. For a north-up image in Leaflet, Canvas or MapLibre,
+reverse the rows once. XYZ tiles already start in the north.
 
-Mask NaN before every statistic:
+## Masks and zeros
+
+Exclude footprints and missing cells from ground statistics. For a mesh,
+project its triangles onto the horizontal plane. Use their union as
+the footprint. Supply a Boolean `footprints` array on the same grid.
 
 ```python
+import numpy as np
+
 grid = result.physical_grid()
-valid = grid[~np.isnan(grid)]
-mean = valid.mean()
-share_above = (valid > THRESHOLD).mean()      # NOT np.nanmean(grid > THRESHOLD)
+valid = np.isfinite(grid) & ~footprints
+if not valid.any():
+    raise ValueError("No valid ground cells")
+share_above = (grid[valid] > threshold).mean()
 ```
+
+Keep missing ground cells transparent. On a facade, a value of zero
+can mean full shade. Check [overlapping solids](../geometry-pitfalls.md)
+and use the validity mask to identify missing values.
 
 ## Plot bounds: fix them for each analysis
 
-`result.min_legend` and `result.max_legend` are the exact range of this one result. Two runs get
-two scales, so they cannot be compared. For comparison, use one fixed range for each analysis, or
-a pooled range of all results to compare:
+For one map, `min_legend` and `max_legend` give the result range.
+For several designs, use one range so the same colour has the same
+meaning. Use the same scale for roofs and facades.
 
 ```python
-from infrared_sdk import legend_range, shared_legend_range
+from infrared_sdk import registry_fixed_range, shared_legend_range
 
-vmin, vmax = shared_legend_range([baseline, proposed])      # one scale for both
-vmin, vmax = legend_range(result, mode="trimmed")           # 2nd to 98th percentile
+vmin, vmax = shared_legend_range([baseline, proposed])
+wind_limits = registry_fixed_range("wind-speed")
 ```
 
-`legend_range` modes: `"exact"`, `"trimmed"`, `"fixed"` (you give the range).
-Fixed display domains that work: SVF and daylight availability 0 to 100, direct sun hours 0 to the
-daylight hours of your window, solar 0 to 1000 kWh/m2, wind 0 to 15 m/s (open top bin),
-UTCI -40 to 46 C. More: [../recipes/rendering-results-well.md](../recipes/rendering-results-well.md).
+In TypeScript, use `sharedLegendRange` or `await registryFixedRange("wind-speed")`.
 
-## Compare scenarios
+| Measure | Suggested display scale |
+|---|---|
+| Wind speed | 0 to 20 m/s. The upper end is open. Use the last colour above 20 and label it `> 20 m/s`. |
+| UTCI | Use the shared range for the study in °C. |
+| Sky view, daylight availability, comfort statistics | 0 to 100% |
+| Direct sun hours | 0 to the number of selected daylight hours |
+| Solar radiation | Choose one range for the study period in kWh/m². |
 
-```python
-baseline = client.run_area_and_wait(request, polygon, buildings=existing)
-proposed = client.run_area_and_wait(request, polygon, buildings=redesign)
-delta = proposed.physical_grid() - baseline.physical_grid()       # cell by cell
-improved = (delta < 0).sum() / np.isfinite(delta).sum()           # when lower is better
-```
-
-- Same polygon, same weather file and `TimePeriod`, same analysis parameters.
-- Change only the layer that the redesign touches.
-- Plot the delta with a diverging map centred on zero. Give the delta its own range.
+The display scale does not limit the input wind speed. See
+[wind inputs](../analyses/01-wind-speed.md#parameters).
+For a [difference map](../recipes/compare-and-derive.md), use a separate
+scale with zero at the centre.
 
 ## Export to GeoTIFF
 
-Row 0 of a grid is south. A GeoTIFF has row 0 at the north. Flip the rows.
+For an area result, use `result.to_geotiff("result.tif")` or
+`await areaResultToGeoTiff(result, { path: "result.tif" })`.
+For [saved layers](../saved-city.md#read-and-export), use the project export.
+
+If you need to write a custom raster, flip the rows for north-up output.
 
 ```python
+import numpy as np
 import rasterio
 from rasterio.transform import from_bounds
 
@@ -112,5 +110,5 @@ with rasterio.open("result.tif", "w", driver="GTiff", height=height, width=width
     dst.write(np.flipud(grid), 1)
 ```
 
-For a metric raster, re-project the bounds to a local CRS (UTM, ETRS89 LAEA) and use metres.
-`rasterio` is not an SDK dependency.
+For a metric raster, reproject the file to the local projected CRS.
+Install `rasterio` separately for this example.

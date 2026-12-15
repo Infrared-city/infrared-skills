@@ -5,14 +5,10 @@ Infrared results to people. It is platform-neutral. For a host, also read
 its page in `references/platforms/` (iTwin, Grasshopper, SketchUp, Blender).
 
 ## Contents
-1. Workflow
-2. App parts
-3. Studies: which simulations to run
-4. Result dimensions
-5. Ways to organise results
-6. Run state
-7. Invariants to test
-8. Before you show the app
+
+- [Workflow](#1-workflow) · [App parts](#2-app-parts) · [Studies](#3-studies-which-simulations-to-run)
+- [Result dimensions](#4-result-dimensions) · [Layouts](#5-ways-to-organise-results) · [Run state](#6-run-state)
+- [Tests](#7-invariants-to-test) · [Final checks](#8-before-you-show-the-app)
 
 There is no single correct layout. A climate app answers a decision ("Is
 the bedroom too hot in 2050, and what fixes it?", "Which gate is unsafe in
@@ -31,9 +27,6 @@ the invariants in section 7.
 - [ ] Invariants tested on a real saved project (section 7)
 - [ ] Every mode inspected with real results (section 8)
 ```
-
-If several agents build the app, give each one this skill and the agreed
-mock-up; in our projects, agents without them invented structure.
 
 ## 2. App parts
 
@@ -154,8 +147,7 @@ result, a failed run and a zero value separately.
 
 ## 7. Invariants to test
 
-These held in every layout users accepted. Test them as transitions on a
-real saved project, not on mocks.
+Check these actions on a real saved project.
 
 1. When the user changes a design, operation or comparison, keep the
    study, metric, room, scroll position and open detail.

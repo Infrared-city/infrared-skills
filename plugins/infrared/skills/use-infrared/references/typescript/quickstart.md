@@ -5,6 +5,11 @@ API detail: [TypeScript reference](https://infrared.city/docs/sdk/api/typescript
 Guide: [Quickstart](https://infrared.city/docs/sdk/#quick-start),
 [What comes back](https://infrared.city/docs/sdk/#what-comes-back).
 
+## Contents
+
+- [Install](#install) · [Site inputs](#site-inputs) · [Preview and run](#preview-and-run)
+- [Rules](#rules) · [Weather](#weather) · [Next](#next)
+
 ## Install
 
 ```bash
@@ -12,9 +17,9 @@ npm install hyparquet hyparquet-compressors   # only to read public Overture bui
 npm install -D tsx
 ```
 
-## The whole flow
+## Site inputs
 
-Save as `quickstart.ts`, set `"type": "module"` in `package.json` and run
+Save both code blocks in `quickstart.ts`, set `"type": "module"` in `package.json` and run
 `npx tsx quickstart.ts`. Set `RUN_BUDGET` in your environment to the number
 of tokens you can spend. Leave it unset to see the estimate only. The cap
 covers first submissions, so this example turns off automatic retries.
@@ -40,10 +45,15 @@ const indices = [0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4,
                  1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7];
 const buildings = { tower: { coordinates, indices } };
 // No model? Public data: const buildings = await client.buildings.getBuildingsInArea(polygon);
+```
 
+## Preview and run
+
+```ts
 // 4. Check the price. This starts no job.
+const payload = { analysisType: "sky-view-factors" } as const;
 const preview = await client.previewArea(polygon, {
-  payload: { analysisType: "sky-view-factors" }, buildings, exact: true,
+  payload, buildings, exact: true,
 });
 console.log(`${preview.plannedJobCount} job(s), about ${preview.estimatedCostTokens} tokens`);
 
@@ -53,10 +63,10 @@ if (budget === 0) {
   console.log("Preview only. Set RUN_BUDGET to run the simulation.");
   process.exit(0);
 }
-if (!Number.isSafeInteger(budget) || preview.estimatedCostTokens > budget) {
+if (!Number.isSafeInteger(budget) || budget < 0 || preview.estimatedCostTokens == null || preview.estimatedCostTokens > budget) {
   throw new Error("Check RUN_BUDGET against the estimate.");
 }
-const result = (await client.runAreaAndWait({ analysisType: "sky-view-factors" }, polygon, {
+const result = (await client.runAreaAndWait(payload, polygon, {
   buildings, maxTokens: budget, retries: 0,
   onProgress: (s) => console.log(`${s.completedCount}/${s.totalCount} tiles done`),
 })) as AreaResult;
@@ -70,9 +80,6 @@ const finite = values.filter((v) => !Number.isNaN(v));
 console.log(`mean SVF ${(finite.reduce((a, b) => a + b, 0) / finite.length).toFixed(1)} %`);
 ```
 
-Tested output (1 tile): `rows: 512, cols: 512`, `bounds` = the tile in degrees,
-`range: [50.5, 100]`. The grid covers the tile; cells outside the polygon are NaN.
-
 ## Rules
 
 - **`initializeCore()` first.** Call it once in each thread. In a browser pass a URL
@@ -80,15 +87,12 @@ Tested output (1 tile): `rows: 512, cols: 512`, `bounds` = the tile in degrees,
 - Progress goes to stdout by default. To silence it, pass `onProgress: () => {}`.
 - Check `plannedJobCount` and `estimatedCostTokens` before you run.
   A facade or roof run can require several jobs.
-- **Use the helpers.** `areaGridValuesF32(result)` and
-  `surfaceValuesF32(columns)` give real values, NaN = no value.
-- **Grid orientation.** `gridShape = [rows, cols]`, row 0 = south, `bounds = [w, s, e, n]`.
-  Flip the rows for an image (north up).
+- Check [readers and grid orientation](../interpretation/grid-conventions.md).
 - Use `runAreaAndWait` to wait for the result.
   For long runs, see [how to save and resume a run](../async-and-jobs.md).
 - **Own data first.** Pass your meshes as `buildings` (`{ id: { coordinates, indices } }`,
-  flat arrays, metres, z up). Public `getBuildingsInArea(polygon)` is the fallback;
-  pass the whole returned object, so the SDK can check its frame and read margin.
+  flat arrays, metres, z up). Public `getBuildingsInArea(polygon)` is the fallback.
+  Pass the whole returned object, so the SDK can check its frame and read margin.
 - For public trees and ground, use `client.vegetation.getArea(polygon)`
   and `client.groundMaterials.getArea(polygon)`. Read `features` and `layers`, respectively.
 

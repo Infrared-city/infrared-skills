@@ -9,7 +9,6 @@ Reading the map starts no simulation.
 - [Choose a store](#choose-a-store) · [Build the city](#build-the-city) · [Price, cache and repeats](#price-cache-and-repeats)
 - [Edit a design](#edit-a-design) · [Read and export](#read-and-export) · [Manage variants](#manage-variants)
 - [Compare sub-areas](#compare-sub-areas) · [Import a finished run](#import-a-finished-run) · [Recover a save](#recover-a-save)
-- [Follow the files](#follow-the-files) · [The legend, ramp or classes](#the-legend-ramp-or-classes) · [Share the city](#share-the-city)
 
 ## Choose a store
 
@@ -126,18 +125,10 @@ the same inputs and options stays free, even if another SDK or model
 version made it. Check `made_with_other_identity` (`madeWithOtherIdentity`)
 before you compare designs. To reset a saved option, give its default.
 
-The plan can show the full price of a free repeat.
-
-- An identical repeat can be free for up to 24 hours. After that time, the same
-  job is billed again.
-- Pedestrian wind comfort and thermal comfort with `advanced-wind` on the
-  same area share wind windows. For these runs and wall temperature with
-  `advanced-wind`, a repeat is free only inside the same 12-hour window.
-  The windows start at 00:00 and 12:00 UTC.
-- UTCI and thermal comfort statistics can use the preceding 36 hours
-  of `weather_history` for a window within one calendar month. Without
-  it the walls start cold, with no warning. If you change the history,
-  the run counts as a new job.
+Check the price before you repeat a run. The plan can show the full
+price even when the service reuses a job. A change to the
+[weather history](analyses/07-thermal-comfort-utci.md#parameters)
+can require a new job.
 
 If the SDK refuses a plan over `max_tokens` before submission, it saves
 no variant. If an update returns `not_sent` (`notSent`), those jobs reached
@@ -163,12 +154,15 @@ keep their saved values. For the full reach, use `refresh="all"`
 The SDK checks the whole variant and reuses tiles whose inputs still match.
 
 Start with a complete `live` build. Check that the polygon contains the
-tree. By default, `project.price` checks each saved analysis for the edit.
+tree. Adjust the example position to fit your site. By default, `project.price` checks each saved analysis for the edit.
 
 ```python
+from infrared_sdk import local_to_lon_lat, polygon_origin
+
 remaining = int(os.getenv("EDIT_BUDGET", "0"))
 project.add_area("block", polygon)
-park = [{"op": "add", "layer": "trees", "points": [[16.3725, 48.2095]],
+point = local_to_lon_lat(polygon_origin(polygon), 80, 90)
+park = [{"op": "add", "layer": "trees", "points": [list(point)],
          "height_m": 10, "crown_m": 6}]
 change = dict(variant="park", base="live", area="block", edits=park)
 plan = project.price(**change, exact=True)
@@ -206,12 +200,6 @@ point. This selection differs from the name of a sub-area on `update`.
 Use a GeoJSON Polygon or MultiPolygon in longitude and latitude for
 `footprint`. Both SDKs reject a bare ring. If you omit `footprint`,
 the SDK expects `items: {id: mesh}`.
-
-```json
-{"op":"add","layer":"installations","id":"shade","type":"shade-sail-light",
- "height_m":3,"thickness_m":0.1,"footprint":{"type":"Polygon","coordinates":[[
- [16.372,48.209],[16.3722,48.209],[16.3722,48.2091],[16.372,48.209]]]}}
-```
 
 `height_m` raises the installation above its base (default offset 0 m).
 Set `base_z_m` for the base elevation. To change light transmission,
@@ -327,10 +315,9 @@ With no variant, the import creates `live` only if it does not exist.
 Otherwise it creates a named variant. A duplicate unnamed import is
 refused and gives the name. Specify `live` only to replace it.
 
-Check the exact price before the first edit near imported wind. The fast price
-can miss nearby tiles. After the edit, statistics and GeoTIFF values near
-the boundary can differ from the map by up to 1.7 m/s. Check that strip
-before you use the numbers.
+Check the exact price before you edit imported wind tiles.
+After the edit, compare the map with the statistics and GeoTIFF
+values near the tile boundaries. They can differ there.
 
 ## Recover a save
 
@@ -344,53 +331,5 @@ before you use the numbers.
 | Selected analyses only | `ANALYSIS_NOT_CHOSEN` marks gaps in the other affected layers. An empty edit list fills these gaps too. |
 | Stopped run | In Python, accepted jobs finish and save. Look for `stopped` errors and gaps. Check `updating` if the run stopped between analyses. |
 
-## Follow the files
-
-Open `project.json`. Follow the variant pointer to its root and then
-the layer links. Select layers by `kind` and `facts`. IDs are opaque.
-
-- Use `role` for analysis, part, inputs or context. Link a part to its
-  `parent`. For view-out, read `target` and `column`.
-- Check `analysis`, `dims`, `unit`, `label` and `shown_by_default`.
-- Follow `facts.tiles` for ground maps or 3D tiles. Use the SDK's readers
-  for values. See the [viewer guide](sharing-and-report-pages.md#build-your-own-viewer).
-
-## The legend, ramp or classes
-
-Branch on `legend.kind`. A class legend has no `stops`.
-Accessing `legend.stops[0]` on it fails.
-
-| Kind | How to draw |
-|---|---|
-| `ramp` | Use `min`, `max` and `stops` for continuous colour. Read `mode`, `fixed`, `dataMin` and `dataMax` for the scale and data range. |
-| `ramp` with `classes` | Use one colour per bin. It is still a numeric ramp. |
-| `classes` | Use `from <= value < to` and `color`. Count by `id` and display `label`. |
-
-`colour_range="data"` uses rounded limits around the 2nd and 98th
-percentiles. It is the default for UTCI, wall temperature, solar radiation,
-sun hours, daylight availability and wind speed. Other scales default to
-`fixed`. Classes need no range. Edits keep the scale of their layer
-(`COLOUR_RANGE_NOT_USED`). For comparisons, colour the values on one scale.
-
-## Share the city
-
-Use `client.storage`. The first update or import into Infrared storage
-lists the site and project automatically in `sites()` and `projects(site)`
-with project kind `twin`. If a listing fails, the save can still succeed.
-Check the update warnings. Folders and your own buckets have no such list.
-
-| Python | TypeScript | Purpose |
-|---|---|---|
-| `add_project` | `addProject` | Set listing details such as label, kind and metadata. |
-| `project_target(site, project, scope="r")` | `projectTarget(site, project, "r")` | Get a temporary read credential. The default `rw` allows writes. |
-| `share(site, project, kind="short")` | `share(site, { project, kind: "short" })` | Limit the link to a project or path. Short links are unlisted and last 24 hours by default, at most 7 days. |
-| `shares()` | `shares()` | List long links. Set an expiry if access should end automatically. |
-| `rotate_share(tid)` | `rotateShare(tid)` | Replace a link. Check `oldTokenRevocation`. If it is `pending`, call `revoke_share` on the old link until its state is `revoked`. |
-| `revoke_share(tid)` | `revokeShare(tid)` | End access. If the state is `revoking`, call again until it is `revoked`. |
-| `report_from_template` | `reportFromTemplate` | Give the name, template, projects such as `["city/centre"]` and page settings. The default access is public. `private` needs a password. |
-| `remove_project(site, project)` | `removeProject(site, project)` | Deletes the whole project and its files. Check the site and project first. |
-
-Keep read links private. Anyone with a link can read its scope.
-See [Edit a project](https://infrared.city/docs/sdk/#edit-a-project),
-[Build your own viewer](https://infrared.city/docs/sdk/#own-viewer)
-and [Report pages](https://infrared.city/docs/sdk/#report-pages).
+See [viewer layers and legends](sharing-and-report-pages.md#build-your-own-viewer)
+and [report pages](sharing-and-report-pages.md#create-a-report-page).

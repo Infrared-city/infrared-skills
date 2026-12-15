@@ -3,7 +3,7 @@
 ## Contents
 
 - [Run](#run-on-surfaces) · [Render buffers](#convert-render-buffers-to-buffergeometry) · [Scene frame](#scene-frame)
-- [Hover values](#hover-value) · [Checks](#checks-that-passed-real-run-217083-cells) · [Memory](#memory)
+- [Hover values](#hover-value) · [Checks](#checks) · [Memory](#memory)
 
 Runnable app: [cookbook/apps/facades-3d](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/facades-3d)
 (Vite + TypeScript + three.js). Copy `src/surface-mesh.ts`: it turns the SDK render
@@ -15,7 +15,7 @@ Guide: [Facade and roof runs](https://infrared.city/docs/sdk/#facade-and-roof-ru
 
 Solar radiation, sky view factor, direct sun hours and daylight availability can
 run on surfaces. Set `analysisSurfaces` to `"facades"`, `"roofs"` or `"all"`. The
-ground grid is then not computed.
+ground grid is then not computed. Set `budget` to the approved token limit.
 
 ```ts
 const stations = await client.weather.getWeatherFileFromLocation(lat, lon, 100); // km, nearest first
@@ -27,8 +27,11 @@ const input = {
   latitude: lat, longitude: lon, dateFilters: { period }, weatherData,
 };
 const preview = await client.previewArea(polygon, { payload: input, buildings, exact: true });
-// show preview.plannedJobCount, preview.sensorCount, preview.estimatedCostTokens before Run
-const columns = (await client.runAreaAndWait(input, polygon, { buildings, onProgress })) as SurfaceColumns;
+console.log(preview.plannedJobCount, preview.sensorCount, preview.estimatedCostTokens);
+if (preview.estimatedCostTokens == null || !(preview.estimatedCostTokens <= budget)) {
+  throw new Error("Check the estimate and budget");
+}
+const columns = (await client.runAreaAndWait(input, polygon, { buildings, onProgress, maxTokens: budget, retries: 0 })) as SurfaceColumns;
 const buffers = surfaceRenderBuffers(columns);
 const values = surfaceValuesF32(columns);                // kWh/m², NaN = no value (tooltips)
 const range = legendRange(values, "trimmed") ?? [buffers.valueMin, buffers.valueMax];
@@ -96,12 +99,11 @@ The app's `src/sample.ts` does this (`cellFromHit`, `cellInfo`). It also samples
 at your own points and gives statistics per building:
 [facades-sampling.md](facades-sampling.md).
 
-## Checks that passed (real run, 217,083 cells)
+## Checks
 
-- Render-buffer values equal `surfaceValuesF32`, validity equals `surfaceHasValue`.
-- `corner + anchor` is half a cell (u and v) from the column `origin` (the first cell
-  centre); `uStep`/`vStep` equal `uAxis`/`vAxis` x `gridSize`.
-- 99.9 % of the frame centres lie inside a building's bounding box.
+- Compare buffer values with `surfaceValuesF32` and validity with `surfaceHasValue`.
+- Check that `corner + anchor` is half a cell from `origin` along each axis.
+- Draw the cell centres over the building and check the outline.
 
 ## Memory
 

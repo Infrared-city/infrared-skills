@@ -4,6 +4,8 @@ The solar energy that reaches each cell over the time window, in kWh/m2.
 It uses direct and diffuse radiation from a weather file. For annual PV
 yield, use a full year. Set `RUN_BUDGET` to the approved token cap.
 
+Use the Python [site inputs](../python/quickstart.md#site-inputs). Adjust both panel positions if you change the site.
+
 ```python
 import os
 from infrared_sdk import InfraredClient, SolarRadiationModelBaseRequest, SolarRadiationModelRequest
@@ -12,11 +14,6 @@ from infrared_sdk.models import Location, TimePeriod
 
 client = InfraredClient()
 budget = int(os.getenv("RUN_BUDGET", "0"))
-lon, lat = 16.371, 48.208
-polygon = {"type": "Polygon", "coordinates": [[
-    [lon, lat], [lon + 0.001, lat], [lon + 0.001, lat + 0.0005],
-    [lon, lat + 0.0005], [lon, lat],
-]]}
 stations = client.weather.get_weather_file_from_location(lat=lat, lon=lon)
 station_uuid = stations[0]["uuid"]
 print(station_uuid)
@@ -30,22 +27,14 @@ request = SolarRadiationModelRequest.from_weatherfile_payload(
     time_period=tp, weather_data=rows,
 )
 
-# The roof is 12 m high. The panel sits 0.5 m above it.
-corners = [(10, 10), (30, 10), (30, 30), (10, 30)]
-buildings = {"office": {
-    "coordinates": [v for z in (0, 12) for x, y in corners for v in (x, y, z)],
-    "indices": [0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4,
-                1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7],
-}}
-
-
+# The quick start tower has a flat roof at 30 m.
 def panel(x0: float, y0: float, x1: float, y1: float,
           z: float, efficiency: float) -> dict:
     return {"coordinates": [x0, y0, z, x1, y0, z, x1, y1, z, x0, y1, z],
             "indices": [0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2],
             "material": {"version": 1, "preset": "pv", "pv-efficiency": efficiency}}
 
-installations = {"roof-pv": panel(12, 12, 28, 28, 12.5, 0.20),
+installations = {"roof-pv": panel(102, 102, 118, 118, 30.5, 0.20),
                  "canopy-pv": panel(40, 12, 60, 24, 4.0, 0.18)}
 plan = client.preview_area(polygon, payload=request, buildings=buildings,
                            installations=installations, exact=True)

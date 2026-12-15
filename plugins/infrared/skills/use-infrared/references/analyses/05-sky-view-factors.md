@@ -3,14 +3,7 @@
 How much open sky each cell sees, in % (100 = open, 0 = closed). It is pure geometry:
 no time period, no weather, no sun.
 
-```python
-from infrared_sdk import SvfModelRequest
-from infrared_sdk.analyses.types import AnalysesName
-
-request = SvfModelRequest(analysis_type=AnalysesName.sky_view_factors)
-result = client.run_area_and_wait(request, polygon, buildings=buildings)
-svf = result.physical_grid()            # 0 to 100, NaN = no value
-```
+The [Python quick start](../python/quickstart.md) shows the full run.
 
 ## Parameters
 
@@ -22,7 +15,7 @@ svf = result.physical_grid()            # 0 to 100, NaN = no value
 
 ## Pitfalls
 
-- If every cell reads 100, you forgot to pass `buildings`.
+- If every cell reads 100, check the positions of the buildings.
 - It does not change with season or weather. One run covers all.
 - It is not shade. A high SVF point can be in shade for hours.
 

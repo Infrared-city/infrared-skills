@@ -79,13 +79,8 @@ download("buildings.json", toJson(perBuilding), "application/json");
 `toCsv` writes a header from the keys of the first row. Both write NaN as an
 empty cell or `null`. In Node, write the text with `fs.writeFileSync`.
 
-## Tested
+## Check the result
 
-Offline, on a saved solar radiation result (909 buildings, 10,031 surfaces,
-217,083 cells), no API call:
-
-- `surfaceStats(columns, "building")` (the default) equals `aggregates.buildings`
-  (area, mean, peak) for all 909 buildings. Per surface it equals `columns.mean`.
-- 2,158 picks at triangle centres: `cellsAtPoints` at the same 3D points gave the
-  same cell for 2,155 and the same value for 2,151 of 2,154 cells with a value.
-  The rest sit where two surfaces meet.
+Compare `surfaceStats(columns, "building")` with `aggregates.buildings`.
+Check a pick against `cellsAtPoints` at the same position. At an edge,
+the point can belong to two surfaces. Check both IDs.

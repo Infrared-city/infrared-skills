@@ -17,23 +17,17 @@ Trees can block the view. Check the targets, buildings and trees on
 one map. Set `RUN_BUDGET` to the approved token cap. Keep the polygon
 and buildings for [wall temperature](14-wall-surface-temperature.md).
 
+Use the [site polygon](../python/quickstart.md#site-inputs). The example loads
+public buildings and trees. Supply a GeoJSON Polygon Feature named `park`.
+
 ```python
 import os
 from infrared_sdk import InfraredClient, ViewOutModelRequest
 
 client = InfraredClient()
 budget = int(os.getenv("RUN_BUDGET", "0"))
-polygon = {"type": "Polygon", "coordinates": [[
-    [16.371, 48.208], [16.374, 48.208], [16.374, 48.210],
-    [16.371, 48.210], [16.371, 48.208],
-]]}
 buildings = client.buildings.get_area(polygon)
 trees = client.vegetation.get_area(polygon).features
-park = {"type": "Feature", "id": "park", "properties": {},
-        "geometry": {"type": "Polygon", "coordinates": [[
-            [16.372, 48.209], [16.373, 48.209], [16.373, 48.2095],
-            [16.372, 48.2095], [16.372, 48.209],
-        ]]}}
 inputs = dict(buildings=buildings, vegetation=trees,
               layers={"areas": {"type": "FeatureCollection", "features": [park]}})
 view = ViewOutModelRequest(analysis_type="view-out", outputs=["composition", "areas"])
@@ -46,7 +40,6 @@ print(view_result.warnings, list(view_result.named_columns))
 ```
 
 Include `"landmarks"` in `outputs` if you also supply that layer.
-Check [`VIEW_FEATURES_NOT_SUPPORTED`](../warnings-and-refusals.md).
 
 ## Read the columns
 

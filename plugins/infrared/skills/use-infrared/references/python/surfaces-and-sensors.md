@@ -22,22 +22,14 @@ See [Facade and roof results](https://infrared.city/docs/sdk/#facade-and-roof-ru
 
 ## Facades and roofs
 
+Use the [site inputs](quickstart.md#site-inputs). Set `budget` to the approved tokens for this run.
+
 ```python
 import numpy as np
 from infrared_sdk import InfraredClient, SvfModelRequest
 from infrared_sdk.analyses.types import AnalysesName
 
 client = InfraredClient()
-lon, lat = 16.371, 48.208
-polygon = {"type": "Polygon", "coordinates": [[
-    [lon, lat], [lon + 0.004, lat], [lon + 0.004, lat + 0.003],
-    [lon, lat + 0.003], [lon, lat]]]}
-xy = [(100, 100), (120, 100), (120, 120), (100, 120)]
-coordinates = [c for z in (0, 30) for x, y in xy for c in (x, y, z)]
-indices = [0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4,
-           1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7]
-buildings = {"tower": {"coordinates": coordinates, "indices": indices}}
-
 request = SvfModelRequest(
     analysis_type=AnalysesName.sky_view_factors,
     analysis_surfaces="all",        # "facades", "roofs" or "all"
@@ -46,9 +38,11 @@ request = SvfModelRequest(
 
 # Pass payload= and buildings=. Without them the job count can be too low.
 preview = client.preview_area(polygon, payload=request, buildings=buildings, exact=True)
-print(preview.would_bill_jobs, "jobs,", preview.sensor_count, "sensors")
+print(preview.would_bill_jobs, "jobs,", preview.sensor_count, "sensors", preview.estimated_cost_tokens, "tokens")
 
-result = client.run_area_and_wait(request, polygon, buildings=buildings)
+if preview.estimated_cost_tokens is None or preview.estimated_cost_tokens > budget:
+    raise ValueError("Check the estimate and budget")
+result = client.run_area_and_wait(request, polygon, buildings=buildings, max_tokens=budget, retries=0)
 
 cols = result.columns                       # every surface of the run, by row
 values = cols.physical_values()             # real values, NaN = no value
@@ -126,7 +120,11 @@ request = SvfModelRequest(
     ground_geometry={"terrain": terrain},
     terrain_alignment="auto-align",   # seats buildings on the terrain
 )
-result = client.run_area_and_wait(request, polygon, buildings=buildings)
+preview = client.preview_area(polygon, payload=request, buildings=buildings, exact=True)
+print(preview.would_bill_jobs, preview.estimated_cost_tokens)
+if preview.estimated_cost_tokens is None or preview.estimated_cost_tokens > budget:
+    raise ValueError("Check the estimate and budget")
+result = client.run_area_and_wait(request, polygon, buildings=buildings, max_tokens=budget, retries=0)
 grid = result.physical_grid()          # a raster with no z: re-sample your terrain to draw it in 3D
 print(grid.shape)
 ```

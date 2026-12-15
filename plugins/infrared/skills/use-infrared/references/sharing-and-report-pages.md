@@ -4,17 +4,24 @@ Use a report page for a reader who wants a map. Use a read link for
 someone who has a viewer. Both use a [saved city](saved-city.md) in
 Infrared storage.
 
+## Contents
+
+- [Create a report](#create-a-report-page) · [Find a project](#find-a-project) · [Read access](#give-read-access)
+- [Build a viewer](#build-your-own-viewer) · [Read the legend](#read-the-legend)
+
 ## Create a report page
 
 A report opens at `https://<name>.infrared.report`. Choose an available
-name with lower-case letters, digits and hyphens. The default access is
-public. For a private page, set access and password together when you
-create it. The free plan supports private reports only.
+name with lower-case letters, digits and hyphens.
+
+New reports default to public access. The free plan permits only
+private reports. On that plan, set `access="private"` and supply
+a password when you create the report.
 
 ```python
 report = client.storage.report_from_template(
-    "city-centre", "twin-viewer", projects=["city/centre"],
-    page={"title": "City centre", "subtitle": "Solar radiation in July"},
+    "city-block", "twin-viewer", projects=["city/block"],
+    page={"title": "City block", "subtitle": "Solar radiation"},
     access="private", password=report_password)
 ```
 
@@ -40,6 +47,15 @@ For a custom design, download the template with `report_template`,
 edit its files and use `publish_report`. Read project data under
 `/_data/<site>/<project>/` on the page host. Keep API keys on the server.
 
+## Find a project
+
+The first save to Infrared storage lists the site and project in
+`client.storage.sites()` and `client.storage.projects(site)`. If a
+listing fails, check the update warnings. The save can still succeed.
+Use `project_target(site, project, scope="r")` or
+`projectTarget(site, project, "r")` for temporary read access.
+The default scope allows writes.
+
 ## Give read access
 
 Anyone with the URL can read the shared data. Limit the scope and
@@ -47,7 +63,7 @@ duration. Store the URL securely. The response contains a secret token.
 Do not log or paste it.
 
 ```python
-link = client.storage.share("vienna", "block", kind="long",
+link = client.storage.share("city", "block", kind="long",
                             ttl_seconds=7 * 86400, label="review")
 url = link["url"]
 ```
@@ -61,13 +77,32 @@ call `revoke_share` with the old ID until the state is `revoked`.
 
 1. Start at `project.json`. Follow the variant pointer to the root,
    then the layer links to the tiles. File names change with content.
-2. Select one layer by `kind` and `facts` across all parts. Check the
-   analysis, period, unit and [legend](saved-city.md#the-legend-ramp-or-classes).
+2. Use `role` to distinguish analysis, part, inputs and context. Follow
+   `parent` from a part to its analysis. For view-out, read `target` and `column`.
+   Select one layer by `kind` and `facts` across all parts. Check the
+   analysis, period, unit and [legend](#read-the-legend).
    If `facts.tiles` is missing, show the reason. Keep links inside the store.
 3. Ground maps use Web Mercator. Use the SDK's readers for values.
-   For a saved map, use `export_geotiff` or `exportGeoTiff`. Preserve
+   See [saved map export](saved-city.md#read-and-export). Preserve
    missing values. Zero can be a valid result.
 4. For facades and roofs, follow the 3D Tiles links. Use the layer
    legend to show values. Show cells with no value as missing.
    See [the iTwin example](platforms/itwin.md#place-facades-and-roofs)
    and the [public viewer guide](https://infrared.city/docs/sdk/#own-viewer).
+
+## Read the legend
+
+Branch on `legend.kind`. A class legend has no `stops`.
+Accessing `legend.stops[0]` on it fails.
+
+| Kind | How to draw |
+|---|---|
+| `ramp` | Use `min`, `max` and `stops` for continuous colour. Read `mode`, `fixed`, `dataMin` and `dataMax` for the scale and data range. |
+| `ramp` with `classes` | Use one colour per bin. It is still a numeric ramp. |
+| `classes` | Use `from <= value < to` and `color`. Count by `id` and display `label`. |
+
+`colour_range="data"` uses rounded limits around the 2nd and 98th
+percentiles. It is the default for UTCI, wall temperature, solar radiation,
+sun hours, daylight availability and wind speed. Other scales default to
+`fixed`. Classes need no range. Edits keep the scale of their layer
+(`COLOUR_RANGE_NOT_USED`). For comparisons, colour the values on one scale.

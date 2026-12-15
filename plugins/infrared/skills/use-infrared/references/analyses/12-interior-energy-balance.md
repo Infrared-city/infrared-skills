@@ -5,6 +5,11 @@ for each zone. The buildings table gives kWh per building. The result
 excludes boiler, heat pump and chiller efficiency. This model is in beta.
 See the [Python example](../python/interior.md).
 
+## Contents
+
+- [Inputs](#inputs) · [Room inputs](#check-the-room-inputs) · [Run and price](#run-and-price)
+- [Rules](#rules) · [Heat waves](#heat-wave-mode) · [TypeScript](#typescript-example)
+
 ## Inputs
 
 1. Give the location and a complete hourly year (8760 or 8784 values).
@@ -66,13 +71,6 @@ annual energy. The default window is the hottest 7 days. Choose up to
 `layers` for wall, roof and floor construction. See the
 [design parameters](../design-parameters.md#5-rooms-heat-wave-week-operations).
 
-| Heat-wave input | Choices |
-|---|---|
-| `night_ventilation.mode` | `single-sided` (default) or `cross`. The default `min_room_temperature` is 20 °C. |
-| `solar_shading.type` | `external-blind` (default), `external-shutter`, `internal-blind` or `film` |
-| `cooling.type` | `portable-single-hose` (default), `portable-dual-hose`, `split` or `ideal` |
-| `layers.wall`, `layers.roof`, `layers.floor` | Give 1 to 20 layers for each part, from inside to outside. |
-
 In Python, each summary array in `result.heat_wave` follows `zone_ids` order.
 In TypeScript, read the fields on `result.heatWave`, such as `zoneIds`,
 `peakAirTemperature`, `peakOperativeTemperature` and `airKelvinHoursAbove26`.
@@ -96,7 +94,7 @@ a smaller area if you need hourly values.
 
 ### TypeScript example
 
-TypeScript has no typed interior request. Pass a plain object with camelCase keys
+Use the [TypeScript site inputs](../typescript/quickstart.md#site-inputs). Pass a plain object with camelCase keys
 at every level, including `analyticalModel` and `energySettings`. The SDK sends
 kebab-case keys. The layer name stays `installations`.
 Set `RUN_BUDGET` to the approved token cap. Use a full year of weather even for
@@ -104,17 +102,8 @@ a short heat wave. If the profile is absent, the hour count is `undefined`.
 Read saved rooms with `await project.rooms("energy-balance")`.
 
 ```ts
-import { InfraredClient, initializeCore } from "@infrared-city/infrared-sdk";
-
-await initializeCore();
-const client = new InfraredClient({ apiKey: process.env.INFRARED_API_KEY });
 const budget = Number(process.env.RUN_BUDGET ?? 0);
-const latitude = 48.208, longitude = 16.371;
-const polygon = { type: "Polygon" as const, coordinates: [[
-  [16.371, 48.208], [16.372, 48.208], [16.372, 48.209],
-  [16.371, 48.209], [16.371, 48.208],
-] as [number, number][]] };
-const buildings = await client.buildings.getBuildingsInArea(polygon);
+const latitude = lat, longitude = lon;
 const [station] = await client.weather.getWeatherFileFromLocation(latitude, longitude, 100);
 console.log(station.uuid);
 const period = { start: { month: 1, day: 1, hour: 0 }, end: { month: 12, day: 31, hour: 23 } };

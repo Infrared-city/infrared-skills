@@ -47,9 +47,7 @@ Run a plain grid analysis with `ground_geometry`. The 1 m grid drapes onto the r
 
 - `physical_grid()` is a flat raster with no z. To draw it on the terrain, re-sample your own
   terrain at each cell centre ([../recipes/rendering-results-well.md](../recipes/rendering-results-well.md)).
-- Row 0 is south, column 0 is west, pitch 1 m.
-- Cells under a building footprint are `0.0` on this path, not NaN. NaN means outside the polygon
-  or off the terrain. Mask the footprints with your own polygons before a shadow statistic.
+- Apply the [ground mask](../interpretation/grid-conventions.md#masks-and-zeros) before you calculate statistics.
 
 ## Far shade and `context_reach_m`
 

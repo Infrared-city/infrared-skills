@@ -4,6 +4,11 @@ Start with one Python 3 component in Rhino 8 and one small site.
 Sky view factor needs neither weather nor a time window. Use it to check
 the [model and the drawing](#model-and-drawing) first.
 
+## Contents
+
+- [Load the SDK](#load-one-copy-of-the-sdk) · [Site and cost](#check-the-site-and-the-cost) · [Responsive canvas](#keep-the-canvas-responsive)
+- [Model and drawing](#model-and-drawing) · [Troubleshooting](#troubleshooting)
+
 ## Load one copy of the SDK
 
 All Python 3 components in a Rhino session share one process. The first
@@ -106,10 +111,8 @@ also work outside Rhino with NumPy.
 
 ### Read the result
 
-For ground, use `result.physical_grid(np.float32)`. NaN marks missing
-data. Row zero is south.
-Place the grid with `result.bounds`. Use a class legend for pedestrian
-wind comfort. Its numeric legend limits can be `None`.
+For ground, follow the [grid guide](../interpretation/grid-conventions.md).
+Use the [class legend](../interpretation/wind-results.md) for wind comfort.
 
 For walls and roofs, call `result.columns.render_buffers()` before
 closing the client. A stored result can need the original `layout`.

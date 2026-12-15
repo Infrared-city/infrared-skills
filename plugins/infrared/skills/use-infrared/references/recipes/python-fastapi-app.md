@@ -20,7 +20,7 @@ or direct sun hours.
    Show `jobs_done` and `jobs_total` while the run is in progress.
 4. Open `/runs/{id}/result.png`. Check north and the building positions.
    Read `result.json` under the same run for the values and bounds.
-   JSON row zero is south. The PNG already has north at the top.
+   Check the [grid orientation](../interpretation/grid-conventions.md#the-grid). The PNG has north at the top.
 
 For your own site, send GeoJSON footprints with `properties.height` in
 metres. The [geometry helper](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/python-fastapi/geometry.py)

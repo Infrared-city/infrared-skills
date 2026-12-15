@@ -1,8 +1,7 @@
 # Blender: facade and roof results on your 3D model
 
 Scripts in [`cookbook/scripts/blender/`](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/scripts/blender/): `export_buffers.py` (SDK side), `blender_facade_results.py`
-(Blender 4.5 LTS, headless), `legend_overlay.py` (Pillow). Tested on 1,843 buildings, 3.2 Mio cells:
-4 analyses, 2 views each and the `.blend` in 24 s.
+(Blender 4.5 LTS, headless), `legend_overlay.py` (Pillow).
 
 ## The route
 
@@ -15,7 +14,7 @@ the layout of every file and stops on a mismatch.
 ```python
 from export_buffers import save_buffers
 
-svf, solar = client.run_area_and_wait([svf_request, solar_request], polygon, buildings=buildings)
+# Use the completed sky view and solar results for the same surfaces.
 sw = (sw_x, sw_y)  # the polygon's south-west corner in YOUR model frame, metres
 save_buffers(svf, "svf.npz", buildings, frame_offset=sw)
 save_buffers(solar, "solar.npz", buildings, frame_offset=sw)
@@ -53,7 +52,6 @@ Build meshes with `foreach_set`, not `from_pydata`.
 | Analysed buildings also in the context | Z-fighting | Remove them from the context mesh |
 | Camera `clip_end` is 100 m | Half the city is missing | `clip_end = 20000` |
 | Script error, exit code 0 | A failed build looks green | `--python-exit-code 1` |
-| Principled BSDF in EEVEE | First frame ~11 s (shader compile) | Diffuse + Emission: ~1.5 s |
 | Non-planar faces | Saw-tooth stripes | Real data: one frame per triangle |
 | Auto-scaled colours | Renders cannot be compared | One fixed domain per analysis ([rendering](../recipes/rendering-results-well.md)) |
 

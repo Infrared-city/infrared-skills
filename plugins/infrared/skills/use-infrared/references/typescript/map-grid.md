@@ -73,7 +73,7 @@ new BitmapLayer({
   table in `src/ramp.ts`). The SDK has no value-to-colour function.
 - No canvas code? `await renderGridPng(grid2d, { analysisType, reverseRows: true })` gives a PNG
   (a `Uint8Array`) coloured with the Infrared registry; `grid2d` is `rows` arrays of `cols` values.
-  `reverseRows: true` puts row 0 (south) at the bottom; no-data cells are transparent.
+  `reverseRows: true` puts north at the top. Missing cells are transparent.
   Use `URL.createObjectURL(new Blob([png]))` as the layer `image`.
 
 ## Legend and units

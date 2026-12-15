@@ -25,6 +25,8 @@ See [Cost and retry](https://infrared.city/docs/sdk/#cost-and-retry).
 
 ## Catch errors at the right layer
 
+Use the [site inputs](quickstart.md#site-inputs). Set `budget` to the approved tokens for one run.
+
 ```python
 from pydantic import ValidationError
 from infrared_sdk import (
@@ -34,11 +36,6 @@ from infrared_sdk.analyses.types import AnalysesName
 from infrared_sdk.tiling.validation import PolygonValidationError
 
 client = InfraredClient()
-lon, lat = 16.371, 48.208
-polygon = {"type": "Polygon", "coordinates": [[
-    [lon, lat], [lon + 0.004, lat], [lon + 0.004, lat + 0.003],
-    [lon, lat + 0.003], [lon, lat]]]}
-
 # 1. Payload errors: raised when you build the request. No network call.
 try:
     WindModelRequest(analysis_type=AnalysesName.wind_speed, wind_speed=4.5, wind_direction=22.5)
@@ -53,16 +50,15 @@ except PolygonValidationError as exc:
     print("bad polygon:", str(exc)[:60])
 
 # 3. Run errors. A tile fails: AreaRunError. Too slow: AreaTimeoutError.
-buildings = {"tower": {
-    "coordinates": [c for z in (0, 30) for x, y in [(100, 100), (120, 100), (120, 120), (100, 120)]
-                    for c in (x, y, z)],
-    "indices": [0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4,
-                1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7]}}
 request = SvfModelRequest(analysis_type=AnalysesName.sky_view_factors)
+preview = client.preview_area(polygon, payload=request, buildings=buildings, exact=True)
+print(preview.would_bill_jobs, preview.estimated_cost_tokens)
+if preview.estimated_cost_tokens is None or preview.estimated_cost_tokens > budget:
+    raise ValueError("Check the estimate and budget")
 try:
     result = client.run_area_and_wait(
         request, polygon, buildings=buildings,
-        retries=1,                 # the default: failed tiles go out one more time
+        max_tokens=budget, retries=0,
         area_timeout=900,          # seconds for the whole area
     )
     print("ok", result.succeeded_jobs, "of", result.total_jobs, "tiles")
@@ -128,14 +124,6 @@ table: [../warnings-and-refusals.md](../warnings-and-refusals.md).
 
 `run_area` returns an `AreaSchedule` and has no `retries` option. When the jobs finish,
 pass `retry_from=schedule` with the same request and layers to send only the failed tiles again.
-
-```python
-schedule = client.run_area(request, polygon, buildings=buildings,
-                           on_accepted=lambda job_id, tile: print("accepted", tile))
-# Check the existing jobs with client.check_area_state(schedule).
-# schedule = client.run_area(request, polygon, buildings=buildings, retry_from=schedule)
-# result = client.merge_area_jobs(schedule)
-```
 
 If you interrupt a run (Ctrl-C), the exception has a `partial_schedule`. Pass it as `retry_from`.
 In TypeScript, `AreaTimeoutError` and `AreaRunAbortedError` carry `partialSchedule`. In .NET, use

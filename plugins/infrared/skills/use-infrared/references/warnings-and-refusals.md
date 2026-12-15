@@ -19,7 +19,7 @@ Each text starts with a code, then a colon.
 | `ROOF_MATERIAL_ADVANCED_ONLY` | `roof-material` was sent with `physics` = `standard`. It was ignored. Use `advanced` (default), or remove it. |
 | `LOCAL_WIND_UNAVAILABLE` | For `advanced-wind`, the job uses weather wind and bills as `advanced`. The PWC fallback uses the usual PWC price. |
 | `PHYSICS_TIER_RETIRED` | A retired `physics` value ran as `standard`. |
-| `TREE_SIZE_DEFAULTED` | An invalid height or crown diameter fell back to 6 m or 4 m. Omitted values use the same defaults silently. |
+| `TREE_SIZE_DEFAULTED` | Check invalid or missing [tree sizes](byo-inputs.md#trees). |
 | `INSTALLATIONS_NOT_SUPPORTED`, `LAYER_NOT_SUPPORTED` | Layer or installation group not supported by the target model (dropped before run). |
 | `MATERIAL_FIELD_UNKNOWN`, `MATERIAL_INVALID`, `MATERIAL_KEY_MISSPELT`, `MATERIAL_PRESET_MISSING`, `MATERIAL_ROOF_PRESET_ON_FACADE` | SDK pre-submit material gate warnings (model-dependent warnings carry a `<model>: ` prefix). |
 
@@ -42,28 +42,12 @@ For thermal comfort the server checks the weather at accept. It refuses, and doe
 
 Fix the series before you retry (use `from_weatherfile_payload` with the same `TimePeriod`).
 
-## Installations
+## Check effects that can be easy to miss
 
-Thin pieces (green panels, fins, PV canopies) in `installations` shade the analysed surfaces. In a solar
-radiation run, PV installations receive sensors on both sides. Wind drops them with a warning.
-
-| Model | How installations act |
-|---|---|
-| solar radiation, daylight availability | Shade the ground grids. `transmittance` lets light through. |
-| direct sun hours, sky view factor | All pieces are opaque, including glass. |
-| thermal comfort | Shade and heat depend on the material. The wind does not change. |
-| daylight factor, energy balance | All pieces are opaque and shade the rooms. |
-| wall surface temperature | Each piece shades the wall behind it. |
-
-## Physics tiers
-
-Use `advanced` (default) for roof materials and heat after sunset. Choose `standard` for a simpler model or `advanced-wind` for local wind. Check the price for your choice.
-
-## Silent traps (check before reporting)
-
-- A `light-paint` facade in UTCI: only the cooler wall counts; reflected sun on people is not modelled.
-- `physics="advanced"` in a daytime window: almost the same grid as `standard` (its gain is evening/night afterglow and roof materials).
-- An irrigated lawn on top of an asphalt layer that covers the same area: the lawn can be lost. Cut the asphalt around the lawn.
+- Check the [installation effects](design-parameters.md#how-installations-affect-each-analysis).
+- Check the [physics level](analyses-at-a-glance.md#physics-tiers-for-utci-and-tcs)
+  and [limits of each design change](design-variants.md#check-each-change).
+- Check [ground polygons](byo-inputs.md#ground-materials) for overlaps.
 - Check [repeat billing](saved-city.md#price-cache-and-repeats).
 - Swapped lat/lon: out-of-range latitudes raise `PolygonValidationError` before any job; in-range swaps emit `NO_BUILDINGS_AT_PLACE`. Still verify `result.bounds`.
 - Air temperature in Fahrenheit: the run works; UTCI hours are clamped with `UTCI_INPUT_OUT_OF_RANGE`. Use degrees C.

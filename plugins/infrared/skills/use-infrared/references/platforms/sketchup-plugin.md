@@ -31,8 +31,10 @@ are zero, confirm the location in Model Info before you continue.
 
 1. Convert the click to metres and rotate to true north. The Ruby
    example takes the angle in radians. SketchUp supplies degrees.
-2. Make a square around the click. Use the same south-west corner for
-   the polygon and the [mesh coordinates](../byo-inputs.md).
+2. Use `site_bounds` for the square around the click. Pass the model
+   origin in `[lon, lat]` and the bounds to [`site_box`](../geospatial-crs.md#d-a-cad-or-bim-model-in-local-metres)
+   in your Python service. Use the first two bounds as `corner_en` for
+   the meshes. Return the polygon for preview and run.
 3. Export one closed mesh per top-level group or component. Apply all
    nested transforms before you convert units. For each face, convert
    signed indices to zero-based indices. Add the number of vertices

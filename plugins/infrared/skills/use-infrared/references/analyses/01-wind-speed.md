@@ -5,6 +5,8 @@ Use it for the flow field. For comfort over a year, use pedestrian wind comfort.
 
 Set `RUN_BUDGET` to the approved token cap.
 
+Use the [site polygon](../python/quickstart.md#site-inputs). The example loads public buildings and trees.
+
 ```python
 import os
 from infrared_sdk import InfraredClient, WindModelRequest
@@ -12,10 +14,6 @@ from infrared_sdk.analyses.types import AnalysesName
 
 client = InfraredClient()
 budget = int(os.getenv("RUN_BUDGET", "0"))
-polygon = {"type": "Polygon", "coordinates": [[
-    [16.371, 48.208], [16.374, 48.208], [16.374, 48.210],
-    [16.371, 48.210], [16.371, 48.208],
-]]}
 buildings = client.buildings.get_area(polygon)
 trees = client.vegetation.get_area(polygon).features
 request = WindModelRequest(
@@ -55,6 +53,6 @@ Check the [preview](../run-model.md#4-cost) with `payload=` or read
 ## Pitfalls
 
 - One snapshot only. Run several directions for a yearly picture, or use pedestrian wind comfort.
-- Plot with a fixed scale (0 to 15 m/s, open top bin), not the grid min and max.
+- Use the [wind display scale](../interpretation/grid-conventions.md#plot-bounds-fix-them-for-each-analysis).
 
 Read the result: [../interpretation/wind-results.md](../interpretation/wind-results.md)
