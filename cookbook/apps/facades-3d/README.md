@@ -8,21 +8,21 @@ Move the pointer over a wall to see the value of that cell.
 
 ## Run it
 
-1. `npm install`
+1. Set `GITHUB_TOKEN` with package read access. Run `npm install`.
 2. `export INFRARED_API_KEY=...` (or put it in a `.env` file here; it is git-ignored)
-3. `npm run dev` and open the URL. Press **Run** (the default site is 1 job, about 10 tokens).
+3. `npm run dev` and open the URL. Check the estimate before you press **Run**.
 
 Do not start the dev server with `--host`. The dev server holds the real key; on
 the network, a foreign page can pass its `Origin` check.
 
 Change the site with `?lon=..&lat=..` in the URL. The panel shows the jobs, sensors and
 tokens before you run. A facade run bills per building batch, so the app uses
-`previewAreaBatches`, not `previewArea`.
+`await client.previewArea(polygon, { payload: input, buildings, exact: true })`.
 
 ## How the drawing works
 
 `surfaceRenderBuffers(columns)` gives flat arrays, not a mesh for each cell
-([format](https://infrared.city/docs/sdk/1.0/#what-the-render-buffers-are)):
+([format](https://infrared.city/docs/sdk/#what-the-render-buffers-are)):
 
 - Each **frame** is one flat wall or roof part with a grid of `nu` x `nv` cells.
 - `outline` holds the triangles of each frame in cell units `(s, t)`.

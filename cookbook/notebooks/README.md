@@ -11,7 +11,7 @@ Ten case studies. Each notebook is standalone: run them in any order. They share
 | 04 | [`04_solar_facades_3d`](04_solar_facades_3d.ipynb) | Which facades and roofs of a dense block get the most sun in summer? (3D) | Solar radiation on facades and roofs | Vienna |
 | 05 | [`05_sensors_3d`](05_sensors_3d.ipynb) | How much daylight reaches facades and a park, at points you choose? (3D) | Daylight availability on own sensor points | Vienna |
 | 06 | [`06_interior`](06_interior.ipynb) | How much daylight reaches the rooms? How much heating and cooling do they need? (Beta) | Daylight factor, energy balance | example building |
-| 07 | [`07_terrain_and_context`](07_terrain_and_context.ipynb) | How many winter sun hours does a hillside get, and what does a ridge take away? | Direct sun hours with terrain and context | example slope near Innsbruck |
+| 07 | [`07_terrain_and_context`](07_terrain_and_context.ipynb) | How many winter sun hours does a hillside get, and what does a ridge take away? | Direct sun hours with terrain and a nearby ridge | example slope near Innsbruck |
 | 08 | [`08_scale_and_cost`](08_scale_and_cost.ipynb) | What does a run cost? How do I run several analyses fast? | Preview, several analyses on one geometry | Rotterdam |
 | 09 | [`09_all_analyses`](09_all_analyses.ipynb) | What do all eight area analyses show for one district? How do I run them in one call? | All eight area analyses, one call, overview map | Amsterdam |
 
@@ -23,7 +23,7 @@ Start Jupyter in this folder (`cookbook/notebooks`). The notebooks import `ir_pl
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt     # SDK 1.0 with [geodata], maps, jupyter
+pip install -r requirements.txt     # SDK with [geodata], maps, Jupyter
 export INFRARED_API_KEY=...         # or copy .env.example to .env
 jupyter lab
 ```
@@ -32,6 +32,13 @@ Python 3.11 or newer. On a headless server, start Jupyter with `xvfb-run -a jupy
 
 ## Cost
 
-A real run uses tokens. Each notebook calls `preview_area` first (free, local). Read the preview before you run. Use a small polygon to try things.
+Run one cell at a time. Stop at `preview_area` or `client.analyses.preview_parts`.
+The preview reads the price list and starts no job. Check `estimated_cost_tokens`
+before you continue. A simulation can use tokens.
+
+Check the warnings. If you see `FAR_SHADING_NOT_APPLIED`, distant buildings
+can be missing from the shade calculation. Supply terrain if that shade matters.
+If you change the site, layers or time window, change the cache name too.
+Otherwise the notebook can show an earlier result.
 
 Public buildings, trees and ground come from Overture (`infrared-sdk[geodata]`). Source and heights vary by region.

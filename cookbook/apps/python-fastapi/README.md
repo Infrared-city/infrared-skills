@@ -1,6 +1,6 @@
 # Infrared area API (FastAPI)
 
-A small HTTP API on the Infrared SDK 1.0. Send a site polygon and your own
+A small HTTP API on the Infrared SDK. Send a site polygon and your own
 buildings. Get a price, start a run, then read the map as JSON or PNG.
 The guide for this app is the
 [python-fastapi-app recipe](../../../plugins/infrared/skills/use-infrared/references/recipes/python-fastapi-app.md).
@@ -8,7 +8,7 @@ The guide for this app is the
 | File | What it does |
 |---|---|
 | `main.py` | Endpoints, one shared client, background runs, result cache |
-| `analyses.py` | Analysis name -> SDK request, and the run (wind: directional blend merge). Add analyses here. |
+| `analyses.py` | Analysis name -> SDK request,. Add analyses here. |
 | `store.py` | Run store: one run per input hash (under a lock), old runs dropped after 1 h |
 | `geometry.py` | Your GeoJSON footprints -> closed building meshes in metres |
 | `sample-site.json` | A 200 m site with three buildings, to test with |
@@ -27,7 +27,7 @@ Then, in a second shell:
 ```bash
 # 1. Price it. This sends no job and costs nothing.
 curl -s -X POST localhost:8000/preview -H 'content-type: application/json' -d @sample-site.json
-# {"tiles":1,"jobs":1,"estimated_cost_tokens":10,...}
+# Check estimated_cost_tokens before you start the run.
 
 # 2. Start the run. You get the run id at once.
 curl -s -X POST localhost:8000/runs -H 'content-type: application/json' -d @sample-site.json
@@ -63,7 +63,7 @@ The same inputs again return the same run (`"cached": true`). It is not billed a
   `wind_direction`) or `direct-sun-hours` (`params`: `month`).
 - `buildings`: your footprints in lon/lat, with `height` in metres.
 - `public_buildings`: set it to `true` only when you have no model. Install
-  `infrared-sdk[geodata]==1.0.0` for it. Without it, the API answers 422 with
+  `infrared-sdk[geodata]==1.3.0rc4` for it. Without it, the API answers 422 with
   the install line.
 - `allow_large`: the SDK refuses more than 100 tiles (HTTP 422). Set it to
   `true` to run up to 400 tiles. Check the price with `/preview` first.

@@ -1,7 +1,7 @@
 // Facade + roof solar radiation viewer: Infrared TypeScript SDK + three.js.
 //
 // Flow: start the WASM core -> read buildings and weather -> preview the jobs
-// (free, local) -> "Run" -> render buffers -> one three.js mesh, coloured per cell.
+// (free) -> "Run" -> render buffers -> one three.js mesh, coloured per cell.
 
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -72,7 +72,7 @@ const client = new InfraredClient({
 
 // Public data as the fallback: your own building meshes go into the same `buildings` option.
 const buildings = await client.buildings.getBuildingsInArea(polygon);
-scene.add(createContextMesh(buildings.buildings as never));
+scene.add(createContextMesh(buildings.buildings));
 const stations = await client.weather.getWeatherFileFromLocation(lat, lon, 100);
 const weatherData = await client.weather.filterWeatherData(stations[0].uuid, { period });
 
@@ -83,8 +83,8 @@ const input = {
   latitude: lat, longitude: lon, dateFilters: { period }, weatherData,
 } as const;
 
-// Preview is local and free. For a facade run use previewAreaBatches, not previewArea.
-const preview = await client.previewAreaBatches(input as never, polygon, { buildings });
+// Ask for the full plan to get the sensor count.
+const preview = await client.previewArea(polygon, { payload: input, buildings, exact: true });
 status(`${preview.plannedJobCount} job(s) · ${preview.sensorCount?.toLocaleString()} sensors\n`
   + `about ${preview.estimatedCostTokens} tokens. Press Run.`);
 $("run").removeAttribute("disabled");
@@ -97,8 +97,8 @@ $("run").addEventListener("click", async () => {
   try {
     status("Submitting...");
     // runAreaAndWait polls in batches; do not write your own poll loop.
-    const columns = (await client.runAreaAndWait(input as never, polygon, {
-      buildings,
+    const columns = (await client.runAreaAndWait(input, polygon, {
+      buildings, maxTokens: preview.estimatedCostTokens,
       onProgress: (s) => status(`Running: ${s.completedCount} of ${s.totalCount} job(s) done`),
     })) as SurfaceColumns;
     const buffers = surfaceRenderBuffers(columns);

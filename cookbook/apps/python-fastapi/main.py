@@ -1,4 +1,4 @@
-"""A small, fast HTTP API on the Infrared SDK 1.0.
+"""A small, fast HTTP API on the Infrared SDK.
 
 POST /preview          tiles, jobs and tokens of a run. Free: sends no job.
 POST /runs             start an area run in the background, get a run id at once
@@ -13,31 +13,35 @@ import hashlib
 import importlib.util
 import json
 import logging
+import math
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from typing import Any, Literal
 
+from analyses import build_request
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import Response
+from geometry import extrude_footprints
 from infrared_sdk import AreaRunError, GeodataDependencyError, InfraredClient
 from pydantic import BaseModel, Field, field_validator
-
-from analyses import build_request, run_area
-from geometry import extrude_footprints
 from store import Run, RunStore
 
 log = logging.getLogger("infrared-app")
 
-MAX_TILES_LARGE = 400  # the most tiles this server runs with allow_large (about 4,000 tokens)
-GEODATA_HINT = 'public_buildings needs the geodata extra: pip install "infrared-sdk[geodata]==1.0.0"'
+MAX_TILES_LARGE = 400  # the most tiles this server runs with allow_large
+GEODATA_HINT = 'public_buildings needs the geodata extra: pip install "infrared-sdk[geodata]==1.3.0rc4"'
 
 
 class SiteRequest(BaseModel):
     polygon: dict = Field(description="GeoJSON Polygon, [lon, lat], one closed ring")
-    analysis: Literal["sky-view-factors", "wind-speed", "direct-sun-hours"] = "sky-view-factors"
+    analysis: Literal["sky-view-factors", "wind-speed", "direct-sun-hours"] = (
+        "sky-view-factors"
+    )
     params: dict[str, Any] = Field(default_factory=dict)
     # Own data first: footprints in lon/lat with properties.height in metres.
-    buildings: dict | None = Field(default=None, description="GeoJSON FeatureCollection")
+    buildings: dict | None = Field(
+        default=None, description="GeoJSON FeatureCollection"
+    )
     # Fallback when the user has no model: public buildings for the polygon.
     public_buildings: bool = False
     # The SDK refuses more than 100 tiles. True lifts the cap to MAX_TILES_LARGE.
@@ -47,18 +51,30 @@ class SiteRequest(BaseModel):
     @classmethod
     def check_polygon(cls, v: dict) -> dict:
         """A bad polygon is the caller's error (422), not a server crash (500)."""
-        ring = (v.get("coordinates") or [None])[0] if v.get("type") == "Polygon" else None
+        ring = (
+            (v.get("coordinates") or [None])[0] if v.get("type") == "Polygon" else None
+        )
         if not isinstance(ring, list) or len(ring) < 4 or ring[0] != ring[-1]:
-            raise ValueError("need a GeoJSON Polygon with one closed ring of 4 or more [lon, lat] points")
+            raise ValueError(
+                "need a GeoJSON Polygon with one closed ring of 4 or more [lon, lat] points"
+            )
         for p in ring:
-            ok = isinstance(p, list) and len(p) >= 2 and all(isinstance(c, (int, float)) for c in p[:2])
+            ok = (
+                isinstance(p, list)
+                and len(p) >= 2
+                and all(isinstance(c, (int, float)) for c in p[:2])
+            )
             if not (ok and -180 <= p[0] <= 180 and -90 <= p[1] <= 90):
                 raise ValueError(f"bad point {p!r}: use [lon, lat] in degrees")
         return v
 
     def key(self) -> str:
         """Hash of every input that changes the result. Same inputs = one run."""
-        blob = json.dumps(self.model_dump(exclude={"allow_large"}), sort_keys=True, separators=(",", ":"))
+        blob = json.dumps(
+            self.model_dump(exclude={"allow_large"}),
+            sort_keys=True,
+            separators=(",", ":"),
+        )
         return hashlib.sha256(blob.encode()).hexdigest()[:24]
 
     def max_tiles(self) -> int | None:
@@ -92,32 +108,52 @@ def site_buildings(site: SiteRequest, fetch_public: bool) -> Any:
         return extrude_footprints(site.buildings, site.polygon)
     if site.public_buildings and fetch_public:
         # Pass the returned object itself to the run: it keeps its own origin.
-        return state["client"].buildings.get_area(site.polygon, analysis_type=site.analysis)
+        return state["client"].buildings.get_area(
+            site.polygon, analysis_type=site.analysis
+        )
     return None
 
 
 def check_site(site: SiteRequest) -> dict:
-    """Preview the run (local, free). Turn every input problem into HTTP 422."""
+    """Preview the run for free. Turn every input problem into HTTP 422."""
     # The geodata extra adds pyarrow (the public-data reader). Check before any work.
-    if site.public_buildings and not site.buildings and importlib.util.find_spec("pyarrow") is None:
+    if (
+        site.public_buildings
+        and not site.buildings
+        and importlib.util.find_spec("pyarrow") is None
+    ):
         raise HTTPException(422, GEODATA_HINT)
     request = build_request(site.analysis, site.polygon, site.params)
     try:
         p = state["client"].preview_area(
-            site.polygon, payload=request, max_tiles_override=site.max_tiles(),
+            site.polygon,
+            payload=request,
+            max_tiles_override=site.max_tiles(),
             buildings=site_buildings(site, fetch_public=False),
         )
-    except ValueError as exc:  # a polygon the SDK refuses, for example over the tile cap
-        hint = f"This server runs at most {MAX_TILES_LARGE} tiles." if site.allow_large else (
-            f"Send allow_large: true to run up to {MAX_TILES_LARGE} tiles.")
+    except (
+        ValueError
+    ) as exc:  # a polygon the SDK refuses, for example over the tile cap
+        hint = (
+            f"This server runs at most {MAX_TILES_LARGE} tiles."
+            if site.allow_large
+            else (f"Send allow_large: true to run up to {MAX_TILES_LARGE} tiles.")
+        )
         raise HTTPException(422, f"{exc} {hint}") from None
-    return {"tiles": p.tile_count, "jobs": p.would_bill_jobs, "estimated_cost_tokens": p.estimated_cost_tokens}
+    return {
+        "tiles": p.tile_count,
+        "jobs": p.would_bill_jobs,
+        "estimated_cost_tokens": p.estimated_cost_tokens,
+    }
 
 
 @app.post("/preview")
 def preview(site: SiteRequest) -> dict:
-    """Count tiles, jobs and tokens before anything is billed. Price from jobs."""
-    return {**check_site(site), "cached": store.has_key(site.key())}  # a cached result costs nothing
+    """Get the free estimate from the SDK."""
+    return {
+        **check_site(site),
+        "cached": store.has_key(site.key()),
+    }  # a cached result costs nothing
 
 
 def execute(run: Run) -> None:
@@ -132,17 +168,24 @@ def execute(run: Run) -> None:
     try:
         request = build_request(site.analysis, site.polygon, site.params)
         buildings = site_buildings(site, fetch_public=True)
-        # The SDK tiles, uploads, submits, polls (50 jobs per request) and merges.
-        # A lost submit is resent with the same idempotency key (never billed
-        # twice); a failed tile is sent again once. Wind uses the directional blend.
-        run.result = run_area(
-            client, request, site.polygon, buildings=buildings, on_progress=on_progress,
+        # The SDK blends wind tiles in the direction of the wind.
+        run.result = client.run_area_and_wait(
+            request,
+            site.polygon,
+            buildings=buildings,
+            on_progress=on_progress,
             max_tiles_override=site.max_tiles(),
         )
         store.finish(run, "done")
-    except AreaRunError as exc:  # a tile failed twice or did not come back: no partial map
+    except (
+        AreaRunError
+    ) as exc:  # a tile failed twice or did not come back: no partial map
         log.warning("run %s incomplete: %s", run.id, exc)
-        store.finish(run, "failed", "the run did not complete (one or more tiles failed); try again")
+        store.finish(
+            run,
+            "failed",
+            "the run did not complete (one or more tiles failed); try again",
+        )
     except GeodataDependencyError:
         store.finish(run, "failed", GEODATA_HINT)
     except Exception:
@@ -191,12 +234,16 @@ def result_json(run_id: str, step: int = Query(1, ge=1, le=64)) -> dict:
     grid = result.physical_grid()[::step, ::step]
     return {
         "analysis": result.analysis_type,
-        "bounds": list(result.bounds) if result.bounds else None,  # [w, s, e, n] of the GRID
+        "bounds": list(result.bounds)
+        if result.bounds
+        else None,  # [w, s, e, n] of the GRID
         "shape": list(grid.shape),  # rows, cols
         "cell_m": step,
         "row0": "south",  # flip the rows to draw north up
         "legend": [result.min_legend, result.max_legend],
-        "grid": [[None if v != v else v for v in row] for row in grid.tolist()],  # NaN -> null
+        "grid": [
+            [v if math.isfinite(v) else None for v in row] for row in grid.tolist()
+        ],  # NaN -> null
     }
 
 
