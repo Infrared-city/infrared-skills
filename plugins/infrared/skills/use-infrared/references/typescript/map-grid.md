@@ -7,8 +7,8 @@
 
 Runnable app: [cookbook/apps/map-grid](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/map-grid)
 (Vite + TypeScript, no framework). Copy it, then change the analysis and the area.
-API detail: [Results and legend](https://infrared.city/docs/sdk/1.0/api/typescript/results-and-legend/),
-[Tiling](https://infrared.city/docs/sdk/1.0/api/typescript/tiling/).
+See [Results](https://infrared.city/docs/sdk/#what-comes-back) and
+[Tiling and runs](https://infrared.city/docs/sdk/#run).
 
 What it does: light basemap, draw a polygon (or a default one), job and token
 preview, **Run**, the result as a `BitmapLayer`, a legend with units, progress text.
@@ -38,7 +38,7 @@ const client = new InfraredClient({
 
 ```ts
 const polygon = { type: "Polygon", coordinates: [ring] };     // ring: [lon, lat][] , closed
-// SDK 1.3. Use your meshes if available. This example fetches public buildings.
+// Use your meshes if available. This example fetches public buildings.
 const buildings = await client.buildings.getBuildingsInArea(polygon, { analysisType: "sky-view-factors" });
 const p = await client.previewArea(polygon, { payload: { analysisType: "sky-view-factors" }, buildings, exact: true });
 status(`${p.tileCount} tile(s), about ${p.estimatedCostTokens} tokens`);           // show before Run
@@ -51,8 +51,7 @@ const result = (await client.runAreaAndWait({ analysisType: "sky-view-factors" }
 })) as AreaResult;
 ```
 
-In SDK 1.3, pass `maxTokens` to cap spend (`maxTilesOverride` is deprecated; on SDK 1.0, runs over 100
-tiles require `maxTilesOverride`). Pass `exact: true` to `previewArea` for an exact plan.
+Set `maxTokens` within the budget. The cap applies to first sends.
 
 ## Draw the grid with BitmapLayer
 

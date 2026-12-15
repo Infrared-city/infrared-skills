@@ -31,7 +31,7 @@ needs the geodata extra. It fetches buildings at run time.
 
 | Symptom | Likely cause | What helps |
 |---|---|---|
-| HTTP 422 | Invalid polygon, missing dependency or tile limit | Read the detail. Check the closed ring and longitude first. |
+| HTTP 422 | Invalid polygon, missing dependency | Read the detail. Check the closed ring and longitude first. |
 | HTTP 409 on a result | The run is incomplete | Read the run status and error before requesting the map. |
 | HTTP 404 after a restart | Run state was in process memory | Use persistent storage for results that users need later. |
 | The first map loads slowly | Full JSON can contain millions of values | Show the PNG first. Use `result.json?step=4` for a sample. |
@@ -47,8 +47,8 @@ one run in the same process. This app cache is separate from
 [server job retention](../saved-city.md#price-cache-and-repeats).
 
 Add request builders in [analyses.py](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/python-fastapi/analyses.py).
-Include new inputs in preview, execution and the cache key.
-The example targets SDK 1.0. See [limits](../throughput-and-limits.md)
+Use the same inputs for the price check, the run and the cache key.
+See [limits](../throughput-and-limits.md)
 before you change its tile cap.
 
 Before you serve several users, add sign-in, a quota and access checks

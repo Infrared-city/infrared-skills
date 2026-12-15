@@ -1,7 +1,7 @@
 # Interior: daylight factor (`daylight-factor`)
 
 Daylight at points inside a room, in % of the open-sky illuminance, under a CIE overcast sky.
-It needs no time and no weather. SDK 1.3 supports a single scene, an area run or a saved city.
+It needs no time and no weather. The SDK supports a single scene, an area run or a saved city.
 Call code: [../python/interior.md](../python/interior.md).
 Energy balance: [12-interior-energy-balance.md](12-interior-energy-balance.md).
 
@@ -16,7 +16,7 @@ Without your own rooms, the area run can derive them from building meshes.
 |---|---|
 | `barriers` | Walls and slabs. Categories `"wall"`, `"floor"` |
 | `openings` | Windows, category `"window"`. Set the glass transmittance per opening |
-| `rooms` (since 1.1, formerly `spatial_volumes` in 1.0) | Optional closed volume for each room (category `"space"`) for room results |
+| `rooms` | Optional closed volume for each room (category `"space"`) for room results |
 | `sensor_points` | Your points. One value for each point |
 | `sensor_surfaces` | Horizontal meshes (for example a roof). The model puts a grid on them. A facade is refused |
 | `floors` | The storeys to calculate. Not with own sensors |
@@ -56,13 +56,13 @@ and the room reads wrong. Convert with `to_interior_entity` and `interior_entiti
 ## Windows
 
 The visible-light transmittance (0 to 1) is set for each opening:
-`to_interior_entity(..., glazing_transmittance=0.7)` in SDK 1.3 (`opening_factor=` in SDK 1.0).
+`to_interior_entity(..., glazing_transmittance=0.7)`.
 Without it the request default `glazing_transmittance` applies.
 Do not put a window in `barriers`: it is then opaque and the field is flat.
 The `openings` mesh and the factor set how much light enters. Leave
 `daylight_bounces` unset for the faster split-flux method. Installations
 block light. Check a sample before you rely on their transmittance.
-`ground_albedo` (1.0: `exterior_ground_reflectance`) acts only with `daylight_bounces=1` or `2` (SDK 1.3).
+`ground_albedo` acts only with `daylight_bounces=1` or `2`.
 Exterior light is traced: buildings seen through the openings re-emit part of the sky. A sealed room
 or a room with no openings gives exactly 0, and that is the answer.
 
@@ -70,7 +70,7 @@ or a room with no openings gives exactly 0, and that is the answer.
 
 The SDK refuses a mix of `sensor_points` and `sensor_surfaces`: do not send two. The server dispatches in the order `sensor_points`, `sensor_surfaces`, `buildings`, `floors`.
 The caps (floors, sensors for each floor, occluder triangles) are in the
-[Analyses page](https://infrared.city/docs/sdk/1.0/python/analyses/index.md). A server cap is
+[Analyses page](https://infrared.city/docs/sdk/python/). A server cap is
 enforced after the charge, so the SDK checks it locally before it submits. Use `preview_parts`
 to see parts and cost first.
 

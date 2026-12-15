@@ -3,7 +3,7 @@
 ## Contents
 
 - [Decode values](#0-read-values-with-the-helper) · [Scale](#1-auto-scaling-to-the-grids-own-minmax) · [Masks](#2-masked-cells-rendered-as-zero)
-- [Facade colours](#3-giving-facades-their-own-scale) · [Rendering options](#4-picking-a-rendering-route-and-paying-for-the-wrong-one) · [Classes](#5-a-continuous-colormap-on-categorical-output)
+- [Facade colours](#3-giving-facades-their-own-scale) · [Rendering options](#4-draw-surface-results) · [Classes](#5-a-continuous-colormap-on-categorical-output)
 - [Colour maps](#6-rainbow-colormaps-and-the-wrong-kind-of-scale) · [North and bounds](#7-north-down-and-hand-derived-extents) · [SDK images](#8-the-shortcut-let-the-sdk-draw-it)
 - [Terrain](#9-drawing-a-terrain-draped-grid-in-3d) · [Checks](#checklist-before-you-ship-a-render)
 
@@ -127,28 +127,14 @@ percentile").
 
 ---
 
-## 4. Picking a rendering route (and paying for the wrong one)
+## 4. Draw surface results
 
-Two routes read the same result: render buffers or textures (light, smooth gradients, stepped edges)
-and exact cell triangles (crisp edges, about 96 % of the download).
+Use `result.columns.render_buffers()` in Python or `surfaceRenderBuffers(columns)`
+in TypeScript. The buffers give the outline and cell values together.
+Clip the texture to the outline so that the colour stops at the wall edge.
+For a click, look up the cell value in the saved columns. This avoids
+a second job for the selected building.
 
-**The failure:** asking for cell triangles on every run. `emit_cell_tris` is off by default for a
-reason. `values` and every aggregate are identical either way. Only the exact outlines change.
-
-```python
-from infrared_sdk import SvfModelRequest
-from infrared_sdk.analyses.types import AnalysesName
-
-# Overview or analysis: the default. Small download.
-overview = SvfModelRequest(analysis_type=AnalysesName.sky_view_factors,
-                           analysis_surfaces="all", surface_grid_size=1.0)
-
-# One selected building or an export: ask for the exact outlines.
-detail = SvfModelRequest(analysis_type=AnalysesName.sky_view_factors,
-                         analysis_surfaces="all", surface_grid_size=1.0, emit_cell_tris=True)
-```
-
-Draw the overview from render buffers. Ask for triangles for the building that the user selects.
 Details: [../surface-results-integration.md](../surface-results-integration.md).
 
 ---
@@ -312,7 +298,7 @@ footprints (§2 covers masked cells).
 - [ ] Colour bounds come from a fixed per-analysis domain or a shared range for runs that you compare
 - [ ] Masked cells are `NaN` and transparent. Valid zeros keep their colour.
 - [ ] Roofs and facades on one scale; any exception is labelled on the image
-- [ ] `emit_cell_tris=True` only for the building or export that needs exact cells
+- [ ] Clip surface textures to their outlines.
 - [ ] Categorical analyses get a discrete colormap + a class legend, and no averaged indices
 - [ ] Perceptually uniform colormap; diverging only where zero is a real midpoint, and centred
 - [ ] North is up, and the overlay uses `result.bounds` uncropped

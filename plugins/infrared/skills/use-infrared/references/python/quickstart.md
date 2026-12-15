@@ -4,15 +4,11 @@ Install, set the key, run one analysis on your own building, read the result.
 This page shows the shape of the code. For each call, the docs page has the full detail.
 
 - Guide: <https://infrared.city/docs/sdk/> (one file: <https://infrared.city/docs/sdk/sdk.md>)
-- Client reference: <https://infrared.city/docs/sdk/1.0/python/sdk/index.md>
+- Client reference: <https://infrared.city/docs/sdk/python/>
 
 ## Install and key
 
-```bash
-pip install infrared-sdk                 # Python 3.9 or later
-pip install "infrared-sdk[geodata]"      # only to read public buildings, trees and ground
-export INFRARED_API_KEY=...              # the client reads this; never put the key in code, a repo or a log
-```
+[Install the SDK](../install-1.3.md) and set `INFRARED_API_KEY`.
 
 Load the key from your environment so that you can share the script safely.
 
@@ -44,8 +40,8 @@ client = InfraredClient()
 # 4. The request. Sky view factor needs no weather and no time period.
 request = SvfModelRequest(analysis_type=AnalysesName.sky_view_factors)
 
-# 5. Preview first. It is free: it sends no job (1.3 reads the price list over the network).
-preview = client.preview_area(polygon, payload=request, buildings=buildings)
+# 5. Check the planned job count and price. No job starts.
+preview = client.preview_area(polygon, payload=request, buildings=buildings, exact=True)
 print(preview.would_bill_jobs, preview.estimated_cost_tokens)
 
 # 6. Run. The SDK tiles the area, uploads, polls and merges for you.

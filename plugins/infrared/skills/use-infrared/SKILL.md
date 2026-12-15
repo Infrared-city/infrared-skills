@@ -3,8 +3,9 @@ name: use-infrared
 description: >-
   Run urban climate and building simulations with the Infrared SDK in Python
   or TypeScript. Use for wind, pedestrian wind comfort (Lawson/PWC), sun
-  hours, daylight, sky view factor (SVF), solar radiation, UTCI, thermal
-  comfort, heat stress, overheating or an energy question on a site or
+  hours, daylight, sky view factor (SVF), solar radiation, PV yield, view-out,
+  wall surface temperature, UTCI, heat stress, thermal comfort,
+  overheating or energy use on a site or
   building model. Read ground maps, facade or roof results, room values
   and result legends. Edit a saved city and compare design variants.
   Plan a climate app, dashboard or plugin for the web, Bentley iTwin,
@@ -19,16 +20,19 @@ license: Apache-2.0
 
 ## What Infrared is
 
+See the [SDK 1.3 overview](references/sdk-1.3-overview.md) for all models and workflows.
+
+This skill is for SDK 1.3. For SDK 1.0 or 1.1 use the skill on the main branch of Infrared-city/infrared-skills (plugin 1.0.x); for 0.5.x use branch sdk-0.5.x.
+
 Infrared City is a climate intelligence layer for the built environment.
 It lets developers and AI agents add climate simulation to their own tools.
-Give it a site model (your own geometry, or public data as a fallback); it
+Give it a site model. Use your own geometry or public data. It
 returns maps on the ground, values on facades and roofs, or results for
 single rooms.
 
-- **SDK** in Python (`pip install infrared-sdk`) and TypeScript
-  (`npm install @infrared-city/infrared-sdk`). It cuts large areas into
-  tiles, sends the jobs, and merges the results.
-- **Saved city (1.3 preview):** a project with design variants. An edit
+- The [SDK](references/install-1.3.md) for Python and TypeScript cuts large
+  areas into tiles, sends the jobs and merges the results.
+- A [saved city](references/saved-city.md) keeps design variants. An edit
   runs the affected tiles again.
 - **Platform** at <https://platform.infrared.city>: upload and view
   without code, and manage the API key and tokens.
@@ -42,11 +46,13 @@ single rooms.
 | `daylight-availability` | What share of the selected time has enough daylight? | % | Ground, facades, roofs | [03](references/analyses/03-daylight-availability.md) |
 | `direct-sun-hours` | How many hours of direct sun? | h | Ground, facades, roofs | [04](references/analyses/04-direct-sun-hours.md) |
 | `sky-view-factors` | How open is the sky? | % | Ground, facades, roofs | [05](references/analyses/05-sky-view-factors.md) |
-| `solar-radiation` | How much solar energy arrives? | kWh/m² | Ground, facades, roofs | [06](references/analyses/06-solar-radiation.md) |
+| `solar-radiation` | How much energy arrives? What is the PV yield? | kWh/m², kWh per panel | Ground, facades, roofs, panels | [06](references/analyses/06-solar-radiation.md) |
 | `thermal-comfort-index` | How does it feel outside (UTCI)? | °C | Ground | [07](references/analyses/07-thermal-comfort-utci.md) |
 | `thermal-comfort-statistics` | For how long is it comfortable, hot or cold? | % of time | Ground | [08](references/analyses/08-thermal-comfort-statistics.md) |
 | `daylight-factor` (beta) | Daylight in a room under an overcast sky | % | Rooms | [10](references/analyses/10-interior-daylight-factor.md) |
 | `energy-balance` (beta) | Heating and cooling need or hourly room temperatures in a heat wave | kWh, °C | Rooms | [12](references/analyses/12-interior-energy-balance.md) |
+| `view-out` (experimental) | What can you see from each facade? | %, m | Facades | [13](references/analyses/13-view-out.md) |
+| `wall-surface-temperature` (experimental) | How hot are the walls and how does the street feel? | °C | Walls, ground | [14](references/analyses/14-wall-surface-temperature.md) |
 
 Sensors on facades, roofs and terrain: [09](references/analyses/09-facade-terrain.md).
 Terrain and far shade: [11](references/analyses/11-terrain-and-context.md).
@@ -54,37 +60,33 @@ Inputs per analysis: [analyses-at-a-glance](references/analyses-at-a-glance.md).
 What a designer can change and what it moves (geometry, trees, materials,
 installations, rooms, heat-wave operations, weather and settings):
 [design-parameters](references/design-parameters.md).
-Infrared also runs 3D wind fields and flood depth as beta services; ask
-Infrared for access.
 
 ## Read first
 
+- Choose a model in the [SDK 1.3 overview](references/sdk-1.3-overview.md).
+  [Install and check the SDK](references/install-1.3.md) or read the
+  [migration table](references/migrating-to-1.3.md).
 - Before any simulation: [essentials](references/essentials.md). It covers
   coordinates, inputs, tiles and cost, and the mistakes that still run and
   bill but give a wrong result.
-- When you use anything marked **1.3** or **(preview)**:
-  [versions-and-preview](references/versions-and-preview.md).
-- **Do not write SDK calls from memory.** The API changes between versions.
-  Read the page for your task below.
+- Read the page for your task before you write the calls.
 
 ## Preflight before a paid run
 
 ```
-- [ ] Use the stable package unless the user asked for a preview.
-      Never install test builds for a user. They can change costs and results.
+- [ ] Check the installed package against the install page.
 - [ ] Use the default (production) endpoint. Set INFRARED_BASE_URL only
       if Infrared gave you another endpoint.
 - [ ] Keep INFRARED_API_KEY out of code, files, logs and the frontend.
-- [ ] Check the SDK version. Energy balance and saved cities need a 1.3 build.
 - [ ] Use [lon, lat] and meshes in metres, z up, from the SW corner of the bounds.
 - [ ] Draw the inputs together and check their positions.
-- [ ] Supply weather and a window for UTCI, comfort statistics and solar
-      radiation, hourly wind for PWC and a full year for energy balance.
-- [ ] For UTCI, supply trees and ground materials. In 1.0 set physics="advanced".
+- [ ] Supply weather and a window for UTCI, wall temperature, comfort
+      statistics and solar radiation, hourly wind for PWC and a full year for energy balance.
+- [ ] For UTCI, supply trees and ground materials. The default is advanced.
 - [ ] Keep the sun hours window inside daylight hours.
 - [ ] Name a variant for saved-city edits.
-- [ ] Call preview_area with payload= and the same layers. Check the budget.
-      In 1.3 use exact=True and set max_tokens near 1.2 times the price.
+- [ ] Call preview_area with payload= and the same layers, or project.price.
+      Use exact=True for the plan. Set max_tokens within the budget.
 - [ ] Read grid values with physical_grid() or areaGridValuesF32.
       Never read raw arrays. Their stored types can give plausible wrong values.
 ```

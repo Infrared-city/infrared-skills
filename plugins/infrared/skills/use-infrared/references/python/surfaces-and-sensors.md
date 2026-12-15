@@ -18,10 +18,7 @@ direct sun hours and daylight availability. UTCI, thermal comfort
 statistics (TCS) and wind take no facade or point sensors.
 You cannot use `analysis_surfaces` and `sensor_points` in one request.
 
-Docs: [Facade and roof runs](https://infrared.city/docs/sdk/1.0/sdk.md) (chapters "Facade and roof runs" and
-"Draw facade and roof results fast"),
-[Facade layout](https://infrared.city/docs/sdk/1.0/python/facade_layout/index.md),
-[Analyses](https://infrared.city/docs/sdk/1.0/python/analyses/index.md).
+See [Facade and roof results](https://infrared.city/docs/sdk/#facade-and-roof-runs).
 
 ## Facades and roofs
 
@@ -49,7 +46,7 @@ request = SvfModelRequest(
 
 # Pass payload= and buildings=. Without them the job count is too low,
 # because a big facade run splits into batches, and each batch is one billed job.
-preview = client.preview_area(polygon, payload=request, buildings=buildings)
+preview = client.preview_area(polygon, payload=request, buildings=buildings, exact=True)
 print(preview.would_bill_jobs, "jobs,", preview.sensor_count, "sensors")
 
 result = client.run_area_and_wait(request, polygon, buildings=buildings)
@@ -103,8 +100,8 @@ print(out["output"])                               # one value per point, same o
 
 Use `ground_geometry` for terrain. The ground grid then drapes onto it.
 Without `ground_geometry`, the ground is a flat plane at z = 0, with no error.
-`context_geometry` holds far objects that only cast shade. In 1.0 it reaches 128 m past a tile.
-An object inside the analysed tile goes in as a building, not as context: in SDK 1.3 the tile and
+`context_geometry` holds far objects that only cast shade.
+An object inside the analysed tile goes in as a building, not as context: the tile and
 its margin get no context, so the SDK leaves those triangles out (warning `CONTEXT_IN_DETAIL_ZONE`).
 It needs terrain, facade sensors or own points beside it.
 
@@ -144,7 +141,7 @@ A building mesh that comes from a BIM solid terrain: keep only the up-facing tri
 | Limit | Value |
 |---|---|
 | Own sensor points in one job | 300,000 |
-| Facade sensors in one batch | about 250,000 (the SDK plans more batches) |
+| Facade sensors in one batch | Varies by analysis. Check the exact plan. |
 | Terrain triangles in one request | 500,000 |
 | Triangles in one tile scene (all layers) | 5,000,000 |
 | One request | 64 MiB |

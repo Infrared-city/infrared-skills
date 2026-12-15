@@ -51,7 +51,7 @@ January first. Keep the winter window together. A full-year window is normal for
 | solar radiation | yes | direct and diffuse radiation |
 | UTCI, TCS | yes (dark hours allowed) | 7 columns |
 | pedestrian wind comfort | yes (to cut the weather) | wind speed and direction lists |
-| [Energy balance](analyses/12-interior-energy-balance.md) (1.3) | Full year | Hourly weather for the year and the site location |
+| [Energy balance](analyses/12-interior-energy-balance.md) | Full year | Hourly weather for the year and the site location |
 
 ## Pitfalls
 

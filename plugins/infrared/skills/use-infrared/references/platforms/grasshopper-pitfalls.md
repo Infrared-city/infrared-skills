@@ -21,7 +21,7 @@ wait freezes Rhino for the whole run. Wait on a worker and draw on the UI thread
 
 | Symptom | Likely cause | What helps |
 |---|---|---|
-| New methods are missing | Another component imported an old SDK first | Check the version and file path. Use one install and restart Rhino. |
+| New methods are missing | Another component imported a different SDK first | Check the version and file path. Use one install and restart Rhino. |
 | Opening a file starts a paid job | Run was saved ON | Record the initial value. Start on the next OFF to ON change. |
 | The canvas freezes | The solve waits for the server | Wait on a worker. Use the UI thread for the document and drawing. |
 | Each progress update runs downstream components | Each update schedules a solve | Repaint the label. Schedule one solve at the end. |
@@ -37,9 +37,9 @@ wait freezes Rhino for the whole run. Wait on a worker and draw on the UI thread
 | Symptom | Likely cause | What helps |
 |---|---|---|
 | Buildings miss the grid | Wrong units, axes or origin | Check metres, z up and the south-west corner of the site bounds. |
-| Wind ignores the hill | Wind and PWC use flat ground | Omit terrain. In 1.3, look for `WIND_GEOMETRY_MOVED_TO_GROUND`. |
-| Wind has seams | The 1.0 merge crops overlaps | Use [directional blending](../analyses/01-wind-speed.md). It is the default in 1.3. |
-| A large building fails | Its sensors cannot split across jobs | Increase `surface_grid_size` and preview again. |
+| Wind ignores the hill | Wind and PWC use flat ground | Omit terrain. Look for `WIND_GEOMETRY_MOVED_TO_GROUND`. |
+| Wind has seams | Check the merge settings | Use the default [directional blend](../analyses/01-wind-speed.md). |
+| A large building fails | Check `FACADE_BUILDING_TOO_LARGE` | Increase `surface_grid_size` and preview again. |
 | Walls look dark | Bright roofs set the scale | Choose one scale from wall cells across variants. |
 | Many faces have zero direct sun | They face away from the sun or touch other solids | Check orientation and contact before changing geometry. |
 | Room daylight is near zero | Missing openings or a low sensor plane | Check windows in the wall plane and `analysis_height` against sill height. |

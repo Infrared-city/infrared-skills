@@ -6,7 +6,7 @@
 - [Ground](#3-ground-materials-with-irrigated-grass) · [Installations](#4-installations-sail-pv-canopy-green-layer-louvres) · [PV yield](#5-pv-yield-of-a-canopy-solar-radiation)
 - [TypeScript](#6-the-same-in-typescript) · [Checks](#settings-with-no-effect-check-before-you-report)
 
-Complete, copy-paste examples for SDK 1.3 (preview). Each block runs after the one before it (one site, one
+Complete, copy-paste examples. Each block runs after the one before it (one site, one
 courtyard). Read [run-model](run-model.md) first: base URL, request fields and call arguments.
 
 ![Installations in a street section and which models see them](images/installations-section.svg)
@@ -133,7 +133,7 @@ ground = {
 
 Installations are thin, two-sided pieces: `{id: {coordinates, indices, material}}` in metres,
 the frame of the buildings. They shade; they get no sensors. Give **both faces** (the second
-triangle pair below). With terrain and `terrain_alignment` unset in SDK 1.3, roof pieces move
+triangle pair below). With terrain and `terrain_alignment` unset, roof pieces move
 with their building and ground pieces seat on the terrain.
 
 ```python
@@ -197,7 +197,7 @@ request = utci_request(installations={**installations, **glass})
 
 ## 5. PV yield of a canopy (solar radiation)
 
-Use `SolarRadiationModelBaseRequest` in SDK 1.3 — it accepts `analysis_surfaces`,
+Use `SolarRadiationModelBaseRequest` — it accepts `analysis_surfaces`,
 `surface_grid_size`, `ground_geometry`, and `installations` directly.
 
 ```python
@@ -258,7 +258,7 @@ const grid = areaGridValuesF32(result as AreaResult);
 console.log(grid.length, (result as any).warnings);
 ```
 
-In SDK 1.3, `installations` can go in the options `{ buildings, installations }` or on the request
+`installations` can go in the options `{ buildings, installations }` or on the request
 (not both). Material keys are kebab-case (`pv-efficiency`): camelCase `pvEfficiency` is removed with `MATERIAL_FIELD_INVALID`.
 
 ## Settings with no effect (check before you report)
@@ -267,7 +267,7 @@ In SDK 1.3, `installations` can go in the options `{ buildings, installations }`
 |---|---|
 | `transmittance` for sun hours or SVF | Both read the shape. Check the effect of transmission separately. |
 | `roof-material` with `physics=None` (`standard`) | Ignored, `ROOF_MATERIAL_ADVANCED_ONLY` |
-| `physics="advanced"` in a daytime window | Almost no change at street level (default in 1.3; shines after sunset) |
+| `physics="advanced"` in a daytime window | Almost no change at street level (most useful after sunset) |
 | A tree with no `height` / `crownDiameter` | Silent defaults of 6 m / 4 m. An invalid size gives `TREE_SIZE_DEFAULTED` |
 | Lawn on top of an asphalt layer | Can be ignored, no warning |
 | `light-paint` facade | Cooler wall only; no reflected-sun penalty, no warning |

@@ -16,27 +16,25 @@ whole polygon. A building beyond the edge is placed at the edge height.
 A BIM terrain solid is closed. `ground_geometry` wants the top surface only. Keep the up-facing
 triangles (normal z above 0.5) and drop the bottom cap and the skirt.
 
-In SDK 1.3, when `terrain_alignment` is unset and `ground_geometry` is given, the SDK samples your
+When `terrain_alignment` is unset and `ground_geometry` is given, the SDK samples your
 buildings: z = 0 scenes are auto-seated onto terrain before any job (towers keep podiums, roof
 installations follow roofs, ground installations and trees go onto terrain); already-seated scenes
-stay as-is; mixed scenes stay as supplied and emit `TERRAIN_ALIGNMENT_UNCLEAR`. On wind models, `terrain_alignment` has
-no effect (raised buildings move to z = 0 with `WIND_GEOMETRY_MOVED_TO_GROUND`). For UTCI and TCS,
+stay as-is; mixed scenes stay as supplied and emit `TERRAIN_ALIGNMENT_UNCLEAR`. For UTCI and TCS,
 include the site materials and trees as well as the terrain.
 
-SDK 1.0 defaults to `as-is`. Set `terrain_alignment="auto-align"` for buildings at z = 0.
-For thermal requests in Python 1.0, set both terrain fields after `from_weatherfile_payload`.
-In 1.3 you can put them in the [base request](07-thermal-comfort-utci.md).
+For thermal runs, set the terrain fields in the [base request](07-thermal-comfort-utci.md).
 
-The four solar analyses, UTCI and TCS take terrain. Wind and PWC take no `ground_geometry`.
+Wind and PWC ignore `terrain_alignment`. The SDK lowers raised buildings
+for flat-ground wind calculations. Check `WIND_GEOMETRY_MOVED_TO_GROUND`.
 For room models, see [energy balance](12-interior-energy-balance.md).
 
 ## `terrain_alignment`
 
 | Mode | What happens | Use when |
 |---|---|---|
-| unset (SDK 1.3) | Auto-detects: seats z = 0 scenes on terrain (with roof/ground installations and trees), leaves seated scenes as-is, warns on mixed scenes | Default in SDK 1.3 |
+| unset | Auto-detects: seats z = 0 scenes on terrain (with roof/ground installations and trees), leaves seated scenes as-is, warns on mixed scenes | Default |
 | `"as-is"` | Trusts your geometry. No seating, no check | Your model already sits on its terrain and you want no auto-seating |
-| `"auto-align"` | Seats every solid on the local ground, with a 0.5 m skirt | Buildings at z = 0 on a real terrain (required explicitly on SDK 1.0) |
+| `"auto-align"` | Seats every solid on the local ground, with a 0.5 m skirt | Buildings at z = 0 on a real terrain |
 | `"assume-aligned"` | Checks only. A base outside terrain -1.5 to +1.0 m refuses the job (422, with the offenders) | You want a mismatch to fail loud |
 
 No mode moves the sensors: with terrain, the grid always drapes onto it. The modes change what happens to the solids.
@@ -55,7 +53,7 @@ Run a plain grid analysis with `ground_geometry`. The 1 m grid drapes onto the r
 
 ## Far shade and `context_reach_m`
 
-The 1.1 preview line introduced far shade and context reach. They apply
+Far shade and context reach apply
 to sun hours, solar radiation, sky view, daylight availability and thermal
 comfort. Room runs can also use distant shade for daylight and energy.
 Set `context_reach_m` on `run_area`, `preview_area` or `Project.update`
@@ -73,9 +71,6 @@ Set `context_reach_m` on `run_area`, `preview_area` or `Project.update`
   margin (the detail zone) get no context, because context there would double the detailed buildings.
   The SDK leaves out the `context_geometry` triangles in that zone: they give no shade, and the run
   warns `CONTEXT_IN_DETAIL_ZONE`. Use terrain for a nearby hill and `context_geometry` for a distant hill.
-
-SDK 1.0: a tile reads geometry only 128 m past its edge. An object farther away gives no shade and
-no error, also `context_geometry`.
 
 `terrain_context_margin_m` on `run_area` widens the terrain slice for valley and escarpment sites;
 the payload grows with the square of the reach.

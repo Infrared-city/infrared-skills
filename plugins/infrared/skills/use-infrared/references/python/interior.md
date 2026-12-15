@@ -3,19 +3,17 @@
 ## Contents
 
 - [Nested entities](#the-one-trap-nested-entities) · [Daylight factor](#daylight-factor-a-room) · [Large floors](#large-floors-run-in-parts)
-- [Energy balance](#energy-balance-sdk-13)
+- [Energy balance](#energy-balance)
 
 Two models for rooms. Both are Beta. One building: `client.analyses.run_and_wait(request)`.
-SDK 1.3 also runs both on an area with `run_area_and_wait` (see "Energy balance" below).
+The SDK also runs both on an area with `run_area_and_wait` (see "Energy balance" below).
 
 - **Daylight factor**: the daylight at points in a room, in %, under a CIE overcast sky.
   It needs no weather and no time.
-- **Energy balance**: the heating and cooling energy need of each room (SDK 1.3: an hourly room model).
+- **Energy balance**: the heating and cooling energy need of each room (hourly model).
   Keep one building whole in one request.
 
-Docs: [Interior (Beta)](https://infrared.city/docs/sdk/1.0/sdk.md) (chapter "Interior"),
-[Interior helpers](https://infrared.city/docs/sdk/1.0/python/interior/index.md),
-[Analyses](https://infrared.city/docs/sdk/1.0/python/analyses/index.md).
+See [Interior](https://infrared.city/docs/sdk/#interior-beta).
 Details of the daylight inputs: [../analyses/10-interior-daylight-factor.md](../analyses/10-interior-daylight-factor.md).
 
 ## The one trap: nested entities
@@ -52,7 +50,7 @@ barriers = {
 }
 
 # A window is an opening, not a hole. Keep the wall. Put the opening in the wall plane,
-# 1 cm inside. glazing_transmittance is the light transmittance, 0 to 1 (SDK 1.0: opening_factor).
+# 1 cm inside. glazing_transmittance is the light transmittance, 0 to 1.
 windows = {"window-s": to_interior_entity(
     quad((2, 0.01, 0.9), (4, 0.01, 0.9), (4, 0.01, 2.9), (2, 0.01, 2.9)),
     category="window", glazing_transmittance=0.7)}
@@ -100,10 +98,9 @@ except PartsRunError as exc:
     result = client.analyses.run_and_wait(request, retry_from=exc.schedule)
 ```
 
-## Energy balance (SDK 1.3)
+## Energy balance
 
-Use SDK 1.3 for energy. The hourly model refuses the monthly request from 1.0.0.
-The 1.3 model is hourly. It needs the location and one year of hourly weather. On an area, the SDK makes
+The hourly model needs the location and one year of hourly weather. On an area, the SDK makes
 the rooms from each building mesh (`zoning={"mode": "storeys"}`, the default, or `"perimeter-core"`).
 
 ```python
@@ -118,5 +115,5 @@ table = energy.buildings()        # an EnergyAreaResult: one row for each buildi
 The result is the energy **need** (kWh), not delivered energy: no boiler, heat pump or chiller
 efficiency applies. Your own rooms: `analytical_model=` (for example `read_gbxml("office.xml")`).
 Settings: `energy_settings=EnergySettings(construction_preset=..., use_preset=...)`;
-`list_energy_presets()` lists the presets. `preview_area` gives a rough price; `exact=True` the exact one.
-See [hourly energy balance](../analyses/12-interior-energy-balance.md) for the 1.3 inputs.
+`list_energy_presets()` lists the presets. Use `preview_area` with `exact=True` for the full plan.
+See [hourly energy balance](../analyses/12-interior-energy-balance.md) for the inputs.

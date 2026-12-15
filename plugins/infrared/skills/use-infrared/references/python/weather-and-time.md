@@ -9,9 +9,7 @@ Thermal comfort, solar radiation and pedestrian wind comfort read weather.
 Direct sun hours and daylight availability need a time period and a location, but no weather array.
 Sky view factor and wind speed need neither.
 
-Docs: guide chapter "Your inputs" (<https://infrared.city/docs/sdk/1.0/sdk.md>),
-[Layers (weather)](https://infrared.city/docs/sdk/1.0/python/layers/index.md),
-[Models](https://infrared.city/docs/sdk/1.0/python/models/index.md).
+See [Weather and time window](https://infrared.city/docs/sdk/#weather-and-time-period).
 
 ## Time period
 
@@ -108,7 +106,7 @@ solar = SolarRadiationModelRequest.from_weatherfile_payload(
 print(len(winter_rows), "winter hours")      # 990
 ```
 
-In 1.0, set `physics="advanced"` for UTCI. The 1.3 default is `advanced`.
+The default for UTCI is `physics="advanced"`.
 The air temperature comes from the weather file.
 Comfort materials are optional fields on the UTCI and TCS request:
 `wall_albedo`, `wall_absorptivity`, `canopy_transmissivity`, `ground_albedo`, `ground_dt_max`.

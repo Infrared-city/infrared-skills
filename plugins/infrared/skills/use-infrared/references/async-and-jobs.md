@@ -8,10 +8,7 @@
 Most apps need only `run_area_and_wait` (`runAreaAndWait`). It tiles, uploads, submits,
 polls and merges. Read this page when a run must survive a restart, a deploy or a closed tab.
 
-Reference: [Python client](https://infrared.city/docs/sdk/1.0/python/sdk/index.md),
-[tiling](https://infrared.city/docs/sdk/1.0/python/tiling/index.md),
-[webhooks](https://infrared.city/docs/sdk/1.0/python/webhooks/index.md),
-guide chapter "Cost and retry" in <https://infrared.city/docs/sdk/1.0/sdk.md>.
+See [Cost and retry](https://infrared.city/docs/sdk/#cost-and-retry).
 
 ## Which call?
 
@@ -105,7 +102,7 @@ TypeScript has the same steps: `runArea`, `checkAreaState`, `mergeAreaJobs`,
 
 ## Webhooks
 
-SDK 1.0 supports webhooks. A webhook tells your server that a job ended. It does not
+A webhook tells your server that a job ended. It does not
 carry the result: you still merge with the SDK.
 
 ```python
@@ -139,5 +136,5 @@ async def infrared_hook(request: Request) -> dict:
 ## See also
 
 - [python/errors-and-retries.md](python/errors-and-retries.md): every error type.
-- [throughput-and-limits.md](throughput-and-limits.md): jobs per second, tile caps, tokens.
+- [throughput-and-limits.md](throughput-and-limits.md): jobs per second and spending limits.
 - [building-fast-apps.md](building-fast-apps.md): one client, preview first, let the SDK poll.

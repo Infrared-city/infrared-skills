@@ -21,24 +21,18 @@ building, increase the spacing and preview again.
 
 Preview each analysis with the same polygon, geometry and settings
 that you will use for the run. Preview sends no simulation job.
-As a rough guide, 6 km² can take about 25 solar tiles or about 100
-wind tiles. Pedestrian wind comfort (PWC) and `advanced-wind` jobs cost
-about 5 times as much as a grid job. The supporting wind windows are
-free. The exact preview for your inputs sets the budget.
 
-- In SDK 1.0, check `would_bill_jobs` and `estimated_cost_tokens`.
-  Over 100 tiles, use `max_tiles_override` or `maxTilesOverride`.
-- In SDK 1.3, the fast preview is an estimate. Use `exact=True` in
-  Python or `exact: true` in TypeScript for an exact plan. Set
-  `max_tokens` or `maxTokens` to cap spend. The old tile override
-  is deprecated.
+- Check the planned jobs and tokens. Use `exact=True` in Python or
+  `exact: true` in TypeScript. The default price is an estimate.
+- Set `max_tokens` or `maxTokens` within the budget. The cap applies
+  to first sends. Allow for retries of failed jobs.
 - For repeated runs, check [job retention](saved-city.md#price-cache-and-repeats).
   Sharing geometry across analyses reduces uploads. Each analysis
   still has its own jobs.
 
 ## Find the slow step
 
-An SDK 1.3 area run defaults to about 100 paid jobs per second per API
+An area run defaults to about 100 paid jobs per second per API
 key. This limit applies to area runs. Saved city runs have no such cap.
 Use `max_requests_per_second` in Python or `maxRequestsPerSecond` in
 TypeScript to change the rate. Zero removes the SDK limit.

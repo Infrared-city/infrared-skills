@@ -90,8 +90,7 @@ query, coordinate conversion and tile decoders.
 - **Ground** results drape on the terrain as an image or tiles. Check the
   orientation on a known building. Grid row 0 is south. XYZ tiles
   count from the north.
-- **Facades and roofs** come from the saved city (1.3 preview; see
-  [versions-and-preview](../versions-and-preview.md)) as meshopt-compressed tiles. Decoding them
+- **Facades and roofs** come from the [saved city](../saved-city.md) as meshopt-compressed tiles. Decoding them
   in the backend and writing plain GLB lets the renderer show them under
   the content security policy. Attach them as a reality model.
 - **View depth.** The viewport fits its depth range to the iModel's

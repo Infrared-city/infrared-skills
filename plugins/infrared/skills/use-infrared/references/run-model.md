@@ -7,11 +7,7 @@ comes back. Every example on the design pages uses the same shape.
 
 ## 1. Install, key, base URL
 
-```bash
-pip install infrared-sdk                       # Python 3.9+
-npm install @infrared-city/infrared-sdk        # TypeScript, Node 18+
-export INFRARED_API_KEY=...                    # load from your secret store
-```
+[Install the SDK](install-1.3.md) and load `INFRARED_API_KEY` from your secret store.
 
 The default base URL is **production**: `https://api.infrared.city/v2`. It bills your account.
 To use another base URL, set it in one of three places. The order is: constructor argument, then the
@@ -41,7 +37,7 @@ result = client.run_area_and_wait(request, polygon, buildings=..., vegetation=..
 | The request (payload) | `analysis_type`, weather and `time_period`, `physics`, `analysis_surfaces`, `ground_geometry`, `context_geometry`, comfort materials | Fields of the request object |
 | The call | `polygon` (lon/lat), `buildings`, `vegetation`, `ground_materials`, `installations` | Arguments of `run_area_and_wait` (TS options object) |
 
-**`installations` in SDK 1.3:** pass as `installations=` on `run_area` / `run_area_and_wait` (TS `{ installations }`), via `layers={"installations": ...}`, **or** on the request payload. Choose one place.
+**`installations`:** pass as `installations=` on `run_area` / `run_area_and_wait` (TS `{ installations }`), via `layers={"installations": ...}`, **or** on the request payload. Choose one place.
 
 What the SDK does for you:
 
@@ -52,7 +48,7 @@ What the SDK does for you:
    raises `AreaRunError`. Server-failed jobs are refunded automatically.
 
 **Preview first.** Pass the same payload and layers as the run. Without the payload,
-Python can price a wind grid. See [preview by version](throughput-and-limits.md#check-the-price)
+Python can price a wind grid. See [price check](throughput-and-limits.md#check-the-price)
 and [when a repeat costs money](saved-city.md#price-cache-and-repeats).
 
 ## 3. What comes back

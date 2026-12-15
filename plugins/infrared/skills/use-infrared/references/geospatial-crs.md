@@ -10,7 +10,7 @@ The SDK takes **WGS84 longitude/latitude in degrees, `[lon, lat]`** (GeoJSON, RF
 Convert projected coordinates first. A latitude outside the valid range fails,
 but swapped values inside the range can put the site in the wrong country.
 
-Use this page for real GIS or CAD data (Shapefile, GeoPackage, GeoTIFF, Rhino, IFC). Guide chapter "Coordinates": <https://infrared.city/docs/sdk/1.0/sdk.md>.
+Use this page for real GIS or CAD data (Shapefile, GeoPackage, GeoTIFF, Rhino, IFC). Guide chapter "Coordinates": <https://infrared.city/docs/sdk/sdk.md>.
 
 ## The frames
 
@@ -83,24 +83,22 @@ your terrain and your buildings counts. Public buildings carry a height, not a g
 For solar and thermal analyses, give the terrain as `ground_geometry`.
 The ground stays flat at z = 0 without it.
 
-- SDK 1.0 uses `as-is` by default. For buildings at z = 0, set
-  `terrain_alignment="auto-align"` to place them on your terrain.
-- In SDK 1.3, leaving the field unset places z = 0 scenes on the terrain.
+- The SDK places buildings that start at z = 0 on the terrain by default.
   Buildings already on the terrain stay in place. Check mixed scenes for
   `TERRAIN_ALIGNMENT_UNCLEAR`.
 - Use `as-is` to keep heights without a check, `auto-align` to place solids,
   or `assume-aligned` to reject a mismatch. These modes affect solids.
   The sensor grid follows the terrain in all three modes.
 
-Wind and pedestrian wind comfort take no terrain. In 1.3 they ignore
-`terrain_alignment` and move raised buildings to z = 0.
+Wind and pedestrian wind comfort use height above ground. The SDK
+ignores `terrain_alignment` for both.
 See [terrain and context](analyses/11-terrain-and-context.md).
 
 ### Surface UV frames (results)
 
 Each facade or roof surface has `origin`, `u_axis` and `v_axis` in metres. The outward normal
 is `u_axis x v_axis`. With x east and y north, the compass bearing of a facade is
-`degrees(atan2(n[0], n[1])) % 360`. Cell centres, textures and `cell_tris`:
+`degrees(atan2(n[0], n[1])) % 360`. Cell centres, textures and render buffers:
 [surface-results-integration.md](surface-results-integration.md).
 
 ## "My geometry is in the wrong place"
@@ -113,8 +111,8 @@ Nothing below raises an error. Work down the table.
 | Everything mirrored about the diagonal | `[lat, lon]` swap, or `pyproj` without `always_xy=True` |
 | Trees or ground materials far from the site | Metre values given where lon/lat is expected |
 | Grid and surfaces a constant few metres off the buildings | Polygon corner is not your `(0, 0)`. See the frame rule. |
-| Site too bright; far blocks cast no shade | Negative-coordinate buildings filtered out, or (SDK 1.0) an occluder more than 128 m past the tile |
-| Buildings float above or sink into terrain | Check the shared height reference and the alignment mode for your SDK version |
+| Site too bright | Check for missing distant buildings and terrain. Keep buildings with negative local coordinates. |
+| Buildings float above or sink into terrain | Check the shared height reference and the alignment mode |
 | Overlay squashed toward the south-west | Placed with the polygon bounds, not `result.bounds` |
 | Exported GeoTIFF upside down | Row 0 of the grid is south; row 0 of a GeoTIFF is north: `np.flipud` |
 
@@ -251,7 +249,7 @@ For a metric raster, reproject the file (`gdalwarp -t_srs EPSG:326xx`).
 - `POLYGON Z`: drop the z with `shapely.force_2d`.
 - Buffers or snapping in metres: do them in the UTM zone of the site, then go back to WGS84.
 - Polygons over the antimeridian or above 70 degrees latitude: not supported.
-- For large sites, check the [price and limits for your SDK version](throughput-and-limits.md).
+- For large sites, check the [price and limits](throughput-and-limits.md).
 
 ## See also
 

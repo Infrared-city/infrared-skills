@@ -2,7 +2,7 @@
 
 Use a report page for a reader who wants a map. Use a read link for
 someone who has a viewer. Both use a [saved city](saved-city.md) in
-Infrared storage and the [1.3 preview](versions-and-preview.md).
+Infrared storage.
 
 ## Create a report page
 

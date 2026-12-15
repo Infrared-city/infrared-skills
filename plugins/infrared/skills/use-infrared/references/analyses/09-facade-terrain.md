@@ -4,8 +4,9 @@ Move the sensors from the ground to the building shells, or to points that you g
 Call code: [../python/surfaces-and-sensors.md](../python/surfaces-and-sensors.md).
 Terrain and shade from far objects: [11-terrain-and-context.md](11-terrain-and-context.md).
 
-Only four analyses take these fields: `sky-view-factors`, `solar-radiation`, `direct-sun-hours`,
-`daylight-availability`. UTCI, TCS and wind refuse them.
+Use separate requests for facade and point sensors with `sky-view-factors`,
+`solar-radiation`, `direct-sun-hours` and `daylight-availability`. [View-out](13-view-out.md) uses facades only.
+UTCI, TCS and wind refuse these sensor modes.
 
 ## Where the sensors go
 
@@ -43,14 +44,13 @@ goes in as a building, not as context (the SDK leaves out context there, warning
 - `sensor_points`: `[x, y, z]` in the metre frame, up to 300,000 for each job.
   `sensor_normals`: one non-zero normal for each point (optional).
 - `analysis_surfaces` and `sensor_points` exclude each other.
-- `emit_cell_tris` is off by default. It adds exact cell outlines and makes the answer much larger.
-  Turn it on for one selected building or for an export.
+- Use `result.columns.render_buffers()` to draw the surfaces.
 - `max_sensors_per_job` lowers the sensors in one batch. On very fine meshes, lower it or raise
   `surface_grid_size`: the estimate can under-count and the job is refused (422).
 
 ## Cost
 
-A facade run is split into batches of at most about 250,000 sensors. Each batch is one billed job.
+The SDK groups facade sensors into batches. Check the planned jobs for the analysis.
 A tile with no target building sends no job. Use `preview_area(..., payload=, buildings=)` and
 read `would_bill_jobs`.
 
@@ -73,4 +73,4 @@ read `would_bill_jobs`.
 - Everything sits a few metres off: the polygon corner is not at (0, 0) ([../geospatial-crs.md](../geospatial-crs.md)).
 - `context_geometry` alone is refused. Put it beside terrain, facade sensors or own points.
 - 413 `REF_TOO_LARGE`: the request is over 64 MiB. Weld and simplify meshes ([../byo-inputs.md](../byo-inputs.md)).
-- A repeated facade run bills again in full.
+- A repeat can reuse a retained job. Check [repeat billing](../saved-city.md#price-cache-and-repeats).

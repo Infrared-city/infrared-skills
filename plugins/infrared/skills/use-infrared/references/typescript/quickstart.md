@@ -1,21 +1,16 @@
 # TypeScript quick start (Node)
 
-Package: `@infrared-city/infrared-sdk`, on the public npm registry (1.1.0 on 12 Dec 2026). The saved city (`client.project`) and area energy need 1.3.
-API detail: [TypeScript reference](https://infrared.city/docs/sdk/1.0/api/typescript/).
-Guide: [Quickstart](https://infrared.city/docs/sdk/1.0/#quickstart),
-[What comes back](https://infrared.city/docs/sdk/1.0/#what-comes-back).
+[Install the SDK](../install-1.3.md) and set `INFRARED_API_KEY`.
+API detail: [TypeScript reference](https://infrared.city/docs/sdk/api/typescript/).
+Guide: [Quickstart](https://infrared.city/docs/sdk/#quick-start),
+[What comes back](https://infrared.city/docs/sdk/#what-comes-back).
 
 ## Install
 
 ```bash
-npm install @infrared-city/infrared-sdk
 npm install hyparquet hyparquet-compressors   # only to read public Overture buildings
 npm install -D tsx
 ```
-
-If a global `~/.npmrc` maps `@infrared-city` to GitHub Packages, npm looks for
-the SDK there and not on npmjs.org. The install fails or gets an old version.
-Add a local `.npmrc` with `@infrared-city:registry=https://registry.npmjs.org`.
 
 ## The whole flow
 
@@ -44,8 +39,10 @@ const indices = [0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4,
 const buildings = { tower: { coordinates, indices } };
 // No model? Public data: const buildings = await client.buildings.getBuildingsInArea(polygon);
 
-// 4. Preview: free, no job (1.3 reads the price list). One tile = one billed job.
-const preview = client.previewArea(polygon, { analysisType: "sky-view-factors" });
+// 4. Check the price. This starts no job.
+const preview = await client.previewArea(polygon, {
+  payload: { analysisType: "sky-view-factors" }, buildings, exact: true,
+});
 console.log(`${preview.tileCount} tile(s), about ${preview.estimatedCostTokens} tokens`);
 
 // 5. Run: tiles, upload, submit, poll and merge in one call.
@@ -69,9 +66,8 @@ Tested output (1 tile): `rows: 512, cols: 512`, `bounds` = the tile in degrees,
 
 - **`initializeCore()` first.** Node loads the packaged WASM. In a browser pass a URL
   (`initializeCore({ url })`), see [map-grid.md](map-grid.md).
-- **Preview before every run.** `previewArea(polygon, { analysisType })` for a ground
-  grid. For a facade or roof run use `await client.previewAreaBatches(input, polygon, { buildings })`
-  (`plannedJobCount`, `sensorCount`): it bills per building batch, not per tile.
+- Check `plannedJobCount` and `estimatedCostTokens` before you run.
+  A facade or roof run bills per building batch.
 - **Use the helpers.** f16 grids hold half-float bits. `areaGridValuesF32(result)` and
   `surfaceValuesF32(columns)` give real values, NaN = no value.
 - **Grid orientation.** `gridShape = [rows, cols]`, row 0 = south, `bounds = [w, s, e, n]`.

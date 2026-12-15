@@ -17,7 +17,7 @@ Start from one of the two app shapes. This page adds storage and users to both.
 | Browser app | The SDK in a Web Worker on each user's device; a proxy holds the key | [../typescript/cloudflare-proxy.md](../typescript/cloudflare-proxy.md) |
 | Server app | Your Python service runs, merges and stores | [python-fastapi-app.md](python-fastapi-app.md) |
 
-Guide chapter "Serve many users": <https://infrared.city/docs/sdk/1.0/sdk.md>.
+Guide chapter "Serve many users": <https://infrared.city/docs/sdk/sdk.md>.
 
 ## The rules
 
@@ -118,7 +118,7 @@ def start_run(db, blobs, client, pool, user, request, polygon, buildings) -> dic
             return {"run_id": old.id, "cached": True}            # same inputs: no new bill
         if old:
             s.delete(old)
-        jobs = client.preview_area(polygon, payload=request, buildings=buildings).would_bill_jobs
+        jobs = client.preview_area(polygon, payload=request, buildings=buildings, exact=True).would_bill_jobs
         if balance(s, user.id) < jobs:
             raise PermissionError("not enough credits")          # HTTP 402 to your front end
         run = Run(id=uuid.uuid4().hex, user_id=user.id, input_hash=key,

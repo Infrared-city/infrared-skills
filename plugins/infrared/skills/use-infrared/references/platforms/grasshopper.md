@@ -7,23 +7,17 @@ the [model and the drawing](grasshopper-geometry-and-drawing.md) first.
 ## Load one copy of the SDK
 
 All Python 3 components in a Rhino session share one process. The first
-import selects the SDK for the others. When a new component seems to use
-an old API, check `infrared_sdk.__version__` and `infrared_sdk.__file__`.
+import selects the SDK for the others. Check `infrared_sdk.__version__`
+and `infrared_sdk.__file__` in Rhino.
 
-For a new component, put these lines at the top.
-
-```python
-#! python 3
-# r: infrared-sdk==1.0.0
-```
-
-For several components, install once with Rhino's Python. A system install
+Install once with Rhino's Python. A system install
 can give you a wheel for a different Python version or CPU. Use a separate
 folder for each Rhino Python version. This example is for macOS.
 
 ```bash
-~/.rhinocode/py39-rh8/python3.9 -I -m pip install --upgrade \
-    --target ~/infrared-rh8-libs infrared-sdk==1.0.0 pyproj
+~/.rhinocode/py39-rh8/python3.9 -I -m pip install --pre \
+    -i https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ \
+    --target ~/infrared-rh8-libs infrared-sdk==1.3.0rc4 pyproj
 ```
 
 On Windows use the `python.exe` in the Rhino `py39-rh8` folder.
@@ -53,7 +47,7 @@ in the shared definition. Use Panels for months, hours and legend limits.
 5. Read the grid or get the surface render buffers before you close the
    client. Keep these data for a second draw.
 
-For wind and pedestrian wind comfort, omit terrain. In 1.3, both ignore
+For wind and pedestrian wind comfort, omit terrain. Both ignore
 `terrain_alignment` and move raised buildings to z = 0. Check
 [terrain](../analyses/11-terrain-and-context.md) for other analyses.
 For [interior daylight](../python/interior.md), use a building job.

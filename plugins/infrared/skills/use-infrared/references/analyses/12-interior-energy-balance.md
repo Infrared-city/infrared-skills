@@ -4,10 +4,7 @@ The heating and cooling energy **need** of each room (zone) of each building. Be
 delivered energy: no boiler, heat pump or chiller efficiency applies. Call code:
 [../python/interior.md](../python/interior.md).
 
-**Use SDK 1.3 for this workflow.** The hourly model refuses the monthly
-request from 1.0.0. Keep monthly and hourly results separate.
-
-## Inputs (SDK 1.3)
+## Inputs
 
 1. Weather: one year of hourly data (8760 or 8784 values) and the location.
    `EnergyBalanceModelRequest.from_weather(parse_epw("site.epw"), latitude=..., longitude=...)` fills them.
@@ -30,8 +27,7 @@ request from 1.0.0. Keep monthly and hourly results separate.
 
 ## Check the room inputs
 
-The 1.1 previews introduced these settings for the hourly workflow.
-SDK 1.0 used a different model. Set these fields under `energy_settings`.
+Set these fields under `energy_settings`.
 
 | Field | What to check |
 |---|---|
@@ -53,15 +49,14 @@ defaults to 4.57 m and `min_core_width` to 3 m.
 - Area: `client.run_area_and_wait(eb, polygon, buildings=...)` gives an `EnergyAreaResult`
   (TypeScript: cast the result to `EnergyAreaResult`). `result.buildings()` gives one row for each building.
 - Saved city: `project.update(payloads=[eb], ...)`; `project.rooms("energy-balance")` reads it.
-- `preview_area` gives a rough price (10 rooms for each building). `exact=True` gives the price that
-  the run bills.
+- For the planned job count, use `preview_area` with `exact=True`.
 
 ## Rules
 
 - Keep one building whole. A single storey sent alone loses heat through its slabs.
-- Use the result to compare designs. The older monthly method in the public guide uses different inputs.
+- Use energy need to compare designs. Equipment efficiency affects actual consumption.
 
-## Heat-wave mode (since 1.2, preview)
+## Heat-wave mode
 
 Set `heat_wave=HeatWave(...)` to get hourly room results in place of
 annual energy. The default window is the hottest 7 days. Choose up to

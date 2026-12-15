@@ -8,8 +8,8 @@
 Runnable app: [cookbook/apps/facades-3d](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/facades-3d)
 (Vite + TypeScript + three.js). Copy `src/surface-mesh.ts`: it turns the SDK render
 buffers into one mesh with one exact colour per cell.
-Guide: [Facade and roof runs](https://infrared.city/docs/sdk/1.0/#facade-and-roof-runs),
-[Draw facade and roof results fast](https://infrared.city/docs/sdk/1.0/#draw-facade-and-roof-results-fast).
+Guide: [Facade and roof runs](https://infrared.city/docs/sdk/#facade-and-roof-runs),
+[Draw facade and roof results fast](https://infrared.city/docs/sdk/#facade-and-roof-runs).
 
 ## Run on surfaces
 
@@ -26,7 +26,7 @@ const input = {
   analysisType: "solar-radiation", analysisSurfaces: "all", surfaceGridSize: 3, // cell size, m
   latitude: lat, longitude: lon, dateFilters: { period }, weatherData,
 };
-const preview = await client.previewAreaBatches(input, polygon, { buildings }); // free, no job
+const preview = await client.previewArea(polygon, { payload: input, buildings, exact: true });
 // show preview.plannedJobCount, preview.sensorCount, preview.estimatedCostTokens before Run
 const columns = (await client.runAreaAndWait(input, polygon, { buildings, onProgress })) as SurfaceColumns;
 const buffers = surfaceRenderBuffers(columns);
@@ -34,9 +34,7 @@ const values = surfaceValuesF32(columns);                // kWh/m², NaN = no va
 const range = legendRange(values, "trimmed") ?? [buffers.valueMin, buffers.valueMax];
 ```
 
-- A facade run bills per building batch (at most 250,000 sensors per job). In SDK 1.3, call
-  `await client.previewArea(polygon, { payload: input, buildings, exact: true })` (`previewAreaBatches`
-  is deprecated in 1.3).
+- A facade run bills per building batch. Check the job count for your sensor spacing.
 - Sensors go on the target buildings of each tile the polygon touches, not only
   inside the polygon. A bigger `surfaceGridSize` means fewer sensors and fewer jobs.
 - Merge in the client that submitted the run: the outline lives in that client.

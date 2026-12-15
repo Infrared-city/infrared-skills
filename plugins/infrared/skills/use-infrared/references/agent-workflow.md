@@ -12,7 +12,7 @@ put PV?" or "which floors need air-con first?". Each step links to the page with
 3. **Build the inputs** with the examples in [design-variants](design-variants.md).
    Pass `installations=` on the call (or on the request, not both). Check for ground overlaps and missing tree sizes.
 4. **Preview** each request with the same payload and layers. Check cost and job count.
-   In 1.3 use `exact=True` and set `max_tokens` for the run.
+   Use `exact=True` and set `max_tokens` for the run.
 5. **Run** the baseline and the variants. Same polygon, same weather, same time.
 6. **Check the warnings** of every result ([warnings-and-refusals](warnings-and-refusals.md)).
    A warning that an input was removed means the variant did not test what you planned.

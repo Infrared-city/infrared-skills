@@ -43,7 +43,10 @@ Cumulative hours of direct (un-occluded) sunlight per pixel, **summed across the
 
 `max_legend` is the exact maximum of this run, not the window length. For cross-run comparison, normalise first (hrs/day, fraction of run max, or fraction of theoretical daylight at `lat/lon`).
 
-**Pitfalls:** **night hours in the window count as sun on the grid path** — `grid.max()` reaching the window's sample count although the window includes night hours is the smell; see [`../analyses/04-direct-sun-hours.md`](../analyses/04-direct-sun-hours.md#keep-the-window-inside-daylight); astronomical, **not weather-corrected** — cloud cover not subtracted, so reported hours overstate cloudy regions; absolute values scale with the filtered hour count — never compare raw hour grids across different `TimePeriod`s; high summer values can be a heat-stress driver, not an amenity; **low sun angles on multi-tile polygons can show seam artefacts** because buildings outside a tile's 128 m context margin don't cast shadows across tile boundaries — avoid early-morning / late-afternoon hours and winter months when the polygon spans multiple tiles, or fall back to a single-tile polygon. In 1.0 no layer adds shade from beyond 128 m.
+Use the [daylight window](../analyses/04-direct-sun-hours.md#keep-the-window-inside-daylight)
+for the site. Keep the hours and dates the same across designs. The model
+does not subtract cloud cover. Check [distant shade](../analyses/11-terrain-and-context.md)
+if a low sun lights streets behind tall buildings.
 
 ## sky-view-factors
 

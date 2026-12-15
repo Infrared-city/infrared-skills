@@ -100,10 +100,10 @@ mesh = {"coordinates": cleaned.coordinates.tolist(),
 print(cleaned.report)
 ```
 
-- **Facade and roof materials** (available in Python 1.1.4rc13 and later): a building entry can carry `"material"` and `"roof-material"`
+- **Facade and roof materials**: a building entry can carry `"material"` and `"roof-material"`
   (Python `DotBimMesh.material` / `roof_material`), e.g. `{"version": 1, "preset": "brick"}` with optional
   kebab-case overrides `rho-solar` (0–1), `emissivity` (0–1), and
-  `pv-efficiency` (0–0.4). Check support for facade PV in your build.
+  `pv-efficiency` (0–0.4). For [panel yield](analyses/06-solar-radiation.md#pv-yield-from-panels), use `pv` installations.
   Material keys are untyped. A field overrides the preset. Solar
   absorptivity is `1 - rho-solar`. The model treats `glass` as an opaque
   diffuse surface. Check `result.warnings` for invalid fields and unknown
@@ -117,7 +117,7 @@ print(cleaned.report)
   A zero, negative, null or NaN size uses the default and gives
   `TREE_SIZE_DEFAULTED`. Trees outside `[-180, 180] x [-90, 90]` are refused before any job.
   Crown keys are the **diameter**, not the radius. A radius makes every tree half as wide.
-  Other property names (`crown_radius`, `treeHeight`) are ignored. SDK 1.3 warns when a size-like key
+  Other property names (`crown_radius`, `treeHeight`) are ignored. The SDK warns when a size-like key
   holds a number but is not read.
 - Leaf-off: north of 23.5 N, trees are bare from November to March. This changes the three sun
   analyses. SVF always uses leaf-on. Set `"transmissivity-leaf-off"` (0 to 1) in the properties of
@@ -144,16 +144,15 @@ can break the mesh. See [terrain alignment](analyses/11-terrain-and-context.md).
 
 For [UTCI](analyses/07-thermal-comfort-utci.md) and comfort statistics,
 include trees and ground materials. Without them the map can show
-little variation. In Python 1.0, add terrain fields to the request
-returned by `from_weatherfile_payload`. In 1.3 the base request accepts
+little variation. The base request accepts
 `ground_geometry` and `terrain_alignment`.
 
-In 1.3, pass thin, two-sided meshes such as sails and PV panels as
+Pass thin, two-sided meshes such as sails and PV panels as
 `installations`. Choose one place for them, either the call, the
 layers or the request. The SDK refuses duplicates. Installations cast
-shade but have no sensors. PV pieces
+shade. PV pieces
 can add `pv_yield` to solar radiation. Wind drops installations with
-a warning and takes no terrain. See [analysis inputs](analyses-at-a-glance.md)
+a warning and uses flat ground. See [analysis inputs](analyses-at-a-glance.md)
 and [design variants](design-variants.md).
 
 ## Mix your model with public data

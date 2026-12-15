@@ -16,17 +16,7 @@ from System.Collections.Generic import IEnumerable
 from System.Drawing import Color
 from System.Runtime.InteropServices import GCHandle, GCHandleType, Marshal
 
-try:
-    from infrared_sdk.local_frame import (
-        local_to_lon_lat,  # SDK 1.3: the engine's projection
-    )
-except ImportError:  # SDK 1.0
-    from infrared_sdk.tiling.reanchor import unproject as _unproject
-
-    def local_to_lon_lat(
-        origin: tuple[float, float], x: float, y: float
-    ) -> tuple[float, float]:
-        return _unproject(origin[0], origin[1], x, y)
+from infrared_sdk.local_frame import local_to_lon_lat
 
 
 def net_to_np(arr: Any, dtype: type) -> np.ndarray:

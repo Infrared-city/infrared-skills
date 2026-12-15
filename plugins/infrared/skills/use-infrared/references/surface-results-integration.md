@@ -3,7 +3,7 @@
 ## Contents
 
 - [Columns](#the-result-columns) · [Render buffers](#route-1-render-buffers-default-for-a-viewer) · [Textures](#route-2-textures-per-surface-bim-tools-engines)
-- [Outlines](#exact-outlines) · [Orientation](#orientation) · [Display](#display)
+- [Orientation](#orientation) · [Display](#display)
 
 How to draw the result of an `analysis_surfaces` run on the geometry you sent: in a web viewer,
 a BIM tool or a game engine. Request fields: [analyses/09-facade-terrain.md](analyses/09-facade-terrain.md).
@@ -43,7 +43,7 @@ The shader finds the cell from the outline point. No mesh for each cell.
 - Keep one run to one site so the corners stay accurate.
 - Save the layout (frames and outline) once for each geometry (`FacadeLayout.to_bytes`) and the values
   for each run (`columns.to_bytes`). Rejoin with `attach_values`, which refuses a mismatch.
-- To keep the layout of a run you merge, ask the merge: `mergeSurfaceAreaJobs(schedule, { facadeLayout: true })` gives `facadeLayoutParts` (Python `merge_area_jobs(schedule, facade_layout=True)` gives `facade_layout_parts`; .NET `MergeSurfaceAreaJobs(schedule, facadeLayout: true)`). Open a part with `FacadeLayout.fromBytes` (Python `FacadeLayout.from_bytes`). A merge without every capture gives no parts. Note: the legacy 1.0/1.1 `synthesizeFacadeLayout` / `synthesize_facade_layout` shape is deprecated for removal in 2.0.
+- To keep the layout of a run you merge, ask the merge: `mergeSurfaceAreaJobs(schedule, { facadeLayout: true })` gives `facadeLayoutParts` (Python `merge_area_jobs(schedule, facade_layout=True)` gives `facade_layout_parts`; .NET `MergeSurfaceAreaJobs(schedule, facadeLayout: true)`). Open a part with `FacadeLayout.fromBytes` (Python `FacadeLayout.from_bytes`). A merge without every capture gives no parts.
 - Free memory: `client.forget_schedule(schedule)` for a schedule you will not merge.
 
 ## Route 2: textures per surface (BIM tools, engines)
@@ -65,16 +65,6 @@ fragColor = vec4(colormap(v), 1.0);
 
 The quad of a surface starts at `origin - (u + v) * grid_size / 2` and runs to
 `origin + u * (nu - 0.5) * grid_size + v * (nv - 0.5) * grid_size`.
-
-## Exact outlines
-
-Set `emit_cell_tris=True` to get exact clipped cell triangles. They make the answer much larger. Use them for one selected building, or for an export. "Overview, then click" keeps the
-payload small:
-
-1. Run the whole scene with the default (no triangles). Draw render buffers or textures.
-2. On selection, run again with `building_ids=[that building]` and `emit_cell_tris=True`. Keep the
-   near buildings in `buildings`: context inside the analysed tile is left out (`CONTEXT_IN_DETAIL_ZONE`).
-3. Cache by building id. Values are the same either way.
 
 ## Orientation
 

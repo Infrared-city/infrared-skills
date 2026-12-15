@@ -13,9 +13,9 @@ Returns a 2-D grid (`physical_grid()`) of wind magnitude in **m/s** at pedestria
 | 3.5–6 | Breezy |
 | > 6 | Strong / uncomfortable for sitting |
 
-`wind_speed` payload field is a **`float`** in m/s (`> 0` and `<= 30` in SDK 1.3; `>= 0` in 1.0) — pass an EPW-derived mean as-is; truncating 3.9 to 3 shifts every cell by −23 %. `wind_direction` is a whole-degree `int`. Values outside 0–360 wrap. A fractional bearing is rejected at construction.
+Give `wind_speed` in m/s, above 0 and up to 30. Keep fractional speeds. Give `wind_direction` in whole degrees from 0 to 360.
 
-**Pitfalls:** single-direction snapshot (run several to estimate annual exposure); `wind_direction=270` means wind **from** the west; NaN ≠ zero. In SDK 1.3, `run_area_and_wait` and `merge_area_jobs` use directional blending by default so tile seams do not appear (on SDK 1.0, pass `strategy="directional_blend", wind_direction_deg=...`) — see [`../analyses/01-wind-speed.md`](../analyses/01-wind-speed.md).
+At 270°, the wind comes from the west. The SDK blends [overlapping tiles](../analyses/01-wind-speed.md). Keep missing cells separate from zero wind.
 
 ## pedestrian-wind-comfort (PWC)
 
@@ -39,7 +39,7 @@ The SDK output range is `int 0–4` for PWC. **For default reporting, anything c
 
 **Pitfalls:** values are class indices, not speeds — don't average; use mode or area-share. Frequency-based over the weather time series — re-running with summer-only vs annual weather shifts classes.
 
-### Safety layer (SDK 1.3 preview)
+### Safety layer
 
 `result.safety` is the yearly wind safety check, next to the comfort classes (it does not change them).
 A cell fails when the share of hours per year above the safety speed (15 m/s; 15 and 20 m/s for Lawson

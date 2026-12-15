@@ -39,8 +39,8 @@ Night hours then count as sun. A 24-hour window reads 24.0 h on open ground.
 
 ## Pitfalls
 
-- Long shadows of a low sun: in 1.0 a tower farther than 128 m past a tile gives no shade. 1.3
-  adds far buildings by default ([11](11-terrain-and-context.md)). In 1.0, avoid dawn and dusk hours in winter.
+- For long shadows, include tall buildings beyond the site. On ground
+  maps, supply terrain for [far shade](11-terrain-and-context.md).
 - Do not compare raw hour grids of different windows.
 - A high summer value can be a heat-stress driver and not an amenity.
 

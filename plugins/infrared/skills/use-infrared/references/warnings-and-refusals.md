@@ -16,7 +16,7 @@ Each text starts with a code, then a colon.
 | `MATERIAL_FIELD_INVALID`, `MATERIAL_PRESET_UNKNOWN` | A material field was removed, or an unknown preset became `default`. |
 | `INSTALLATION_DROPPED` | An installation has no effect and was dropped. |
 | `INSTALLATIONS_WIND_NOT_MODELLED` | UTCI or TCS with sails, meshes or screens: the pieces change the radiation, not the wind. The wind is the weather-file wind. Normal; say it in the report. |
-| `ROOF_MATERIAL_ADVANCED_ONLY` | `roof-material` was sent with `physics` = `standard`. It was ignored. Use `advanced` (default in 1.3), or remove it. |
+| `ROOF_MATERIAL_ADVANCED_ONLY` | `roof-material` was sent with `physics` = `standard`. It was ignored. Use `advanced` (default), or remove it. |
 | `LOCAL_WIND_UNAVAILABLE` | For `advanced-wind`, the job uses weather wind and bills as `advanced`. PWC falls back to wind in each tile at its usual price. |
 | `PHYSICS_TIER_RETIRED` | A retired `physics` value ran as `standard`. |
 | `TREE_SIZE_DEFAULTED` | An invalid height or crown diameter fell back to 6 m or 4 m. Omitted values use the same defaults silently. |
@@ -53,9 +53,9 @@ give no sensors. Wind drops them with a warning.
 | direct sun hours, sky view factor | The shape affects the grids. Check the effect of transmission separately. |
 | thermal comfort | Read them (shade and radiation; wind ignores them). |
 
-## Physics tiers (SDK 1.3 preview)
+## Physics tiers
 
-`physics` defaults to **`advanced`** (roof material and ground afterglow after sunset, same price as `standard`). Pass `physics=None` to opt out to `standard`, or `physics="advanced-wind"` to add local wind (about 5x the price per job, check the price preview). `advanced-moist` is the old name of `standard`. `v1` and `detail` are retired: they run as `standard` with `PHYSICS_TIER_RETIRED`.
+Use `advanced` (default) for roof materials and heat after sunset. Choose `standard` for a simpler model or `advanced-wind` for local wind. Check the price for your choice.
 
 ## Silent traps (check before reporting)
 

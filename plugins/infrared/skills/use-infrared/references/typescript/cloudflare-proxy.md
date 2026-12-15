@@ -6,8 +6,8 @@
 - [Quota](#who-spends-your-tokens) · [Secrets](#config-and-secrets) · [Other hosts](#other-hosts)
 
 Runnable app: [cookbook/apps/cloudflare-proxy](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/cloudflare-proxy).
-Guide: [Serve many users](https://infrared.city/docs/sdk/1.0/#serve-many-users),
-[TypeScript in the browser](https://infrared.city/docs/sdk/1.0/#typescript-in-the-browser).
+Guide: [Serve many users](https://infrared.city/docs/sdk/#serve-many-users),
+[TypeScript in the browser](https://infrared.city/docs/sdk/#quick-start-browser).
 
 **Keep the API key on the server.** A browser user can read the bundle,
 `VITE_*` variables and request headers. Call a path on the same origin
@@ -43,10 +43,10 @@ const client = new InfraredClient({
 `InfraredClient` needs one credential option. With none of `apiKey`, `token`,
 `getToken` or `auth`, the constructor throws ("provide at least one of `apiKey`,
 `token`, or `getToken`"). An `auth` function that returns no header is accepted.
-With your own sign-in, return your session token here and check it in the Worker:
+For your own sign-in, pass this function as `auth` and check the token in the Worker.
 
 ```ts
-auth: async () => ({ Authorization: `Bearer ${await session.token()}` }),
+const auth = async () => ({ Authorization: `Bearer ${await session.token()}` });
 ```
 
 `relayUrl` rewrites a results-bucket URL to `/api/s3/<host>/<path>?<query>` and
@@ -84,7 +84,7 @@ export default {
 | GET | `/async/jobs/<id>/results` | Result download URL |
 | GET | `/billing/pricing` | Public price list (preview with live pricing) |
 
-If a later SDK version calls a new route, that call gets 403. Add the route to
+If a required call gets 403, check its method and path before you add it to
 `API_ROUTES` in `src/proxy.ts`.
 
 The apps' Vite dev servers run the same `handleProxy`, so dev = prod.

@@ -4,7 +4,7 @@ Wind speed near pedestrian height, for one speed and one direction. Cells are m/
 Use it for the flow field. For comfort over a year, use pedestrian wind comfort.
 
 Run: shape of the call is in [../python/weather-and-time.md](../python/weather-and-time.md#wind).
-Doc: <https://infrared.city/docs/sdk/1.0/python/analyses/index.md>
+Doc: <https://infrared.city/docs/sdk/python/>
 
 ```python
 from infrared_sdk import WindModelRequest
@@ -15,7 +15,7 @@ request = WindModelRequest(
     wind_speed=4.5,         # float, m/s, > 0 and <= 30. Do not round an EPW mean.
     wind_direction=270,     # whole degrees (int), wind FROM this bearing (270 = from the west)
 )
-# SDK 1.3: run_area_and_wait and merge_area_jobs blend overlapping tiles along wind_direction by default.
+# The SDK blends overlapping tiles along wind_direction.
 result = client.run_area_and_wait(request, polygon, buildings=buildings, vegetation=trees)
 speed = result.physical_grid()          # m/s, NaN = no value
 ```
@@ -24,18 +24,18 @@ speed = result.physical_grid()          # m/s, NaN = no value
 
 | Field | Type | Note |
 |---|---|---|
-| `wind_speed` | float | `> 0` and `<= 30` m/s (0 or > 30 is refused in 1.3). Rounding 3.9 to 3 shifts every cell by -23 % |
+| `wind_speed` | float | `> 0` and `<= 30` m/s. Keep the fractional part of the speed |
 | `wind_direction` | int | Meteorological: 0 = from north, 90 = from east. Use whole degrees from 0 to 360. The SDK refuses fractions |
 | `latitude`, `longitude` | optional | Ignored by wind |
 
-In area runs, trees (`vegetation`) act as obstacles. Wind takes no terrain, facade or point sensors. The SDK drops `installations` with a warning. In SDK 1.3, `terrain_alignment` has no effect on wind: raised buildings move to z = 0 automatically (`WIND_GEOMETRY_MOVED_TO_GROUND`).
+Trees affect wind. The SDK drops installations with a warning.
+The wind model uses height above ground. The SDK lowers raised
+buildings for wind and ignores `terrain_alignment`.
 
 ## Tiles
 
-Wind tiles are 512 m with a step of 256 m, so they overlap. In SDK 1.3 (Python and TypeScript),
-`run_area_and_wait` and `merge_area_jobs` (`mergeAreaJobs`) use directional blending by default so
-overlaps merge seamlessly along `wind_direction` (pass `strategy="default"` to get the legacy centre
-crop). On SDK 1.0, call `merge_area_jobs(schedule, strategy="directional_blend", wind_direction_deg=...)`.
+Wind tiles are 512 m wide and start 256 m apart. The area run and
+`merge_area_jobs` (`mergeAreaJobs`) blend overlaps along `wind_direction`.
 
 ## Pitfalls
 

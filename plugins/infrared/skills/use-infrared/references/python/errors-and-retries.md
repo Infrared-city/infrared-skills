@@ -9,9 +9,7 @@
 Failures come in three layers: a bad input (before any job), a transport problem (HTTP), and a job
 that fails on the server. Catch each layer where your retry rule fits.
 
-Docs: [Cost and retry](https://infrared.city/docs/sdk/1.0/sdk.md) (chapter "Cost and retry"),
-[Client](https://infrared.city/docs/sdk/1.0/python/sdk/index.md),
-[Tiling](https://infrared.city/docs/sdk/1.0/python/tiling/index.md).
+See [Cost and retry](https://infrared.city/docs/sdk/#cost-and-retry).
 
 ## What the SDK does for you
 
@@ -24,7 +22,7 @@ Docs: [Cost and retry](https://infrared.city/docs/sdk/1.0/sdk.md) (chapter "Cost
 - **No map with holes.** If a tile still fails, the call raises `AreaRunError`.
 - **HTTP 429 and 5xx** are retried with backoff. `401` and `403` are not: fix the key.
 - **One run for a list.** A list run is one run: one request cap and one rate.
-- **Job rate limit (SDK 1.3):** an area run defaults to at most ~100 paid jobs per second per API key
+- **Job rate limit:** an area run defaults to at most ~100 paid jobs per second per API key
   (city runs have no such cap). Change it with `InfraredClient(max_requests_per_second=...)`
   (TypeScript `maxRequestsPerSecond`, .NET `MaxRequestsPerSecond`; `0` = no limit).
 - **No poll loop needed.** The SDK polls up to 50 job ids in one request and paces itself.
@@ -90,7 +88,7 @@ except JobFailedError as exc:
 | Exception | Meaning | What to do |
 |---|---|---|
 | `ValidationError` (pydantic) | Bad request field | Fix the value |
-| `PolygonValidationError` | Bad polygon, or more than 100 tiles | Fix it, or pass `max_tiles_override` after you read the price |
+| `PolygonValidationError` | Invalid polygon | Check the ring and coordinate order |
 | `AreaRunError` | A tile failed after the retry (`failed_tiles`, `failed_jobs`) | Read the tile errors, fix, run again |
 | `AreaTimeoutError` | `area_timeout` passed (`area_state`) | Raise the timeout, or use `run_area` and check later |
 | `PartsRunError` | An interior run in parts failed (`schedule`) | `run_and_wait(request, retry_from=exc.schedule)` |
@@ -100,7 +98,7 @@ except JobFailedError as exc:
 | `ResultsDownloadError` | A download failed | Usually network. Try once or twice more |
 | `WeatherServiceError` | Weather catalog failed (`retry_after`) | The SDK already retried 3 times |
 | `EpwParseError`, `WeatherModelInputsError` | Bad EPW, or the weather cannot feed the model | Use an hourly EPW with 8760 rows |
-| `GeodataDependencyError` | The `[geodata]` extra is missing | `pip install "infrared-sdk[geodata]"` |
+| `GeodataDependencyError` | Missing geodata dependencies | [Install the geodata extra](../install-1.3.md) |
 | `BigPayloadError` family | A large upload failed (`code`: `REF_TOO_LARGE`, `REF_EXPIRED`, ...) | Weld and simplify meshes. Expired links retry by themselves |
 
 Base class of all job errors: `InfraredJobError`. The big-payload errors are not in that family.
@@ -134,7 +132,7 @@ table: [../warnings-and-refusals.md](../warnings-and-refusals.md).
 
 With `run_area` (not `..._and_wait`) you get an `AreaSchedule`. After the jobs end, send only the
 failed tiles again with the same request and the same layers. Tiles that succeeded carry over and
-bill once. (Note: `retry_from` on schedules saved by older SDKs is refused with `SCHEDULE_FROM_OLDER_SDK`.)
+bill once.
 
 ```python
 schedule = client.run_area(request, polygon, buildings=buildings,

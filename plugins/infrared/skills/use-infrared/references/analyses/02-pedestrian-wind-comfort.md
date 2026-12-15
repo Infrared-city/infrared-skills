@@ -23,7 +23,7 @@ labels = result.legend                  # class names, indexed by the code
 safety = result.safety                  # yearly wind safety check; None if there is none
 ```
 
-## Safety layer (SDK 1.3 preview)
+## Safety layer
 
 Safety is a separate yearly check. It is not a class of the comfort ladder. The comfort grid and
 `result.legend` do not change. `result.safety` holds, for each cell, the share of hours per year
@@ -45,7 +45,7 @@ if safety is not None:
     failing = (codes > 0) & (codes < 255)
     pct = safety.exceedance              # [speeds, rows, cols], % of hours per year
     names = safety.labels                # object array of class names, None = no value
-    safety.to_geotiff("pwc_safety.tif")  # GeoTIFF export (TS: gisSafetyGeotiff)
+    safety.to_geotiff("pwc_safety.tif")  # GeoTIFF export (TS: safetyLayerToGeoTiff)
 ```
 
 ```ts
@@ -53,9 +53,9 @@ const safety = result.safety;            // undefined when there is none
 if (safety) console.log(safety.classes, safety.thresholdsMs, safety.classCodes, safety.ratio);
 ```
 
-## Blended wind fields (SDK 1.3 preview)
+## Blended wind fields
 
-In SDK 1.3 (Python and TypeScript), pedestrian wind comfort blends the directional wind fields across
+Pedestrian wind comfort blends the directional wind fields across
 overlapping tiles before classifying comfort and safety, removing tile seams. If the server cannot
 return the wind fields or no hour has wind, it falls back to per-tile wind with a warning.
 
