@@ -46,12 +46,16 @@ STYLE: dict[str, tuple[str, str]] = {
 if "matplotlib_inline" in plt.get_backend():
     from matplotlib_inline.backend_inline import set_matplotlib_formats
 
-    set_matplotlib_formats("jpeg")
+    set_matplotlib_formats("png")
 plt.rcParams.update(
     {
-        "figure.dpi": 96,
-        "font.size": 9,
-        "axes.titlesize": 11,
+        "figure.dpi": 150,
+        "figure.titlesize": 14,
+        "axes.titlepad": 9,
+        "text.color": "#192d3e",
+        "axes.labelcolor": "#192d3e",
+        "font.size": 10,
+        "axes.titlesize": 12,
         "axes.titleweight": "bold",
         "figure.titleweight": "bold",
     }
@@ -151,7 +155,7 @@ def _scale_bar(ax: Any, lat: float, metres: int = 100) -> None:
         f"{metres} m",
         ha="center",
         va="bottom",
-        fontsize=8,
+        fontsize=9,
         color="#222",
         zorder=5,
         path_effects=[withStroke(linewidth=2.5, foreground="white")],
@@ -174,7 +178,7 @@ def map_grid(
 ) -> Any:
     """Draw one ground grid on a basemap. Returns the image (for a shared colour bar)."""
     if ax is None:
-        _, ax = plt.subplots(figsize=(8.5, 7.2))
+        _, ax = plt.subplots(figsize=(9, 8), layout="constrained")
     style_cmap, style_label = STYLE.get(grid.analysis_type, ("RdBu_r", ""))
     w, s, e, n = grid.bounds
     (x0, y0), (x1, y1) = _merc(w, s), _merc(e, n)
@@ -200,10 +204,9 @@ def map_grid(
         ax.legend(
             handles=handles,
             title=label or style_label,
-            loc="upper left",
-            fontsize=8,
-            title_fontsize=8,
-            framealpha=0.92,
+            loc="center left",
+            bbox_to_anchor=(1, 0.5),
+            frameon=False,
         )
     elif colorbar:
         plt.colorbar(image, ax=ax, shrink=0.75, pad=0.02, label=label or style_label)
@@ -220,7 +223,7 @@ def map_grid(
     # About four basemap tiles across the view; the light tiles stop at zoom 16.
     zoom = int(min(16, math.log2(40_075_016 * 4 / (xb - xa))))  # Mercator tile width
     cx.add_basemap(
-        ax, crs="EPSG:3857", source=BASEMAP, zoom=zoom, attribution_size=6, zorder=1
+        ax, crs="EPSG:3857", source=BASEMAP, zoom=zoom, attribution_size=7, zorder=1
     )
     _scale_bar(ax, (s + n) / 2, scale_m)
     ax.set_axis_off()
