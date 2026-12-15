@@ -100,14 +100,14 @@ mesh = {"coordinates": cleaned.coordinates.tolist(),
 print(cleaned.report)
 ```
 
-- **Facade and roof materials**: a building entry can carry `"material"` and `"roof-material"`
-  (Python `DotBimMesh.material` / `roof_material`), e.g. `{"version": 1, "preset": "brick"}` with optional
-  kebab-case overrides `rho-solar` (0–1), `emissivity` (0–1), and
+- **Facade and roof materials** use `"material"` and `"roof-material"`
+  (Python `DotBimMesh.material` / `roof_material`). Always give a `preset`, as in
+  `{"version": 1, "preset": "brick"}`. Without it, the SDK uses `default` and reports
+  `MATERIAL_PRESET_MISSING`. In both SDKs, use kebab-case for `rho-solar` (0–1), `emissivity` (0–1) and
   `pv-efficiency` (0–0.4). For [panel yield](analyses/06-solar-radiation.md#pv-yield-from-panels), use `pv` installations.
-  Material keys are untyped. A field overrides the preset. Solar
-  absorptivity is `1 - rho-solar`. The model treats `glass` as an opaque
-  diffuse surface. Check `result.warnings` for invalid fields and unknown
-  presets.
+  A field overrides the preset. Solar absorptivity is `1 - rho-solar`.
+  The model treats `glass` as an opaque diffuse surface.
+  Check `result.warnings` for invalid fields and unknown presets.
 
 ## Trees
 

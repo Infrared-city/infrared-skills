@@ -51,9 +51,9 @@ Per-analysis classes: [wind-results.md](wind-results.md), [solar-results.md](sol
 | North up | `origin="lower"` in matplotlib, unflipped in Plotly |
 | Extent | `result.bounds` = (west, south, east, north) of the real grid |
 
-The grid can extend north and east of the polygon.
-Place the full overlay with `result.bounds`. Keep the NaN cells around the polygon.
-Cropping the image can shift it relative to the map.
+The grid covers whole tiles. Place it with `result.bounds`, then mask or crop it to your polygon.
+For `area = client.buildings.get_area(polygon)`, project each mesh in `area.buildings.values()`
+onto the XY plane. Use the union of its triangles as the footprint to mask ground cells.
 
 Mask NaN before every statistic:
 

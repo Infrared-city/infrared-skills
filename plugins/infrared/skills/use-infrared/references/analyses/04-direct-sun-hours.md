@@ -31,8 +31,8 @@ Always normalise before you compare two different windows.
 
 Night hours count as sun on open ground. A 24-hour window can read 24.0 h.
 
-- Keep `start_hour` and `end_hour` between sunrise and sunset for your latitude and month.
-  Central Europe in June: 06 to 20. In December: about 09 to 15.
+- Use the sun position at the site. Choose `start_hour` and `end_hour` so the sun
+  stays above the horizon throughout the window on every selected day.
 - The smell: `grid.max()` equals the number of hours in the window, and the window has night hours.
 - Daylight availability is not affected. Facade and roof runs are mostly not affected.
 

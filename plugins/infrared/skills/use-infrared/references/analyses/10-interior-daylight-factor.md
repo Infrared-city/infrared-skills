@@ -31,14 +31,13 @@ tiers need barriers with `category="floor"` and a position and rotation.
 
 ## Nested entities
 
-Interior entities are nested: `{"geometry": {"payload": {"coordinates", "indices"}}}`.
-`ground_geometry` and `vegetation` stay flat. A flat mesh in a nested field is skipped with no error
-and the room reads wrong. Convert with `to_interior_entity` and `interior_entities`.
+For `barriers`, `openings`, `context_geometry`, `sensor_surfaces` and `rooms`, put each
+mesh's `coordinates` and `indices` in `geometry.payload`. Use `to_interior_entity` or `interior_entities`.
+The SDK silently skips flat meshes here. Keep `ground_geometry` and `vegetation` flat.
 
-| Field | Shape |
-|---|---|
-| `barriers`, `openings`, `context_geometry`, `sensor_surfaces`, `rooms` | nested |
-| `ground_geometry`, `vegetation` | flat |
+TypeScript has no typed interior request. Pass a plain object with camelCase keys
+at every level. Use `roomReflectances` and `analyticalModel` on the request and
+`glazingTransmittance` on the window. The SDK sends kebab-case keys. The layer name stays `installations`.
 
 ## Geometry rules
 
@@ -74,9 +73,11 @@ Use `preview_parts` to see parts and cost first.
 
 ## Reading the result
 
-`result.columns.values` has one value for each sensor (`result.columns.room` gives the room of each point). With rooms you also get mean, minimum, maximum and
-the share of area at 2 % or more for each room.
-Check for a uniform field in a room that has openings: it means the occluders or the geometry did
-not reach the model. Below about 1 % is dim, 1.5 to 4 % is normal, above 4 to 5 % is generous, and
-values fall off away from the window. How much neighbours cut the mean depends on the scene: do not
-quote a fixed number.
+`result.columns.values` gives each sensor value. `result.columns.room` identifies its room.
+In TypeScript, each row in `result.rooms` gives `meanDf`, `medianDf`, `minDf`, `maxDf`
+and `areaPctDfGe2` (area at 2 % or more). Each group in `result.groups` has `meanDf`.
+For a saved city, use `await project.rooms("daylight-factor")`.
+
+Below about 1 % is dim, 1.5 to 4 % is normal and above 4 to 5 % is generous.
+Values usually decrease away from the window. If they stay constant, check the room
+geometry and the objects that block the light. The effect of neighbours varies by site.

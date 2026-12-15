@@ -126,9 +126,8 @@ table: [../warnings-and-refusals.md](../warnings-and-refusals.md).
 
 ## Retry a partial run
 
-With `run_area` (not `..._and_wait`) you get an `AreaSchedule`. After the jobs end, send only the
-failed tiles again with the same request and the same layers. Tiles that succeeded carry over and
-bill once.
+`run_area` returns an `AreaSchedule` and has no `retries` option. When the jobs finish,
+pass `retry_from=schedule` with the same request and layers to send only the failed tiles again.
 
 ```python
 schedule = client.run_area(request, polygon, buildings=buildings,

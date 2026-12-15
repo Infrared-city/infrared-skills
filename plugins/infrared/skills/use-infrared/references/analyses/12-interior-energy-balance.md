@@ -95,9 +95,12 @@ a smaller area if you need hourly values.
 
 ### TypeScript example
 
-Set `RUN_BUDGET` to the approved token cap. The weather covers the
-whole year even for a short heat wave. An absent profile gives an
-`undefined` hour count.
+TypeScript has no typed interior request. Pass a plain object with camelCase keys
+at every level, including `analyticalModel` and `energySettings`. The SDK sends
+kebab-case keys. The layer name stays `installations`.
+Set `RUN_BUDGET` to the approved token cap. Use a full year of weather even for
+a short heat wave. If the profile is absent, the hour count is `undefined`.
+Read saved rooms with `await project.rooms("energy-balance")`.
 
 ```ts
 import { InfraredClient, initializeCore } from "@infrared-city/infrared-sdk";

@@ -66,9 +66,9 @@ buildings = {
     "west": box(10, 35, 40, 85, 16),
     "east": box(100, 35, 130, 85, 16),
 }
-# Facade material: one object per building. A field beats the preset.
+# Always give a preset, even when you override a field.
 buildings["south"]["material"] = {"version": 1, "preset": "brick"}
-buildings["east"]["material"] = {"version": 1, "preset": "light-paint", "rho-solar": 0.7}
+buildings["east"]["material"] = {"version": 1, "preset": "light-paint", "rho-solar": 0.8}
 # Roof material: "roof-material" (else the roof takes "material").
 buildings["north"]["roof-material"] = {"version": 1, "preset": "green-roof-extensive"}
 ```
@@ -77,9 +77,10 @@ buildings["north"]["roof-material"] = {"version": 1, "preset": "green-roof-exten
   `metal`, `wood`, `glass`, `glass-reflective`, `green-climbing`, `green-modular`, `green-living-wall`, `pv`,
   `shade-sail-light`, `shade-sail-dark`, `shade-mesh`. Roof-only presets: `light-roof`,
   `green-roof-extensive`, `green-roof-intensive`.
-- Fields (kebab-case, also in TypeScript): `rho-solar`, `emissivity`, `transmittance`
-  (installations only), `pv-efficiency` (0 to 0.4). An unknown preset becomes `default`
-  (`MATERIAL_PRESET_UNKNOWN`); an invalid field is removed (`MATERIAL_FIELD_INVALID`).
+- Use kebab-case in Python and TypeScript for `rho-solar`, `emissivity`,
+  `transmittance` (installations only) and `pv-efficiency` (0 to 0.4).
+- A missing or unknown `preset` becomes `default`. Check `result.warnings` for
+  `MATERIAL_PRESET_MISSING` or `MATERIAL_PRESET_UNKNOWN`. The SDK removes invalid fields (`MATERIAL_FIELD_INVALID`).
 - UTCI reads the facade `material`. It reads `roof-material` only with `physics="advanced"`;
   with `standard` you get `ROOF_MATERIAL_ADVANCED_ONLY`. A roof has no effect at street level.
 - A light facade makes the street **warmer** in the afternoon in reality (reflected sun on

@@ -71,9 +71,10 @@ if (plan.tokens <= budget) {
 }
 ```
 
-On a fresh project, give `city` and its layers without `payloads` to
-save only the inputs. This starts no job. To add analyses, call `update`
-with the payloads. The SDK reads the saved city.
+On a new project, omit `payloads` to save only the inputs. This starts no job.
+To run a new analysis only on a new variant, pass the original layers to
+`project.update(payloads=[request], city=polygon, layers=layers, variant=name, base="live")`.
+This starts an area run. If the base lacks the layer, its row in `compare` shows `missing`.
 
 ### Choose update options
 
@@ -101,10 +102,10 @@ The TypeScript project options do not expose these controls.
 unchanged settings and city. Python `update` and `price` refuse
 `context_buffer_m` with a `TypeError`. TypeScript has no such option.
 
-Use `height={"h0_orthometric_m": h}` for an orthometric height or
-`{"base_m": h}` for an ellipsoidal height. An update inherits the base
-height. If your terrain already has heights above sea level, set
-`h0_orthometric_m` to zero to avoid adding the site elevation twice.
+`update` and `take_over` inherit the base height. Without a base, terrain or height,
+model z = 0 defaults to sea level (`HEIGHT_DEFAULT_SEA_LEVEL`). Supply
+`layers={"terrain": terrain}` or set `height={"h0_orthometric_m": h}` (use 0 for
+terrain heights above sea level). For an ellipsoidal height, use `height={"base_m": h}`.
 
 ## Price, cache and repeats
 
@@ -116,7 +117,7 @@ Use `exact=True` or `exact: true` on `price` for the full plan.
 |---|---|
 | `tokens` | List price of the jobs the update would send. |
 | `jobs` | All planned jobs, including [local wind calculations](throughput-and-limits.md#check-the-price). Use `tokens` for cost. |
-| `kept` | Jobs the plan can reuse. Only an exact plan gives this count. |
+| `kept` | Jobs reused from saved tiles. In Python, `None` unless every line is exact (`exact=True`). |
 | `exact` | Whether all lines use a full plan. |
 | `lines` | Breakdown by analysis. |
 | `warnings` | Warnings of the plan. |
@@ -220,21 +221,21 @@ To replace `terrain` or `context`, give a whole city on a base without edits.
 
 ## Read and export
 
-Reads start no job and default to `live`. For two time windows, pass
-`period` from `project.stats()[layer_id]["dims"]["period"]` for the desired layer.
-Use `climate` and `scenario` as needed. Pass these selectors as Python
-keywords or in the TypeScript `opts` object. For `area_stats`, also
-select the `variant`. Use `building_means` for facades or building energy.
+Reads start no job and default to `live`. Get layer IDs from `stats = project.stats()`.
+IDs can have a suffix for the layer dimensions. Check `stats[layer_id]["dims"]`
+for `period`, `climate` and `scenario`. Pass them as Python keywords or in TypeScript
+`opts`. For `area_stats`, also select the `variant`.
+Saved cities do not store PV yield. Read `result.pv_yield` from a solar radiation area run.
 
 | Python | TypeScript | Result |
 |---|---|---|
 | `stats(analysis)` | `stats(analysis)` | Statistics by layer. Omit the analysis for all result layers. |
 | `area_stats(analysis, area, variant=..., climate=..., period=..., scenario=...)` | `areaStats(analysis, area, opts)` | Ground cells with values give `count`, `area_m2`, `unit`, `mean`, `min`, `max` and `percentiles` (5, 25, 50, 75, 90, 95). Class maps give `classes` (shares from 0 to 1) without a mean. A missing layer gives `count` 0 and `missing`. |
-| `compare(area, analyses, period=..., scenario=..., climate=...)` | `compare(area, analyses, opts)` | Ground results by variant. Read `area`, `base`, `reach_m`, `analyses` and `rows`. Each row gives `variant`, `same_basis`, `reasons` and `stats[analysis]` with the area statistics. |
+| `compare(area, analyses, period=..., scenario=..., climate=...)` | `compare(area, analyses, opts)` | Read `area`, `base`, `reach_m`, `analyses` and `rows`. Each row gives `variant`, `same_basis` and `reasons`. Its `stats[analysis]` gives the numeric statistics above, `classes` without a mean or `missing` for an absent layer. |
 | `building_means(analysis)` | `buildingMeans(analysis)` | Area-weighted facade means or building energy totals. |
 | `rooms(analysis)` | `rooms(analysis)` | Room results for indoor daylight or energy. |
 | `points("daylight-factor")` | `points("daylight-factor")` | Sensor positions and values. Filter by area, building or room. |
-| `surface_values(analysis, ids)` | `surfaceValues(analysis, ids)` | Values on the facade and roof faces of each selected building. |
+| `surface_values(analysis, ids)` | `surfaceValues(analysis, ids)` | Python maps each building ID to a list of faces. Use `region` to distinguish roof from facade. Each face has `nu`, `nv` and a NumPy array `values` of shape `(nv, nu)`. NaN means no value. |
 | `export_geotiff(analysis, area, path)` | `exportGeoTiff({ analysis, area, path })` | Ground raster for an outline or named area. In Node, `path` also writes files. |
 | `export_surfaces(analysis, path)` | `exportSurfaces(analysis, path)` | Coloured GLB files by tile. With building IDs, one file includes the whole matching tiles. |
 | `inputs(area, buffer_m=...)` | `inputs({ area, bufferM })` | Saved input layers and their frame. Change the design and pass the returned object in `edits`. |
@@ -291,25 +292,32 @@ edit](#edit-a-design) for each analysis.
 
 ## Import a finished run
 
-Use `take_over(results, city=polygon, ...)` or
-`takeOver({ results, city: polygon, ... })` with the original inputs.
-The import starts no simulation. Include `payload` for each analysis.
-Use `origin` to record source facts as JSON up to 8 KiB.
+To import a ground run later, keep `schedule = client.run_area(...)`. Poll
+`client.check_area_state(schedule)` until the jobs finish. Then get
+`merged = client.merge_area_jobs(schedule)`. `run_area_and_wait` returns only the merged result.
 
-- For ground, give the merged `result` and its `schedule`. The grid must
-  match the schedule and the project grid. The run must cover the city.
-- For facades, supply a merge that kept the layout (`facade_layout=True`
-  or `facadeLayout: true`), or give `values` and their matching `layout`.
+```python
+results = [{"payload": request, "result": merged, "schedule": schedule}]
+project.take_over(results=results, city=polygon, buildings=buildings, trees=trees,
+                  ground=ground, installations=installations, variant=name, base="live")
+```
+
+In TypeScript, use `project.takeOver({ results, city: polygon, ... })`. Import the
+original inputs and one entry per analysis. Each entry can include `origin`
+for source facts (up to 8 KiB of JSON). The import starts no job.
+
+- The ground grid must match the schedule and project grid and cover the city.
+- For facades or roofs, give `payload` and `result`. Merge with `facade_layout=True`
+  or `facadeLayout: true`, or give `values` and their matching `layout`.
 - For energy, include the optional schedule to check alignment. For
   indoor daylight, give the finished JSON or daylight frame. In TypeScript,
   use the result bytes or an object that holds the frame.
 
-An empty list, a grid without its schedule, a mismatch, a facade surface
-of a building that is not given or wall surface temperature will fail. A facade import also fails
-if a building or its values are missing, a frame is over 0.5 m from its
-building or a cell without a sensor has a value. Use `update` for walls.
-Missing tiles give `TAKE_OVER_GAPS`. Imported tiles have the reason
-`taken-over` and stay while their inputs match.
+The SDK refuses an empty list, a grid without a matching schedule or wall surface
+temperature. Use `update` for walls. Facade imports fail for missing buildings or
+values, frames over 0.5 m from the building or values on cells without sensors.
+Missing tiles give `TAKE_OVER_GAPS`. Imported tiles have the reason `taken-over`
+and stay while their inputs match.
 
 If an edit reaches a tile with imported daylight readings, the SDK keeps
 the old readings. Look for `DAYLIGHT_RESULT_OUTDATED` in the update and

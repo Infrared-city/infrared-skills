@@ -71,9 +71,9 @@ It does not move your geometry. Results come back in the same frame. So:
 
 ### Negative coordinates are correct
 
-Buildings south or west of the corner have negative x or y. Public buildings come from a
-margin around the polygon, so many are negative. They cast shade into your site.
-Keep them. Removing these neighbours can make the site look too bright.
+Buildings south or west of the corner have negative x or y. The public fetch reads a
+margin around the polygon to include neighbours that can shade the site. The saved
+city keeps them. Trim the input if you only need the target area.
 
 ### Height and terrain
 
