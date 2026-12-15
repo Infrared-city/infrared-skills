@@ -1,6 +1,6 @@
 ---
 name: use-infrared
-description: Runs Infrared urban microclimate simulations (wind, pedestrian wind comfort, solar radiation, sun hours, daylight, sky view factor, UTCI thermal comfort, comfort statistics, interior daylight factor and energy balance) from Python (`pip install infrared-sdk`) or TypeScript (`npm install @infrared-city/infrared-sdk`), in scripts, web apps, Grasshopper or Rhino, and read the results. Also covers the saved city (a project with variants: edit one part, pay only for the changed tiles, share it) and files in and out of the Infrared platform. Use when the user mentions Infrared, infrared.city, infrared-sdk, urban microclimate, wind / Lawson / PWC, solar / daylight / sun hours / SVF, UTCI / thermal comfort, facade or roof analysis, a map or 3D app that shows results, a result legend, a saved city, project, variant or live city, Grasshopper or Rhino with Infrared, or uploads, imports or exports GeoJSON, OBJ, EPW, GeoTIFF or ZIP. For building Infrared into an iTwin or BIM host app, also use itwin-integration.
+description: Runs Infrared urban microclimate and building simulations (wind, pedestrian wind comfort, solar radiation, sun hours, daylight, sky view factor, UTCI, comfort statistics, interior daylight factor, energy balance) from Python (`pip install infrared-sdk`) or TypeScript (`npm install @infrared-city/infrared-sdk`), reads the results, and plans the app around them: studies, design options, climate scenarios, results layout. Covers the saved city (variants, pay only for changed tiles), platform file exchange, and host pages for Bentley iTwin, Grasshopper and Rhino, SketchUp and Blender. Use when the user mentions Infrared, infrared-sdk, urban microclimate, wind, Lawson, sun hours, daylight, SVF, UTCI, thermal comfort, overheating, facade or roof analysis; builds or designs a climate or building-performance app, dashboard or plugin; integrates results into iTwin, an iModel or another BIM or CAD host; or exchanges GeoJSON, OBJ, EPW or GeoTIFF with Infrared.
 allowed-tools: Bash(pip:*), Bash(uv:*), Bash(python:*), Bash(python3:*), Bash(npm:*), Bash(node:*), Bash(curl:*)
 license: Apache-2.0
 ---
@@ -28,17 +28,17 @@ Read [geospatial-crs](references/geospatial-crs.md) before a job, [grid-conventi
 
 | Goal | SDK | Go to |
 |---|---|---|
-| Grasshopper or Rhino component | Python in Rhino 8 | [grasshopper](references/recipes/grasshopper.md), [geometry and drawing](references/recipes/grasshopper-geometry-and-drawing.md), [pitfalls](references/recipes/grasshopper-pitfalls.md) |
+| Grasshopper or Rhino component | Python in Rhino 8 | [grasshopper](references/platforms/grasshopper.md), [geometry and drawing](references/platforms/grasshopper-geometry-and-drawing.md), [pitfalls](references/platforms/grasshopper-pitfalls.md) |
 | Analysis, study or notebook for yourself | Python | [python/quickstart](references/python/quickstart.md), `cookbook/notebooks/00_quickstart.ipynb` |
 | Web app for yourself (browser, map, 3D facades) | TypeScript in the browser | [typescript/quickstart](references/typescript/quickstart.md), [map-grid](references/typescript/map-grid.md), [facades-3d](references/typescript/facades-3d.md), [facades-sampling](references/typescript/facades-sampling.md), `cookbook/apps/map-grid`, `cookbook/apps/facades-3d` |
 | Web app for many users (sign-in, secret key) | TypeScript front end + Cloudflare Worker proxy | [cloudflare-proxy](references/typescript/cloudflare-proxy.md), `cookbook/apps/cloudflare-proxy`, [persistence-and-users](references/recipes/persistence-and-users.md) |
 | High-throughput backend (many sites, queue, cache) | Python service | [python-fastapi-app](references/recipes/python-fastapi-app.md), `cookbook/apps/python-fastapi` |
-| SketchUp, Blender or other CAD | Ruby or Python, same API | [sketchup-plugin](references/recipes/sketchup-plugin.md), [blender](references/recipes/blender.md) |
+| SketchUp, Blender or other CAD | Ruby or Python, same API | [sketchup-plugin](references/platforms/sketchup-plugin.md), [blender](references/platforms/blender.md) |
 | Save a city, edit variants, pay only for changed tiles, compare (1.3) | Saved city, Python or TypeScript | [saved-city](references/saved-city.md), [design-variants](references/design-variants.md), [compare-and-derive](references/recipes/compare-and-derive.md) |
 | Share results: report page, share link, own viewer (preview) | `client.storage`, 1.3 builds | [sharing-and-report-pages](references/sharing-and-report-pages.md) |
-| Infrared inside a BIM or CAD host (iTwin, plugin) | TypeScript backend | skill `itwin-integration` |
+| Plan the app: users, studies, design options, scenarios, results layout | any | [app-design](references/app-design.md) — read before you build any app for people |
+| Infrared inside Bentley iTwin or another BIM host | TypeScript backend | [platforms/itwin](references/platforms/itwin.md) |
 | Upload your own data to the platform (no code) | none | [platform-byo-upload](references/platform-byo-upload.md) |
-
 Every row: read [building-fast-apps](references/building-fast-apps.md) for speed, [run-model](references/run-model.md) for setup, [warnings-and-refusals](references/warnings-and-refusals.md) for warning codes, and [agent-workflow](references/agent-workflow.md) for variant comparisons.
 ## Concepts and guidance
 ### What each analysis answers

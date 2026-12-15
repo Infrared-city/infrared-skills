@@ -23,7 +23,7 @@ SketchUp (Ruby)                          Python service (FastAPI + SDK)       In
 ```
 
 The service is the cookbook app [`cookbook/apps/python-fastapi`](../../../../../../cookbook/apps/python-fastapi/)
-with one small change (below). Read [python-fastapi-app.md](python-fastapi-app.md) for why it is fast.
+with one small change (below). Read [python-fastapi-app.md](../recipes/python-fastapi-app.md) for why it is fast.
 
 Where the service runs:
 
@@ -33,7 +33,7 @@ Where the service runs:
 | Hosted, for many users | Only on your server. Users sign in to your service. | A plugin that you give to clients |
 
 For the hosted option, add sign-in, a quota and stored results:
-[persistence-and-users.md](persistence-and-users.md). The plugin then stores a user token, never the Infrared key.
+[persistence-and-users.md](../recipes/persistence-and-users.md). The plugin then stores a user token, never the Infrared key.
 
 ## The service change: accept meshes
 
@@ -203,7 +203,7 @@ end
   `result.json`, and the same colours. For wind comfort, show one swatch for each class.
 - Compute statistics from `result.json` only over cells with a value (`null` = no value).
   Wind comfort gives class codes: report the share of each class, never a mean.
-- Colours, scales and legends: [rendering-results-well.md](rendering-results-well.md).
+- Colours, scales and legends: [rendering-results-well.md](../recipes/rendering-results-well.md).
 - Keep every result in one named group, so that the user can delete it with one click.
 
 ## Dialogs and SketchUp traps
@@ -255,4 +255,4 @@ in the courtyards.
 ## Not tested here
 
 The Ruby code is a sketch: it needs SketchUp to run. The service side is the tested
-cookbook app ([python-fastapi-app.md](python-fastapi-app.md), "Verified").
+cookbook app ([python-fastapi-app.md](../recipes/python-fastapi-app.md), "Verified").

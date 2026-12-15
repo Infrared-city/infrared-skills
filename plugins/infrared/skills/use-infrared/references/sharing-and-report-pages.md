@@ -110,7 +110,7 @@ vienna/
 
 - **Never build a store path.** File names come from content. Follow the links from pointer to root, root to layer, layer to tiles.
 - The host must answer `Range` requests (`python -m http.server` does not). A bucket needs `GET`, `HEAD` and `Range` in its CORS rules.
-- A strict host (no WebAssembly, no custom shaders): the facade tiles are meshopt compressed and carry values only. Decode and colour in a worker or the backend, or write plain GLB files with `export_surfaces` (`exportSurfaces`). See [surface-results-integration](surface-results-integration.md) and the iTwin skill `itwin-integration`.
+- A strict host (no WebAssembly, no custom shaders): the facade tiles are meshopt compressed and carry values only. Decode and colour in a worker or the backend, or write plain GLB files with `export_surfaces` (`exportSurfaces`). See [surface-results-integration](surface-results-integration.md) and [platforms/itwin](platforms/itwin.md).
 - Check the `format` string of an index before you decode it and refuse a version you did not test.
 
 ## Pitfalls

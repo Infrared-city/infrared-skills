@@ -55,7 +55,7 @@ Build meshes with `foreach_set`, not `from_pydata`.
 | Script error, exit code 0 | A failed build looks green | `--python-exit-code 1` |
 | Principled BSDF in EEVEE | First frame ~11 s (shader compile) | Diffuse + Emission: ~1.5 s |
 | Non-planar faces | Saw-tooth stripes | Real data: one frame per triangle |
-| Auto-scaled colours | Renders cannot be compared | One fixed domain per analysis ([rendering](rendering-results-well.md)) |
+| Auto-scaled colours | Renders cannot be compared | One fixed domain per analysis ([rendering](../recipes/rendering-results-well.md)) |
 
 Open city meshes (no floor, holes) keep their authored winding in the SDK. A tool that flips
 open shells by signed volume turns parts inside out: whole buildings then read 0. Check with

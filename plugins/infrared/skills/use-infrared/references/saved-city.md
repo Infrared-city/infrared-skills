@@ -187,7 +187,7 @@ The saved city is a set of static files named by their content. Follow the links
 - Facade and roof layers are 3D Tiles 1.1 with meshopt compression and value pages. A viewer without WebAssembly support cannot decode them: decode in a backend.
 - A layer with no `facts.tiles` has nothing to draw. Say so, and do not draw an empty layer.
 - Prefer the SDK reads (`stats`, `surfaceValues`, `exportGeoTiff`) when you only need numbers: they need no token and no job.
-For a full integration into a CAD or BIM host, see the skill `itwin-integration`.
+For a full integration into a CAD or BIM host, see [platforms/itwin](platforms/itwin.md).
 
 ## Pitfalls
 

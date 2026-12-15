@@ -14,7 +14,7 @@ For speed rules (one client, preview first, let the SDK poll, baked samples), re
 | A Python API for any front end (web, mobile, CAD) | `cookbook/apps/python-fastapi` ([python-fastapi-app.md](python-fastapi-app.md)) | an hour |
 | Sign-in, stored runs, credits | add [persistence-and-users.md](persistence-and-users.md) | half a day |
 | A plot or a study, no app | `cookbook/notebooks/00_quickstart.ipynb` ([../python/quickstart.md](../python/quickstart.md)) | minutes |
-| A plugin in SketchUp or another CAD tool | [sketchup-plugin.md](sketchup-plugin.md) | a day |
+| A plugin in SketchUp or another CAD tool | [sketchup-plugin.md](../platforms/sketchup-plugin.md) | a day |
 
 ## Five rules for a demo that works on stage
 
