@@ -25,7 +25,7 @@ Use this page for real GIS or CAD data (Shapefile, GeoPackage, GeoTIFF, Rhino, I
 
 ### The SDK projection
 
-Prefer the SDK helpers. Use `polygon_origin(polygon)` in Python or
+Use the SDK helpers for all site conversions. Use `polygon_origin(polygon)` in Python or
 `polygonOrigin(polygon)` in TypeScript. Both return the south-west
 corner of the run polygon’s bounding box as `(lon0, lat0)` in degrees.
 See the [Python and TypeScript examples](design-variants.md).
@@ -35,11 +35,8 @@ See the [Python and TypeScript examples](design-variants.md).
 | Degrees to metres | `lon_lat_to_local(origin, lon, lat)` | `lonLatToLocal(origin, lon, lat)` |
 | Metres to degrees | `local_to_lon_lat(origin, x, y)` | `localToLonLat(origin, x, y)` |
 
-For reference, the SDK uses a sphere with radius R = 6,371,000 m.
-It keeps the cosine fixed at the origin latitude.
-
-- x = R · radians(lon − lon0) · cos(radians(lat0))
-- y = R · radians(lat − lat0)
+For arrays, use `lon_lat_to_local_points` and `local_to_lon_lat_points`
+in Python. See the [Dynamo example](platforms/snippets/revit_dynamo.py).
 
 ### The frame rule
 
@@ -146,23 +143,23 @@ give its minimum and maximum east and north offsets in metres.
 The same method works for a square around a click in SketchUp.
 
 ```python
-from infrared_sdk import local_to_lon_lat, polygon_origin
+from infrared_sdk import local_to_lon_lat, local_to_lon_lat_points, lon_lat_to_local_points, polygon_origin
 
 def site_box(anchor: tuple[float, float], west: float, south: float,
              east: float, north: float) -> dict:
-    # First find the latitude of the south edge. Use it for all east offsets.
-    lon, _ = anchor
-    _, lat0 = local_to_lon_lat(anchor, 0, south)
-    origin = local_to_lon_lat((lon, lat0), west, 0)
-    w, h = east - west, north - south
-    ring = [list(local_to_lon_lat(origin, x, y))
-            for x, y in [(0, 0), (w, 0), (w, h), (0, h), (0, 0)]]
+    corners = [(west, south), (east, south), (east, north), (west, north), (west, south)]
+    ring = [list(local_to_lon_lat(anchor, x, y)) for x, y in corners]
     return {"type": "Polygon", "coordinates": [ring]}
 ```
 
-Subtract `west` and `south` from each model vertex. Keep z in metres.
-Check that `local_to_lon_lat(polygon_origin(polygon), -west, -south)`
-gives the survey point. Keep the offsets to place results in the model.
+For a model that uses the survey point as its origin, convert the
+vertices with the same anchor. Reverse both steps to draw results.
+
+```python
+origin = polygon_origin(polygon)
+vertices = lon_lat_to_local_points(origin, local_to_lon_lat_points(anchor, model_xyz))
+model_xyz = lon_lat_to_local_points(anchor, local_to_lon_lat_points(origin, vertices))
+```
 
 ## Preflight before a run
 

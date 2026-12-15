@@ -45,7 +45,7 @@ Use a Node worker in the backend if the SDK cannot start in the renderer.
   `dateFilters.period` has nested `start` and `end` objects with `month`,
   `day` and `hour`. See [time windows](../03-time-period.md).
 - **Check the inputs before you start a paid run.** For a saved city,
-  call `project.price({ ...inputs, exact: true })` for the job count.
+  read `tokens` from `await project.price({ ...inputs, exact: true })`.
   Set `maxTokens` within the approved budget. A wrong time window can
   still cost tokens.
 - **API keys never go to the frontend, logs, URLs or package.** Anyone

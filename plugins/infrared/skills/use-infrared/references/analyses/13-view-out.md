@@ -32,7 +32,7 @@ inputs = dict(buildings=buildings, vegetation=trees,
               layers={"areas": {"type": "FeatureCollection", "features": [park]}})
 view = ViewOutModelRequest(analysis_type="view-out", outputs=["composition", "areas"])
 plan = client.preview_area(polygon, payload=view, exact=True, **inputs)
-print(plan.would_bill_jobs, plan.estimated_cost_tokens)
+print(plan.estimated_cost_tokens)
 if plan.estimated_cost_tokens is None or plan.estimated_cost_tokens > budget:
     raise ValueError("Check the view plan and budget")
 view_result = client.run_area_and_wait(view, polygon, max_tokens=budget, **inputs)
@@ -61,8 +61,7 @@ Set `context_reach_m` to cover them. Increasing `feature_reach_m` alone
 can leave out obstacles. Check `VIEW_TARGET_OUT_OF_REACH`.
 
 Keep at most 16 view targets per tile (areas and landmarks together).
-The SDK refuses a tile with more before it sends any job. The SDK can
-split a large building into several jobs. Check the plan after
+Check the plan after
 you change the number of landmarks or the sensor spacing.
 
 See [View-out](https://infrared.city/docs/sdk/#view-out).

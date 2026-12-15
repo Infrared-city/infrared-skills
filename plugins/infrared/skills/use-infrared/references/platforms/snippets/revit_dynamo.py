@@ -104,7 +104,6 @@ def main() -> None:
         preview = client.preview_area(
             polygon, payload=request, buildings=buildings, exact=True
         )
-        print("Jobs", preview.would_bill_jobs)
         print("Estimated tokens", preview.estimated_cost_tokens)
 
 

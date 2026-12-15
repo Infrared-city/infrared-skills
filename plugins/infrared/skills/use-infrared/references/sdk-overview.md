@@ -2,7 +2,7 @@
 
 Infrared simulates wind, sun, daylight and heat in and around buildings.
 Use Python or TypeScript to describe the site. The SDK divides the area
-into tiles, submits the jobs and joins the results.
+into tiles and joins the results.
 
 ## Contents
 
@@ -104,13 +104,8 @@ shading or cooling.
 
 ## Plan the cost and run
 
-[Preview the request](run-model.md) with the polygon and all layers.
-A change to sensor spacing can add jobs without changing the site.
-Check the job count and token estimate for each analysis.
-
-Use `max_tokens` or `maxTokens` to limit the cost of initial submissions.
-For a list of analyses, earlier jobs can start before a later analysis
-reaches the limit. Check [limits and retries](throughput-and-limits.md).
+[Check the budget](throughput-and-limits.md#check-the-price) for all
+analyses together. Check it again when you change the sensor spacing.
 
 For one area, use `run_area_and_wait` or `runAreaAndWait`. For a long
 study, [record accepted jobs](async-and-jobs.md) so you can check their
@@ -133,7 +128,7 @@ same locations.
 
 Choose a [store](saved-city.md#choose-a-store) that your app can reopen.
 Use `project.price` to check a build or edit and `project.update` to
-save it. Check [repeat billing](saved-city.md#price-cache-and-repeats)
+save it. Check [saved results](saved-city.md#price-cache-and-repeats)
 before you submit the same work again.
 
 A variant can hold several climates and periods. Use a

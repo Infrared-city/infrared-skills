@@ -1,19 +1,10 @@
 # Setup and the run model
 
-Read this page first. It tells you where the SDK sends jobs, what goes into one run, and what
-comes back. Every example on the design pages uses the same shape.
+[Install the SDK](install.md) in the environment that runs your code.
 
-![One run: request fields, call arguments, tiles, jobs, grid](images/run-model.svg)
+![One run with inputs, tiles and a ground grid](images/run-model.svg)
 
-## 1. Install, key, base URL
-
-[Install the SDK](install.md) and load `INFRARED_API_KEY` from your secret store.
-
-The default endpoint is production. Set `INFRARED_BASE_URL` only if
-Infrared gave you another endpoint. Check the endpoint and key before
-the first run. Keep credentials out of URLs and logs.
-
-## 2. One run
+## 1. Inputs
 
 ```python
 result = client.run_area_and_wait(request, polygon, buildings=..., vegetation=..., ground_materials=...)
@@ -26,17 +17,10 @@ result = client.run_area_and_wait(request, polygon, buildings=..., vegetation=..
 
 **`installations`:** pass as `installations=` on `run_area` / `run_area_and_wait` (TS `{ installations }`), via `layers={"installations": ...}`, **or** on the request payload. Choose one place.
 
-What the SDK does for you:
+## 2. Area run
 
-1. It cuts the polygon into 512 m tiles and skips empty tiles.
-2. For a ground grid, it submits a job for each tile and analysis.
-   Facade runs can need [more jobs](throughput-and-limits.md).
-3. It joins the results. A tile that still fails after a retry raises
-   `AreaRunError`. Infrared refunds jobs that fail in the service.
-
-**Preview first.** Pass the same payload and layers as the run. Without the payload,
-Python can price a wind grid. See [price check](throughput-and-limits.md#check-the-price)
-and [when a repeat costs money](saved-city.md#price-cache-and-repeats).
+The SDK splits the site into tiles and joins the results. If a tile
+fails after a retry, check [area errors](python/errors-and-retries.md).
 
 ## 3. What comes back
 
@@ -52,14 +36,8 @@ before you [compare grids](recipes/compare-and-derive.md).
 
 ## 4. Cost
 
-Use the billable job count and token estimate from an exact preview.
-A facade tile can require several jobs. Tile count alone cannot give the cost.
-
-| Preview field | Python | TypeScript |
-|---|---|---|
-| Tiles | `preview.tile_count` | `preview.tileCount` |
-| Billable jobs | `preview.would_bill_jobs` | `preview.plannedJobCount` |
-| Estimated tokens | `preview.estimated_cost_tokens` | `preview.estimatedCostTokens` |
+[Preview the area and check the budget](throughput-and-limits.md#check-the-price).
+For a design change, use the [saved city estimate](saved-city.md#price-cache-and-repeats).
 
 Next: [analyses-at-a-glance](analyses-at-a-glance.md), [design-variants](design-variants.md),
 [recipes/compare-and-derive](recipes/compare-and-derive.md), [agent-workflow](agent-workflow.md).

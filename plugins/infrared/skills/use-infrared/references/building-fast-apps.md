@@ -32,9 +32,9 @@ and check the [price and limits](throughput-and-limits.md).
 | The map freezes during planning | An async call can still block the page | Use one [Web Worker](typescript/threads-and-workers.md). |
 | Status checks get HTTP 429 | Too many calls | Queue runs and let the SDK check progress. |
 | Memory peaks during a merge | Several large results arrive together | Queue large runs and limit concurrent merges. |
-| A worker stops after submission | A paid job may still be running | Check accepted IDs and the [saved schedule](python/errors-and-retries.md) before a new submission. |
+| A worker stops after submission | The simulation can still be active | Check accepted IDs and the [saved schedule](python/errors-and-retries.md) before a new submission. |
 
-Preview each analysis. Check [repeat billing](saved-city.md#price-cache-and-repeats)
+Preview each analysis. Check [saved results](saved-city.md#price-cache-and-repeats)
 before you start a run again.
 
 For a server app, the [FastAPI example](recipes/python-fastapi-app.md)

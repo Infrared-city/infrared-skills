@@ -1,7 +1,7 @@
 # Geometry pitfalls: your own building meshes
 
 Read this before a facade or roof run on meshes that you prepared yourself.
-All these errors run, bill and return a plausible result. No error is raised.
+These errors can give a plausible result without a warning.
 Basics (frame, closed solids, welding): [byo-inputs.md](byo-inputs.md).
 
 ## How sensors and solids interact

@@ -9,7 +9,7 @@ description: >-
   building model. Read ground maps, facade or roof results, room values
   and result legends. Edit a saved city and compare design variants.
   Plan a climate app, dashboard or plugin for the web, Bentley iTwin,
-  Revit with Dynamo, Grasshopper, Rhino, SketchUp or Blender. Use when
+  Revit with Dynamo, Grasshopper, Rhino 8, SketchUp or Blender. Use when
   the user mentions Infrared City, infrared.city, infrared-sdk or
   exchanging GeoJSON, OBJ, EPW or GeoTIFF files with Infrared.
 allowed-tools: Bash(pip:*), Bash(uv:*), Bash(python:*), Bash(python3:*), Bash(npm:*), Bash(node:*), Bash(curl:*)
@@ -25,8 +25,6 @@ license: Apache-2.0
 
 ## What Infrared is
 
-This skill follows the current SDK. For an older SDK, use the skill branch of that version in Infrared-city/infrared-skills.
-
 Infrared City is a climate intelligence layer for the built environment.
 It lets developers and AI agents add climate simulation to their own tools.
 Give it a site model. Use your own geometry or public data. It
@@ -34,7 +32,7 @@ returns maps on the ground, values on facades and roofs, or results for
 single rooms.
 
 - The [SDK](references/install.md) for Python and TypeScript cuts large
-  areas into tiles, sends the jobs and merges the results.
+  areas into tiles and joins the results.
 - A [saved city](references/saved-city.md) keeps design variants. An edit
   runs the affected tiles again.
 - Go to **Platform** at <https://platform.infrared.city> to get the API key and see your tokens.
@@ -66,37 +64,23 @@ Check [model inputs](references/analyses-at-a-glance.md) and
 - Choose a model in the [SDK overview](references/sdk-overview.md).
   [Install and check the SDK](references/install.md) or read the
   [migration table](references/migrating.md).
-- Before any simulation: [essentials](references/essentials.md). It covers
-  coordinates, inputs, tiles and cost, and the mistakes that still run and
-  bill but give a wrong result.
-- Read the page for your task before you write the calls.
+- Read the [essentials](references/essentials.md) before you run a
+  simulation. Then open the page for your task.
 
 ## Preflight before a paid run
 
-```
-- [ ] Check the installed package against the install page.
-- [ ] Use the default (production) endpoint. Set INFRARED_BASE_URL only
-      if Infrared gave you another endpoint.
-- [ ] Keep INFRARED_API_KEY out of code, files, logs and the frontend.
-- [ ] Use [lon, lat] and meshes in metres, z up, from the SW corner of the bounds.
-- [ ] Draw the inputs together and check their positions.
-- [ ] For UTCI and comfort statistics, give hourly weather (7 columns and rain).
-      For wall temperature, use the UTCI inputs. For solar radiation, give
-      direct and diffuse radiation. For pedestrian wind comfort, give hourly
-      wind. For energy balance, give one full year of hourly weather.
-- [ ] For UTCI, give trees, roof and ground materials. They change the result.
-      The default physics level is advanced.
-- [ ] Keep sun hours inside daylight hours. Night hours count as sun.
-      The SDK refuses a window across midnight.
-- [ ] Name a variant for saved-city edits.
-- [ ] Call preview_area with payload= and the same layers, or project.price.
-      Use exact=True for the plan. Set max_tokens within the budget.
-- [ ] Read grid values with physical_grid() or areaGridValuesF32.
-      Never read raw arrays. They can give plausible wrong values.
-```
+- [ ] Check the [installation and key](references/install.md) in the host.
+- [ ] Draw the [inputs](references/geospatial-crs.md) together. Check the
+      location, units, ground level and north direction.
+- [ ] Check the [required layers and weather](references/analyses-at-a-glance.md)
+      and [time window](references/03-time-period.md).
+- [ ] Name a variant for [saved city edits](references/saved-city.md#edit-a-design).
+- [ ] [Preview the same inputs](references/throughput-and-limits.md#check-the-price).
+      Check the token estimate and set a limit within the budget.
 
-After the run: read `result.warnings`, check that the values are plausible
-and look at a picture of the result before you report numbers.
+After the run, read the [warnings](references/warnings-and-refusals.md).
+Use the [grid readers](references/interpretation/grid-conventions.md) for
+physical values. Look at the map before you report numbers.
 
 ## What do you want to do?
 
@@ -112,8 +96,8 @@ and look at a picture of the result before you report numbers.
 | Read and draw results | [interpretation/grid-conventions](references/interpretation/grid-conventions.md), [surface-results-integration](references/surface-results-integration.md), [rendering-results-well](references/recipes/rendering-results-well.md) |
 | Design variants, saved city, compare | [saved-city](references/saved-city.md), [import a wind map](https://github.com/Infrared-city/infrared-skills/blob/main/cookbook/scripts/take_over_wind.py), [design-variants](references/design-variants.md), [compare-and-derive](references/recipes/compare-and-derive.md), [agent-workflow](references/agent-workflow.md) |
 | Web app (map, 3D facades, many users) | [typescript/map-grid](references/typescript/map-grid.md), [typescript/facades-3d](references/typescript/facades-3d.md), [facades-sampling](references/typescript/facades-sampling.md), [typescript/cloudflare-proxy](references/typescript/cloudflare-proxy.md), [persistence-and-users](references/recipes/persistence-and-users.md) |
-| Backend service, many sites, speed | [python-fastapi-app](references/recipes/python-fastapi-app.md), [building-fast-apps](references/building-fast-apps.md), [async-and-jobs](references/async-and-jobs.md), [throughput-and-limits](references/throughput-and-limits.md), [typescript/threads-and-workers](references/typescript/threads-and-workers.md) |
-| A host platform | [Bentley iTwin and BIM hosts](references/platforms/itwin.md), [Revit with Dynamo](references/platforms/revit-dynamo.md), [Grasshopper](references/platforms/grasshopper.md), [Rhino selection](references/platforms/rhino.md), [SketchUp](references/platforms/sketchup-plugin.md), [Blender](references/platforms/blender.md) |
+| Backend service, many sites, speed | [python-fastapi-app](references/recipes/python-fastapi-app.md), [building-fast-apps](references/building-fast-apps.md), [resume a run](references/async-and-jobs.md), [plan a large run](references/throughput-and-limits.md), [typescript/threads-and-workers](references/typescript/threads-and-workers.md) |
+| A host platform | [Bentley iTwin and BIM hosts](references/platforms/itwin.md), [Revit with Dynamo](references/platforms/revit-dynamo.md), [Grasshopper in Rhino 8](references/platforms/grasshopper.md), [Rhino 8 selection](references/platforms/rhino.md), [SketchUp](references/platforms/sketchup-plugin.md), [Blender](references/platforms/blender.md) |
 | Share results, report pages | [sharing-and-report-pages](references/sharing-and-report-pages.md) |
 | Files for the Infrared platform (no code) | [platform-byo-upload](references/platform-byo-upload.md) |
 | Warnings, errors, refusals | [warnings-and-refusals](references/warnings-and-refusals.md), [python/errors-and-retries](references/python/errors-and-retries.md) |

@@ -26,7 +26,7 @@ covers first submissions, so this example turns off automatic retries.
 
 ```ts
 import {
-  InfraredClient, initializeCore, areaGridValuesF32, legendRange, type AreaResult,
+  InfraredClient, initializeCore, areaGridValuesF32, legendRange,
 } from "@infrared-city/infrared-sdk";
 
 // 1. Start the SDK once in each thread.
@@ -50,12 +50,12 @@ const buildings = { tower: { coordinates, indices } };
 ## Preview and run
 
 ```ts
-// 4. Check the price. This starts no job.
+// 4. Check the price. This starts no simulation.
 const payload = { analysisType: "sky-view-factors" } as const;
 const preview = await client.previewArea(polygon, {
   payload, buildings, exact: true,
 });
-console.log(`${preview.plannedJobCount} job(s), about ${preview.estimatedCostTokens} tokens`);
+console.log(`About ${preview.estimatedCostTokens} tokens`);
 
 // 5. Check the budget and read the warnings before you use the grid.
 const budget = Number(process.env.RUN_BUDGET ?? 0);
@@ -66,10 +66,11 @@ if (budget === 0) {
 if (!Number.isSafeInteger(budget) || budget < 0 || preview.estimatedCostTokens == null || preview.estimatedCostTokens > budget) {
   throw new Error("Check RUN_BUDGET against the estimate.");
 }
-const result = (await client.runAreaAndWait(payload, polygon, {
+const result = await client.runAreaAndWait(payload, polygon, {
   buildings, maxTokens: budget, retries: 0,
   onProgress: (s) => console.log(`${s.completedCount}/${s.totalCount} tiles done`),
-})) as AreaResult;
+});
+if (!("gridShape" in result)) throw new Error("Expected a ground grid.");
 for (const warning of result.warnings ?? []) console.warn(warning);
 
 // 6. Read real values with the helper. NaN = no value.
@@ -85,8 +86,6 @@ console.log(`mean SVF ${(finite.reduce((a, b) => a + b, 0) / finite.length).toFi
 - **`initializeCore()` first.** Call it once in each thread. In a browser pass a URL
   (`initializeCore({ url })`), see [map-grid.md](map-grid.md).
 - Progress goes to stdout by default. To silence it, pass `onProgress: () => {}`.
-- Check `plannedJobCount` and `estimatedCostTokens` before you run.
-  A facade or roof run can require several jobs.
 - Check [readers and grid orientation](../interpretation/grid-conventions.md).
 - Use `runAreaAndWait` to wait for the result.
   For long runs, see [how to save and resume a run](../async-and-jobs.md).

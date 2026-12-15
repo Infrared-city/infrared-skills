@@ -1,6 +1,6 @@
-# Use selected buildings in Rhino
+# Use selected buildings in Rhino 8
 
-Use the Python 3 ScriptEditor to read a selection from the open model.
+Use the Python 3 ScriptEditor in Rhino 8 to read a selection from the open model.
 For a component with inputs and a Run toggle, use [Grasshopper](grasshopper.md).
 
 ## Read the selection
@@ -8,8 +8,7 @@ For a component with inputs and a Run toggle, use [Grasshopper](grasshopper.md).
 1. [Install the SDK](grasshopper.md#load-one-copy-of-the-sdk).
    Save [rhino_site.py](snippets/rhino_site.py) and
    [grasshopper_mesh.py](snippets/grasshopper_mesh.py) in one folder.
-   Add that folder and the SDK folder to the Python search path.
-   Set `INFRARED_API_KEY` in the environment that starts Rhino.
+   Add both the script folder and SDK folder to the Python search path.
 2. In Rhino, set `EarthAnchorPoint` at a known point on the ground.
    Give its longitude, latitude and the direction of true north.
    The point can be anywhere on the site.
@@ -29,32 +28,17 @@ frame = SiteFrame.from_anchor(polygon, doc.EarthAnchorPoint, unit)
 buildings = selected_buildings(doc, frame)
 ```
 
-The helper places the anchor with `lon_lat_to_local` from the south-west
-corner of the polygon bounds. It uses the anchor height in the model as
-ground level. Check the selection over the polygon in plan. Check the
-height of one building in elevation.
+`SiteFrame.from_anchor` uses the [SDK projection](../geospatial-crs.md#the-sdk-projection).
+It takes the anchor height as ground level. Check the selection over the polygon
+in plan. Check one building height in elevation.
 
 ## Preview the cost
 
-Pass only the polygon and mesh data to a worker. For example, check
-sky view factor on the facades. This call starts no simulation.
-
-```python
-from infrared_sdk import InfraredClient, SvfModelRequest
-from infrared_sdk.analyses.types import AnalysesName
-
-request = SvfModelRequest(
-    analysis_type=AnalysesName.sky_view_factors, analysis_surfaces="facades"
-)
-with InfraredClient() as client:
-    plan = client.preview_area(polygon, payload=request, buildings=buildings, exact=True)
-    print(plan.would_bill_jobs, plan.estimated_cost_tokens)
-```
-
-Check warnings and the budget before a [run](../python/quickstart.md#preview-and-run).
-Use the same inputs. Read the [surface buffers](../surface-results-integration.md)
-while the client is open. Use `frame.to_model` on the positions before
-you [draw in Rhino](grasshopper.md#draw-large-results).
+Pass the polygon and buildings to a worker. Follow the [Python example](../python/quickstart.md#preview-and-run).
+For [facade sky view](../python/surfaces-and-sensors.md#facades-and-roofs),
+use the surface example for the preview and run. Follow the
+[Grasshopper drawing steps](grasshopper.md#read-the-result) for the result.
+Use `frame.to_model` on the positions before you [draw in Rhino](grasshopper.md#draw-large-results).
 
 ## Troubleshooting
 

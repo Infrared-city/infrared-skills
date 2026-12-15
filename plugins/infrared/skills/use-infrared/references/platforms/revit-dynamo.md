@@ -53,16 +53,14 @@ graph, JSON and Watch output. Anyone with a copy could use it.
 
 Save [revit_dynamo.py](snippets/revit_dynamo.py) beside the file and run
 `python revit_dynamo.py site.json` outside Revit. The script prints the
-planned job count and token estimate. It starts no simulation.
+token estimate. It starts no simulation.
 
 - `site_inputs(site, triangles, margin_m)` returns the polygon and buildings.
   It uses the [SDK coordinate helpers](../geospatial-crs.md#the-sdk-projection)
-  to place the vertices in metres from the south-west corner of the
-  polygon bounds. It cleans each building separately.
+  to place the vertices. It cleans each building separately.
 - Draw the footprints and boundary over the plan. Check a corner away from
   the reference point to catch a wrong rotation. Check the base in section.
-- For a [run](../python/quickstart.md#preview-and-run), use the same inputs
-  and set `max_tokens` within the budget. Keep submission separate from
+- For a [run](../python/quickstart.md#preview-and-run), keep submission separate from
   graph evaluation. Dynamo can evaluate a node with its previous input
   before it reads the edit. A second submission can cost tokens.
 - Save each result with the document ID, revision, site point and transform
@@ -71,11 +69,9 @@ planned job count and token estimate. It starts no simulation.
 
 ## Draw the result
 
-For a ground map, call `ground_cells(result, site)` in Python. It reads
-`physical_grid()` and `result.bounds`. It returns four corners per cell
-in site metres and one value per cell. The corners run south-west,
-south-east, north-east, north-west. Missing cells leave holes. Zero is
-a value. Check the [ground mask](../interpretation/grid-conventions.md#masks-and-zeros).
+For a ground map, call `ground_cells(result, site)` in Python. It returns
+a value and four corners in site metres for each valid cell. The order
+is south-west, south-east, north-east, north-west. See [masks and zeros](../interpretation/grid-conventions.md#masks-and-zeros).
 
 Pass the corner and value arrays back to Dynamo as lists. Set z to ground
 level, then reverse the model transform. For a slope, sample the terrain
@@ -94,13 +90,10 @@ view and update it in place to keep its position on a sheet.
 |---|---|
 | You cannot pick a wall | A result covers it. Hide the result for the pick and restore visibility in a `finally` block, even if the user cancels. |
 | The map has a hole across the site | A road or floor went into `buildings`. Separate ground from buildings. For a Toposolid, keep only the [upper surface](../analyses/11-terrain-and-context.md). |
-| The grid misses the walls | The grid can extend past the polygon. Use the full result bounds and keep row zero at the south edge. |
+| The grid misses the walls | Check the [grid placement](../interpretation/grid-conventions.md#the-grid) and the inverse link transform. |
 | One colour covers the whole map | Check the values against the legend. If the bins differ but the faces share a material, use one `TessellatedShapeBuilder` per colour. Check the result in a Shaded view. |
 
 ## Export an OBJ for the platform
 
-For a [file upload](../platform-byo-upload.md#check-an-obj), write the
-outer shell in metres with z up and y north. Keep the parts of each
-building in one named object. Clip basements at the ground so the lowest
-point does not lift the building. OBJ has no site position. Check the
-placement against a known corner on the map before you save.
+Clip basements at ground level so the lowest point does not lift the
+building. Follow the [OBJ checks for platform uploads](../platform-byo-upload.md#check-an-obj).

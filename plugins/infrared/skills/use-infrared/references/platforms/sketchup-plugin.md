@@ -33,8 +33,8 @@ are zero, confirm the location in Model Info before you continue.
    example takes the angle in radians. SketchUp supplies degrees.
 2. Use `site_bounds` for the square around the click. Pass the model
    origin in `[lon, lat]` and the bounds to [`site_box`](../geospatial-crs.md#d-a-cad-or-bim-model-in-local-metres)
-   in your Python service. Use the first two bounds as `corner_en` for
-   the meshes. Return the polygon for preview and run.
+   in your Python service. Pass `[0, 0]` as `corner_en` to `face_arrays`.
+   Convert the vertices in the service with the SDK helpers in that example.
 3. Export one closed mesh per top-level group or component. Apply all
    nested transforms before you convert units. For each face, convert
    signed indices to zero-based indices. Add the number of vertices
@@ -46,12 +46,13 @@ are zero, confirm the location in Model Info before you continue.
 ## Run and draw
 
 1. Send `polygon`, `analysis`, `params` and `meshes` to `POST /preview`.
-   Show the job count and price. After the user accepts, send the same
+   Show the token estimate. After the user accepts, send the same
    body to `POST /runs` and save the returned `run_id`.
 2. Poll `GET /runs/{id}` from a timer. A sleep loop freezes SketchUp.
    Stop the timer on completion or error.
 3. Read `result.json` and `result.png` under that run. Use the returned
-   grid bounds to calculate the south-west point and size in metres.
+   grid bounds with `lon_lat_to_local` at the model origin to get the
+   south-west point and size in metres.
    Pass them to `draw`. A sampled JSON grid has fewer rows and columns
    but the same bounds.
 4. Place the PNG with its bottom left at the south-west point.

@@ -3,7 +3,7 @@
 ## Contents
 
 - [Call options](#which-call) · [Progress](#the-blocking-call-with-progress) · [Resume a run](#run-ids-and-resume)
-- [Billing](#what-is-billed) · [Webhooks](#webhooks)
+- [Webhooks](#webhooks)
 
 Most apps need only `run_area_and_wait` (`runAreaAndWait`). It returns
 the merged result. Read this page when a run must survive a restart, a deploy or a closed tab.
@@ -39,7 +39,7 @@ except AreaRunError as exc:                                 # a tile failed twic
 
 - A failed tile is sent again one time (`retries=1`). A second retry loop can start a new run.
 - `AreaTimeoutError` (after `area_timeout`, default 3600 s) carries `exc.area_state`.
-  The jobs continue to run and are billed. Use the schedule to resume the run.
+  The run can continue after a timeout. Use the schedule to resume the run.
 
 ## Run ids and resume
 
@@ -91,16 +91,6 @@ Rules:
 TypeScript has the same steps: `runArea`, `checkAreaState`, `mergeAreaJobs`,
 `retryFrom`, `onAccepted`, and `areaScheduleToJSON` / `areaScheduleFromJSON` to save a schedule.
 
-## What is billed
-
-- If a submission loses its reply, the SDK checks for an accepted job.
-- A manual retry of a failed job can incur a new charge.
-- Check [repeat billing](saved-city.md#price-cache-and-repeats) and
-  [save results in your app](recipes/persistence-and-users.md).
-- **HTTP 402 (no credits):** the SDK stops the submit and sets
-  `schedule.submission_abort_status = 402`. Tiles that it sent before can still run and bill.
-  Add credits, then use `retry_from=schedule`.
-
 ## Webhooks
 
 A webhook tells your server that a job ended. It does not
@@ -129,13 +119,12 @@ async def infrared_hook(request: Request) -> dict:
     return {"ok": True}
 ```
 
-- One event for each job.
-  Buffer them, then call `check_area_state` one time for the schedule. Merge when the run finishes.
+- Collect the events, then call `check_area_state` one time for the schedule. Merge when the run finishes.
 - A delivery can come two times. Check for duplicates with the `webhook-id` header.
 - With `run_area_and_wait`, `webhook_url` only adds events. The call still blocks.
 
 ## See also
 
 - [python/errors-and-retries.md](python/errors-and-retries.md): every error type.
-- [throughput-and-limits.md](throughput-and-limits.md): job count and spending limits.
+- [throughput-and-limits.md](throughput-and-limits.md): estimates and limits.
 - [building-fast-apps.md](building-fast-apps.md): one client, preview first, check progress.

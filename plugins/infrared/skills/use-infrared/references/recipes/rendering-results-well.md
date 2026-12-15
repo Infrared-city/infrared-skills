@@ -49,7 +49,7 @@ plt.colorbar(ticks=range(len(labels))).ax.set_yticklabels(labels)
 Use the [render buffers](../surface-results-integration.md) to clip
 each texture to its outline. Show missing facade cells in a neutral
 colour so the reader cannot see through the wall. For a click, read
-the cell from the stored columns. This avoids a new job.
+the cell from the stored columns. This avoids a second run.
 
 ## Save a PNG
 

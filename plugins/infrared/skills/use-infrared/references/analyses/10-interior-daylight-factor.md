@@ -8,7 +8,7 @@ Energy balance: [12-interior-energy-balance.md](12-interior-energy-balance.md).
 ## Inputs
 
 Use `read_gbxml` to supply rooms with windows in `analytical_model`, or
-give `barriers` and `openings`. For a single job with `analytical_model`,
+give `barriers` and `openings`. For a single request with `analytical_model`,
 also give `sensor_points`. For an area, match each room to its building.
 Without your own rooms, the area run can derive them from building meshes.
 

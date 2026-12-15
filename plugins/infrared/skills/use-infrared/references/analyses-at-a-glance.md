@@ -44,10 +44,7 @@ and models the heat that walls and ground release after sunset.
   materials. In Python, an explicit `physics=None` omits the field.
   The service then uses `standard`.
 - `advanced-wind` adds local wind from buildings and trees.
-  If the SDK cannot plan local wind,
-  `LOCAL_WIND_UNAVAILABLE` means the job uses the supplied wind and
-  bills as `advanced`.
-  Check the price and [repeat billing](saved-city.md#price-cache-and-repeats).
+  See [wind warnings](warnings-and-refusals.md) if local wind is missing.
 
 ## Interpret the results
 

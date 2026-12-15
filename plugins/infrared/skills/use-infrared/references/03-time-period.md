@@ -57,7 +57,7 @@ January first. Keep the winter window together. A full-year window is normal for
 
 - Use the same `TimePeriod` for the weather filter and for the request.
 - An hour range across midnight (`start_hour` greater than `end_hour`, for example 22 to 6) is
-  refused before billing for solar radiation, direct sun hours, daylight availability, UTCI and TCS.
+  refused before the run for solar radiation, direct sun hours, daylight availability, UTCI and TCS.
   `TimePeriod` accepts it at construction, so check the hours yourself before you run. Use two
   requests (for example 22 to 23 and 0 to 6) or one range inside a day. A weather-only selection
   (for example for pedestrian wind comfort) accepts it.

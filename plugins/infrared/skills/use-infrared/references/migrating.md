@@ -19,7 +19,7 @@
 | Default thermal physics | The default is `advanced`. Set `standard` explicitly to keep that tier. Check roof and ground materials. |
 | Local shade only | Check `far_context`. Tall buildings can affect results at a distance. |
 | Tree feature collections and building parts | Trees now count. Check tree sizes, building IDs and the height of the highest part after a merge. |
-| Reuse of jobs from an older SDK | Check [repeat billing](saved-city.md#price-cache-and-repeats) before you reuse a job. |
+| Saved results from an older SDK | Check [saved results](saved-city.md#price-cache-and-repeats) before you compare designs. |
 | `preview_area` or `previewArea` as a full plan | The default is a fast estimate. Request `exact` and await the TypeScript call. |
 | Tile limits, `max_workers`, `job_timeout` or `batch_submit` | Remove these controls. They have no effect and give a `DeprecationWarning` or a `TypeError` on `Project.update`. Use `max_tokens` for cost and `area_timeout` for time. |
 | Jobs above the cap treated as failures | Check `not_sent` or `notSent` on an update. An area run can stop after earlier analyses have started. |

@@ -27,23 +27,22 @@ const input = {
   latitude: lat, longitude: lon, dateFilters: { period }, weatherData,
 };
 const preview = await client.previewArea(polygon, { payload: input, buildings, exact: true });
-console.log(preview.plannedJobCount, preview.sensorCount, preview.estimatedCostTokens);
+console.log(preview.sensorCount, preview.estimatedCostTokens);
 if (preview.estimatedCostTokens == null || !(preview.estimatedCostTokens <= budget)) {
   throw new Error("Check the estimate and budget");
 }
-const columns = (await client.runAreaAndWait(input, polygon, { buildings, onProgress, maxTokens: budget, retries: 0 })) as SurfaceColumns;
+const columns = await client.runAreaAndWait(input, polygon, { buildings, onProgress, maxTokens: budget, retries: 0 });
+if (!("kind" in columns) || columns.kind !== "surface-columns") {
+  throw new Error("Expected facade and roof values.");
+}
 const buffers = surfaceRenderBuffers(columns);
 const values = surfaceValuesF32(columns);                // kWh/m², NaN = no value (tooltips)
 const range = legendRange(values, "trimmed") ?? [buffers.valueMin, buffers.valueMax];
 ```
 
-- A facade run can require several jobs. Check the job count for your sensor spacing.
 - Sensors go on the target buildings of each tile the polygon touches, not only
-  inside the polygon. A bigger `surfaceGridSize` means fewer sensors and fewer jobs.
-- Merge in the client that submitted the run: the outline lives in that client.
-  `runAreaAndWait` does this. To draw later or elsewhere, save a `FacadeLayout`
-  (see the guide, "Save, reload and free").
-- To keep the layout of a run you merge, ask the merge: `mergeSurfaceAreaJobs(schedule, { facadeLayout: true })` gives `facadeLayoutParts` (Python `merge_area_jobs(schedule, facade_layout=True)` gives `facade_layout_parts`; .NET `MergeSurfaceAreaJobs(schedule, facadeLayout: true)`). Open a part with `FacadeLayout.fromBytes`. A merge without every capture gives no parts.
+  inside the polygon. A bigger `surfaceGridSize` means fewer sensors.
+- To draw later, [save the layout with the values](../surface-results-integration.md#route-1-render-buffers-default-for-a-viewer).
 
 ## Convert render buffers to BufferGeometry
 

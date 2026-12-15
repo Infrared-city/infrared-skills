@@ -7,20 +7,13 @@ works in a background thread.
 
 ## Try one site
 
-Follow the app's install steps. Start one worker and use
-[sample-site.json](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/python-fastapi/sample-site.json).
-The sample contains three buildings. Choose sky view factor, wind speed
-or direct sun hours.
+Use the [sample request and commands](https://github.com/Infrared-city/infrared-skills/blob/main/cookbook/apps/python-fastapi/README.md#run-it).
+Check the token estimate before you start the run. A response with
+`cached: true` can refer to a run still in progress. Show `jobs_done`
+and `jobs_total` until the status is `done` or `failed`.
 
-1. Send the site to `POST /preview`. Read the tiles, jobs and estimated
-   price. Check the budget before you start the run.
-2. Send the same body to `POST /runs`. Keep the returned `run_id`.
-   A response with `cached: true` can refer to a run still in progress.
-3. Read `GET /runs/{id}` until the status is `done` or `failed`.
-   Show `jobs_done` and `jobs_total` while the run is in progress.
-4. Open `/runs/{id}/result.png`. Check north and the building positions.
-   Read `result.json` under the same run for the values and bounds.
-   Check the [grid orientation](../interpretation/grid-conventions.md#the-grid). The PNG has north at the top.
+Check [grid orientation](../interpretation/grid-conventions.md#the-grid)
+when you draw the PNG over the plan. Use `result.json` for values and bounds.
 
 For your own site, send GeoJSON footprints with `properties.height` in
 metres. The [geometry helper](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/python-fastapi/geometry.py)
@@ -43,8 +36,7 @@ needs the geodata extra. It fetches buildings at run time.
 [main.py](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/python-fastapi/main.py) shares a
 client and limits concurrent runs. [store.py](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/python-fastapi/store.py)
 checks and reserves the input hash under one lock. Two clicks can share
-one run in the same process. This app cache is separate from
-[repeat billing](../saved-city.md#price-cache-and-repeats).
+one run in the same process. The cache lasts until the run expires or the process stops.
 
 Add request builders in [analyses.py](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/python-fastapi/analyses.py).
 Use the same inputs for the price check, the run and the cache key.

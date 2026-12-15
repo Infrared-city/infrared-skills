@@ -20,7 +20,7 @@ request = WallSurfaceTemperatureRequest.from_weatherfile_payload(
 layers = dict(buildings=buildings, vegetation=trees, ground_materials=ground,
               installations=installations)
 plan = client.preview_area(polygon, payload=request, exact=True, **layers)
-print(plan.would_bill_jobs, plan.estimated_cost_tokens)
+print(plan.estimated_cost_tokens)
 if plan.estimated_cost_tokens is None or plan.estimated_cost_tokens > budget:
     raise ValueError("Check the wall plan and budget")
 result = client.run_area_and_wait(request, polygon, max_tokens=budget, **layers)

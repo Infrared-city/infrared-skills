@@ -6,7 +6,7 @@
 - [HTTP codes](#http-codes-you-can-meet) · [Warnings](#warnings) · [Resume a run](#retry-a-partial-run)
 - [Cost](#cost-rules)
 
-Failures come in three layers: a bad input (before any job), a transport problem (HTTP), and a job
+Failures come in three layers: a bad input (before a run), a transport problem (HTTP), and a job
 that fails on the server. Catch each layer where your retry rule fits.
 
 See [Cost and retry](https://infrared.city/docs/sdk/#cost-and-retry).
@@ -15,8 +15,7 @@ See [Cost and retry](https://infrared.city/docs/sdk/#cost-and-retry).
 
 - **Bad input fails before you pay.** A request is checked when you build it (pydantic).
   A polygon is checked at `preview_area` and at the run.
-- **Lost reply.** The SDK checks for an accepted job to avoid a second
-  charge. A manual retry of a failed tile can cost tokens.
+- **Lost reply.** Check the schedule before you retry.
 - **One retry round.** `run_area_and_wait(..., retries=1)` sends the failed tiles again one time.
   Use `retries=0` to turn it off.
 - **No map with holes.** If a tile still fails, the call raises `AreaRunError`.
@@ -52,7 +51,7 @@ except PolygonValidationError as exc:
 # 3. Run errors. A tile fails: AreaRunError. Too slow: AreaTimeoutError.
 request = SvfModelRequest(analysis_type=AnalysesName.sky_view_factors)
 preview = client.preview_area(polygon, payload=request, buildings=buildings, exact=True)
-print(preview.would_bill_jobs, preview.estimated_cost_tokens)
+print(preview.estimated_cost_tokens)
 if preview.estimated_cost_tokens is None or preview.estimated_cost_tokens > budget:
     raise ValueError("Check the estimate and budget")
 try:
@@ -100,7 +99,7 @@ Base class of all job errors: `InfraredJobError`. The big-payload errors are not
 | Code | Cause | Action |
 |---|---|---|
 | 401, 403 | Bad or missing key | Fix `INFRARED_API_KEY` before retrying |
-| 402 | No credits | The SDK stops sending tiles. Tiles sent before may still run and bill. Add credits, then retry |
+| 402 | No credits | The SDK stops sending tiles. Earlier tiles can still run. Add credits, then retry |
 | 413 | Request too large | Weld meshes, simplify, or cut the area |
 | 422 | The server refused the input | Read the message (below) |
 | 429, 5xx | Rate limit or server error | The SDK retries |
@@ -132,6 +131,6 @@ A tile whose submit outcome is unknown sits in `uncertain_submissions`. Check it
 
 ## Cost rules
 
-- Preview first, with the same `payload=` as the run. Check the price as well as `would_bill_jobs`.
-- Check [repeat billing](../saved-city.md#price-cache-and-repeats).
+- Preview first, with the same `payload=` as the run. Check the estimate.
+- Check [saved results](../saved-city.md#price-cache-and-repeats).
 - After a crash, check the accepted jobs before you start another run.

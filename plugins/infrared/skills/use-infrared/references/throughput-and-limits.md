@@ -3,14 +3,9 @@
 Start with a small area of the same model. Preview the intended analysis
 and check the price. Area alone can give a poor estimate.
 
-## Count the jobs
+## Choose the detail
 
-| Analysis | What sets the job count |
-|---|---|
-| Ground sun, sky and radiation | The SDK cuts the site into 512 m tiles and skips empty tiles. |
-| Wind speed and pedestrian wind comfort | Both analyses incur charges. The 512 m tiles overlap at 256 m steps. Large sites can need about four times as many jobs as a solar grid. |
-| Facades and roofs | Sensor spacing and the number of surfaces matter. |
-| Interior daylight | A large building can run in parts. |
+For a facade study, check the sensor spacing and the number of surfaces.
 
 A smaller `surface_grid_size` puts more sensors on each building.
 Halving the spacing can give about four times as many cells. On a fine
@@ -19,22 +14,24 @@ building, increase the spacing and preview again.
 
 ## Check the price
 
-Preview each analysis with the same polygon, geometry and settings
-that you will use for the run. Preview sends no simulation job.
+Use the same requests, polygon and layers for the preview and the run.
+A preview starts no simulation. Give the payload to the preview. Without
+it, the SDK can estimate a wind grid for another analysis.
 
-- Check the planned jobs and tokens. Use `exact=True` in Python or
-  `exact: true` in TypeScript. The default price is an estimate.
-- Set `max_tokens` or `maxTokens` within the budget. The cap applies
-  to first sends. Allow for retries of failed jobs.
-- For a saved city, read `project.price` and use `tokens` for the budget.
-  `jobs` also counts local wind calculations for pedestrian wind comfort
-  and UTCI with `advanced-wind`. These carry no separate charge.
-- Check [repeat billing](saved-city.md#price-cache-and-repeats).
+| Step | Python | TypeScript |
+|---|---|---|
+| Preview the area | `client.preview_area(polygon, payload=request, exact=True, **layers)` | `await client.previewArea(polygon, { ...layers, payload: request, exact: true })` |
+| Read the estimate | `preview.estimated_cost_tokens` | `preview.estimatedCostTokens` |
+| Limit the run | `max_tokens=budget` | `maxTokens: budget` |
+
+Omit `exact` for a quick estimate. Check the full plan before a run.
+Stop if the estimate is missing or above the budget. For a strict limit,
+set retries to zero and review the plan before you try again.
+For a [saved city](saved-city.md#price-cache-and-repeats), use `project.price`.
 
 ## Large sites
 
-The SDK splits or refuses oversized input and warns you. For large facade
-plans, increase `surface_grid_size` and check the new price. For many
+The SDK splits or refuses oversized input and warns you. For many
 variants, preview a typical edit before you set the budget.
 
 If you get HTTP 429, queue runs and lower `max_requests_per_second`

@@ -22,7 +22,7 @@ request = WindModelRequest(
     wind_direction=270,     # whole degrees (int), wind FROM this bearing (270 = from the west)
 )
 plan = client.preview_area(polygon, payload=request, buildings=buildings, vegetation=trees, exact=True)
-print(plan.would_bill_jobs, plan.estimated_cost_tokens)
+print(plan.estimated_cost_tokens)
 if plan.estimated_cost_tokens is None or plan.estimated_cost_tokens > budget:
     raise ValueError("Check the wind plan and budget")
 result = client.run_area_and_wait(request, polygon, buildings=buildings,
@@ -45,10 +45,7 @@ buildings for wind and ignores `terrain_alignment`.
 
 ## Tiles
 
-Wind speed and pedestrian wind comfort both incur charges. A small site
-can need only one job. The 512 m tiles overlap at 256 m steps.
-Check the [preview](../run-model.md#4-cost) with `payload=` or read
-`tokens` from the saved-city price.
+The wind tiles overlap. The SDK blends wind speed along the wind direction.
 
 ## Pitfalls
 

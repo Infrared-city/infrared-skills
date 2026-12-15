@@ -30,9 +30,8 @@ writes a LAS file and keeps the original land cover labels.
 ## Check the fit before a run
 
 [Reproject](../geospatial-crs.md#getting-to-wgs84) the horizontal coordinates
-to WGS84. Keep tree points in `[lon, lat]`. For each mesh vertex, use
-`lon_lat_to_local(origin, lon, lat)` or `lonLatToLocal(origin, lon, lat)`
-with the [same site origin](../geospatial-crs.md#the-sdk-projection).
+to WGS84. Keep tree points in `[lon, lat]`. Use the [SDK helpers](../geospatial-crs.md#the-sdk-projection)
+to convert all mesh vertices with the same site origin.
 Use one height reference in metres for buildings and terrain.
 
 Draw the meshes together. If buildings look too tall, check whether you

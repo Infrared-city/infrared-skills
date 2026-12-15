@@ -36,9 +36,9 @@ request = SvfModelRequest(
     surface_grid_size=3.0,          # cell size in metres, minimum 0.25
 )
 
-# Pass payload= and buildings=. Without them the job count can be too low.
+# Pass payload= and buildings=. Without them the estimate can be too low.
 preview = client.preview_area(polygon, payload=request, buildings=buildings, exact=True)
-print(preview.would_bill_jobs, "jobs,", preview.sensor_count, "sensors", preview.estimated_cost_tokens, "tokens")
+print(preview.sensor_count, "sensors", preview.estimated_cost_tokens, "tokens")
 
 if preview.estimated_cost_tokens is None or preview.estimated_cost_tokens > budget:
     raise ValueError("Check the estimate and budget")
@@ -75,7 +75,7 @@ save the matching layout. See `FacadeLayout` and `attach_values` in the guide.
 
 ## Your own sensor points
 
-Own points run as one job and not as an area run. Send the geometry with the points.
+Use a point request for your own sensors. Send the geometry with the points.
 Coordinates are in the metre frame of your geometry. The SDK refuses very large lists.
 
 ```python
@@ -121,7 +121,7 @@ request = SvfModelRequest(
     terrain_alignment="auto-align",   # seats buildings on the terrain
 )
 preview = client.preview_area(polygon, payload=request, buildings=buildings, exact=True)
-print(preview.would_bill_jobs, preview.estimated_cost_tokens)
+print(preview.estimated_cost_tokens)
 if preview.estimated_cost_tokens is None or preview.estimated_cost_tokens > budget:
     raise ValueError("Check the estimate and budget")
 result = client.run_area_and_wait(request, polygon, buildings=buildings, max_tokens=budget, retries=0)

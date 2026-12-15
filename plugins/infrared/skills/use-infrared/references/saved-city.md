@@ -51,7 +51,7 @@ project = client.project(site="city", project="block")
 build = dict(city=polygon, buildings=buildings, trees=trees, ground=ground,
              height={"h0_orthometric_m": h}, payloads=[utci, sun])
 plan = project.price(**build, exact=True)
-print(plan.jobs, plan.tokens, plan.warnings)
+print(plan.tokens, plan.warnings)
 if plan.tokens <= budget:
     saved = project.update(**build, max_tokens=budget)
     print(saved.variant, saved.gaps, saved.warnings)
@@ -62,14 +62,14 @@ const budget = Number(process.env.RUN_BUDGET ?? 0);
 const project = client.project({ site: "city", project: "block" });
 const build = { city: polygon, buildings, trees, ground, height: { h0_orthometric_m: h }, payloads: [utci, sun] };
 const plan = await project.price({ ...build, exact: true });
-console.log(plan.jobs, plan.tokens, plan.warnings);
+console.log(plan.tokens, plan.warnings);
 if (plan.tokens <= budget) {
   const saved = await project.update({ ...build, maxTokens: budget });
   console.log(saved.variant, saved.gaps, saved.warnings);
 }
 ```
 
-On a new project, omit `payloads` to save only the inputs. This starts no job.
+On a new project, omit `payloads` to save only the inputs. This starts no simulation.
 To run a new analysis only on a new variant, pass the original layers to
 `project.update(payloads=[request], city=polygon, layers=layers, variant=name, base="live")`.
 This starts an area run. If the base lacks the layer, its row in `compare` shows `missing`.
@@ -111,35 +111,17 @@ Pass the same design and inputs to `price` and `update`. A price check
 writes nothing and starts no simulation. The default is a fast estimate.
 Use `exact=True` or `exact: true` on `price` for the full plan.
 
-| `Price` in Python, `ProjectPrice` in TypeScript | What to check |
-|---|---|
-| `tokens` | List price of the jobs the update would send. |
-| `jobs` | All planned jobs, including [local wind calculations](throughput-and-limits.md#check-the-price). Use `tokens` for cost. |
-| `kept` | Jobs reused from saved tiles. In Python, `None` unless every line is exact (`exact=True`). |
-| `exact` | Whether all lines use a full plan. |
-| `lines` | Breakdown by analysis. |
-| `warnings` | Warnings of the plan. |
+Read `tokens` for the estimate, `lines` for each analysis and `warnings`
+for input problems. Check `exact` before you use the plan.
 
-Only tiles sent for computation can incur charges. A saved tile with
-the same inputs and options stays free, even if another SDK or model
-version made it. Check `made_with_other_identity` (`madeWithOtherIdentity`)
-before you compare designs. To reset a saved option, give its default.
+Inspect `kept` for saved results. Check `made_with_other_identity`
+(`madeWithOtherIdentity`) before you compare designs. A saved result
+can come from another SDK or model version. To reset a saved option,
+give its default.
 
-Check the price before you repeat a run. The plan can show the full
-price even when the service reuses a job. A change to the
-[weather history](analyses/07-thermal-comfort-utci.md#parameters)
-can require a new job.
-
-If the SDK refuses a plan over `max_tokens` before submission, it saves
-no variant. If an update returns `not_sent` (`notSent`), those jobs reached
-the cap. They are gaps with `MAX_TOKENS_REACHED`. They cost nothing and
-are separate from failures.
-
-Python `Update.jobs` counts all successful jobs.
-TypeScript `sent` counts tiles. Check `kept`, `gaps` and `warnings`.
-`Update.tokens` counts successful jobs at list price, excluding free repeats.
-It excludes failed jobs and can be null if the price list was unavailable.
-Use the account ledger for the actual charges.
+If the plan exceeds the limit, check whether the variant exists. After
+an update, inspect `gaps` and `warnings`. Check `not_sent` (`notSent`)
+for gaps marked `MAX_TOKENS_REACHED` before you use the map.
 
 ## Edit a design
 
@@ -208,7 +190,7 @@ To replace `terrain` or `context`, give a whole city on a base without edits.
 
 ## Read and export
 
-Reads start no job and default to `live`. Use a layer ID from `project.stats()`
+Reads default to `live`. Use a layer ID from `project.stats()`
 or select `climate`, `period` and `scenario` with Python keywords or TypeScript `opts`.
 For a time window, read `project.stats()[layer_id]["dims"]["period"]` (`"MM-DDTHH/MM-DDTHH"`). Use `period=""` for the yearly layer.
 If several layers still match, Python lists them in a `ValueError`.
@@ -239,7 +221,7 @@ For GLB, test a sample in your viewer. For maps, check the exported outline agai
 
 - `variants()` lists names, roots, bases, update times and gaps.
   `base_moved` means that the base changed or is gone.
-- `promote("park")` makes the park live. It shares files and starts no job.
+- `promote("park")` makes the park live. It shares files and starts no simulation.
 - `protect("park")` in Python guards against accidental changes.
   `on=False` lifts the guard. An explicit `override_protected=True`
   can bypass it. TypeScript has no public `protect` method. Use a read-only
@@ -269,7 +251,7 @@ For GLB, test a sample in your viewer. For maps, check the exported outline agai
 6. Use `combine([(area, variant), ...], variant="mix")` or
    `combine(parts, { variant: "mix" })` to apply designs in order.
    The last part wins on every layer in an overlap, even an empty layer.
-   This is an update. Set a cap for jobs where the designs meet.
+   This is an update. Set a limit for the area where the designs meet.
 
 `changed.area` covers edited objects. The result box (`area` at the top
 level of each variant in `variants()`) covers the tiles computed again.
@@ -291,7 +273,7 @@ project.take_over(results=results, city=polygon, buildings=buildings, trees=tree
 
 In TypeScript, use `project.takeOver({ results, city: polygon, ... })`. Import the
 original inputs and one entry per analysis. Each entry can include `origin`
-for source facts (up to 8 KiB of JSON). The import starts no job.
+for source facts (up to 8 KiB of JSON). The import starts no simulation.
 
 - The ground grid must match the schedule and project grid and cover the city.
 - For facades or roofs, give `payload` and `result`. Merge with `facade_layout=True`

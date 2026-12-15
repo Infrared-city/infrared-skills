@@ -17,7 +17,7 @@ A BIM terrain solid is closed. `ground_geometry` wants the top surface only. Kee
 triangles (normal z above 0.5) and drop the bottom cap and the skirt.
 
 When `terrain_alignment` is unset and `ground_geometry` is given, the SDK samples your
-buildings: z = 0 scenes are auto-seated onto terrain before any job (towers keep podiums, roof
+buildings: z = 0 scenes are auto-seated onto terrain before a run (towers keep podiums, roof
 installations follow roofs, ground installations and trees go onto terrain); already-seated scenes
 stay as-is; mixed scenes stay as supplied and emit `TERRAIN_ALIGNMENT_UNCLEAR`. For UTCI and TCS,
 include the site materials and trees as well as the terrain.
@@ -35,7 +35,7 @@ For room models, see [energy balance](12-interior-energy-balance.md).
 | unset | Auto-detects: seats z = 0 scenes on terrain (with roof/ground installations and trees), leaves seated scenes as-is, warns on mixed scenes | Default |
 | `"as-is"` | Trusts your geometry. No seating, no check | Your model already sits on its terrain and you want no auto-seating |
 | `"auto-align"` | Seats every solid on the local ground, with a 0.5 m skirt | Buildings at z = 0 on a real terrain |
-| `"assume-aligned"` | Checks only. A base outside terrain -1.5 to +1.0 m refuses the job (422, with the offenders) | You want a mismatch to fail loud |
+| `"assume-aligned"` | Checks only. A base outside terrain -1.5 to +1.0 m stops the run (422, with the offenders) | You want a mismatch to fail loud |
 
 No mode moves the sensors: with terrain, the grid always drapes onto it. The modes change what happens to the solids.
 Compare individual surfaces. A small change in the mean can hide large changes on some facades.

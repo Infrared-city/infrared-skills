@@ -121,7 +121,7 @@ eb = EnergyBalanceModelRequest.from_weather(
     zoning={"mode": "storeys"}, heat_wave=HeatWave(),
 )
 plan = client.preview_area(polygon, payload=eb, buildings=buildings, exact=True)
-print(plan.would_bill_jobs, plan.estimated_cost_tokens)
+print(plan.estimated_cost_tokens)
 if plan.estimated_cost_tokens is None or plan.estimated_cost_tokens > budget:
     raise ValueError("Check the energy plan and budget")
 result = client.run_area_and_wait(eb, polygon, buildings=buildings, max_tokens=budget)

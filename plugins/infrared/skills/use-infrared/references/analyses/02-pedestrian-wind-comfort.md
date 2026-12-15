@@ -33,7 +33,7 @@ request = PwcModelRequest(
 )
 inputs = dict(buildings=buildings, vegetation=trees)
 plan = client.preview_area(polygon, payload=request, exact=True, **inputs)
-print(plan.would_bill_jobs, plan.estimated_cost_tokens)
+print(plan.estimated_cost_tokens)
 if plan.estimated_cost_tokens is None or plan.estimated_cost_tokens > budget:
     raise ValueError("Check the wind comfort plan and budget")
 result = client.run_area_and_wait(request, polygon, max_tokens=budget, **inputs)
@@ -104,7 +104,7 @@ A fallback can change the comfort and safety maps.
 - Mask NaN before you count a share: `valid = grid[~np.isnan(grid)]`.
 - `nen_8100_safety` answers a safety question (storms) in its own comfort grid. For every criteria, read
   the yearly safety check in `result.safety`. A Lawson comfort grid never shows class S.
-- `result.safety` is `None` for a server that does not send it, and for `lawson_1970`. It comes only with the job result archive of an area run, not with a direct (synchronous) response. `to_dict()` includes it.
+- `result.safety` is `None` for a server that does not send it, and for `lawson_1970`. It comes only with the result archive of an area run, not with a direct (synchronous) response. `to_dict()` includes it.
 - Summer-only and yearly weather give different classes. Keep the weather fixed when you compare designs.
 - Use a discrete colour map and a class legend ([../recipes/rendering-results-well.md](../recipes/rendering-results-well.md)).
 

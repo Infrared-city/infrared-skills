@@ -20,7 +20,7 @@ Load the key from your environment so that you can share the script safely.
 ## Site inputs
 
 Use this block for the Python examples in this guide. Replace the
-polygon and mesh with your site data. This block starts no jobs.
+polygon and mesh with your site data. This block starts no simulation.
 
 ```python
 # 1. The area: one GeoJSON polygon in WGS84, ring order [lon, lat].
@@ -59,9 +59,9 @@ client = InfraredClient()
 # 4. The request. Sky view factor needs no weather and no time period.
 request = SvfModelRequest(analysis_type=AnalysesName.sky_view_factors)
 
-# 5. Check the planned job count and price. No job starts.
+# 5. Read the free estimate.
 preview = client.preview_area(polygon, payload=request, buildings=buildings, exact=True)
-print(preview.would_bill_jobs, preview.estimated_cost_tokens)
+print(preview.estimated_cost_tokens)
 
 # 6. Check the budget and read the warnings before you use the grid.
 budget = int(os.environ.get("RUN_BUDGET", "0"))
@@ -103,7 +103,7 @@ Use a fixed colour scale per analysis, so two runs stay comparable. See
 
 - Use `physical_grid()` for values. Raw `merged_grid` can give plausible wrong values.
 - Place the image with `result.bounds`. The grid can extend past the polygon.
-- Preview the same inputs and check the price as well as the job count.
+- Preview the same inputs and check the estimate.
 - If a tile still fails after retries, the call raises `AreaRunError`.
   See [errors-and-retries.md](errors-and-retries.md).
 - To run several analyses on one geometry, pass a list as the first argument.

@@ -14,7 +14,7 @@ UTCI, TCS and wind refuse these sensor modes.
 |---|---|---|
 | nothing | the ground, 1 m grid | `AreaResult` |
 | `analysis_surfaces` | building shells: `"facades"`, `"roofs"`, `"all"` | `SurfaceAnalysisResult` |
-| `sensor_points` | your points, one job, no tiling | `{"output": [...]}` |
+| `sensor_points` | your points | `{"output": [...]}` |
 | daylight-factor model | inside rooms | per-point values ([10-interior-daylight-factor.md](10-interior-daylight-factor.md)) |
 
 One mode for each request. Ground and facades are two requests.
@@ -32,7 +32,6 @@ One mode for each request. Ground and facades are two requests.
 The three mesh channels take `{id: {"coordinates": [...], "indices": [...]}}` in metres, with the
 origin at the south-west corner of the polygon bounding box.
 
-"My design in its neighbourhood" is the cheap pattern: cost follows the surfaces that you ask for.
 Put the building you design and its near neighbours in `buildings`, and select your building with
 `building_ids`. Only far surroundings go in `context_geometry`: an object inside the analysed tile
 goes in as a building, not as context (the SDK leaves out context there, warning `CONTEXT_IN_DETAIL_ZONE`).
@@ -49,9 +48,8 @@ goes in as a building, not as context (the SDK leaves out context there, warning
 
 ## Cost
 
-Check the planned jobs for the analysis.
-A tile with no target building sends no job. Use `preview_area(..., payload=, buildings=)` and
-read `would_bill_jobs`.
+[Check the estimate](../throughput-and-limits.md#check-the-price) after
+you change the sensor spacing or select different buildings.
 
 ## Results
 
@@ -72,4 +70,4 @@ read `would_bill_jobs`.
 - Everything sits a few metres off: the polygon corner is not at (0, 0) ([../geospatial-crs.md](../geospatial-crs.md)).
 - `context_geometry` alone is refused. Put it beside terrain, facade sensors or own points.
 - 413 `REF_TOO_LARGE`: the request is too large. Weld and simplify meshes ([../byo-inputs.md](../byo-inputs.md)).
-- Check [repeat billing](../saved-city.md#price-cache-and-repeats).
+- Check [saved results](../saved-city.md#price-cache-and-repeats).

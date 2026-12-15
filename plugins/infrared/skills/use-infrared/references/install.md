@@ -43,7 +43,7 @@ Check that the version matches the install command. If you read Parquet data
 (public buildings), also install the optional peers `hyparquet` and
 `hyparquet-compressors`.
 
-## Before the first job
+## Before the first run
 
 Get a key from the [platform](https://platform.infrared.city/dashboard?tab=subscription).
 Load `INFRARED_API_KEY` from the environment in your script or backend.

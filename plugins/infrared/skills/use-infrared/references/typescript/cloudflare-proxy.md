@@ -15,7 +15,7 @@ The site and cap come from the server.
 
 ```ts
 import { InfraredClient, initializeCore, areaGridValuesF32, type Polygon,
-         type AreaResult, type AreaBuildings } from "@infrared-city/infrared-sdk";
+         type AreaBuildings } from "@infrared-city/infrared-sdk";
 
 await initializeCore();
 const client = new InfraredClient({ apiKey: process.env.INFRARED_API_KEY });
@@ -26,7 +26,8 @@ async function grid(session: { site: Site } | null) {
   const { polygon, buildings, maxTokens } = session.site;
   const plan = await client.previewArea(polygon, { payload, buildings, exact: true });
   if (!(plan.estimatedCostTokens <= maxTokens)) throw new Error("Check budget");
-  const result = await client.runAreaAndWait(payload, polygon, { buildings, maxTokens, retries: 0 }) as AreaResult;
+  const result = await client.runAreaAndWait(payload, polygon, { buildings, maxTokens, retries: 0 });
+  if (!("gridShape" in result)) throw new Error("Expected a ground grid.");
   return { grid: areaGridValuesF32(result), bounds: result.bounds };
 }
 ```

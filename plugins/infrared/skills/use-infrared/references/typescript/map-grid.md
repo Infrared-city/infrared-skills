@@ -10,7 +10,7 @@ Runnable app: [cookbook/apps/map-grid](https://github.com/Infrared-city/infrared
 See [Results](https://infrared.city/docs/sdk/#what-comes-back) and
 [Tiling and runs](https://infrared.city/docs/sdk/#run).
 
-What it does: light basemap, draw a polygon (or a default one), job and token
+What it does: light basemap, draw a polygon (or a default one), site and cost
 preview, **Run**, the result as a `BitmapLayer`, a legend with units, progress text.
 
 ## Setup in the browser
@@ -29,21 +29,22 @@ await initializeCore({ url: new URL(coreUrl, location.href) });
 ## Preview, then run
 
 ```ts
-const polygon = { type: "Polygon", coordinates: [ring] };     // ring: [lon, lat][] , closed
+const polygon = { type: "Polygon" as const, coordinates: [ring] };     // ring: [lon, lat][] , closed
 // Use your meshes if available. This example fetches public buildings.
 const buildings = await client.buildings.getBuildingsInArea(polygon, { analysisType: "sky-view-factors" });
 const p = await client.previewArea(polygon, { payload: { analysisType: "sky-view-factors" }, buildings, exact: true });
 status(`${p.tileCount} tile(s), about ${p.estimatedCostTokens} tokens`);           // show before Run
 
 // Continue when the user selects Run.
-const result = (await client.runAreaAndWait({ analysisType: "sky-view-factors" }, polygon, {
+const result = await client.runAreaAndWait({ analysisType: "sky-view-factors" }, polygon, {
   buildings,
-  maxTokens: Math.ceil((p.estimatedCostTokens ?? 0) * 1.2),
+  maxTokens: p.estimatedCostTokens, retries: 0,
   onProgress: (s) => status(`${s.completedCount} of ${s.totalCount} tiles done`),
-})) as AreaResult;
+});
+if (!("gridShape" in result)) throw new Error("Expected a ground grid.");
 ```
 
-Set `maxTokens` within the budget. The cap applies to first sends.
+Enable Run only when the estimate fits the budget.
 
 ## Draw the grid with BitmapLayer
 
@@ -85,7 +86,7 @@ Pedestrian wind comfort is classes: use `result.legend`, not a ramp. See
 
 ## Other analyses
 
-Change `analysisType`. Wind analyses plan more jobs for the same area.
+Change `analysisType`.
 Preview again with the same `payload` and buildings as the run.
 Use `runAreaAndWait` for the wind map. The SDK automatically blends
 wind speed across overlapping tiles along the wind direction.

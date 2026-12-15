@@ -17,13 +17,13 @@ Each text starts with a code, then a colon.
 | `INSTALLATION_DROPPED` | An installation has no effect and was dropped. |
 | `INSTALLATIONS_WIND_NOT_MODELLED` | UTCI or TCS with sails, meshes or screens: the pieces change the radiation, not the wind. The wind is the weather-file wind. Normal; say it in the report. |
 | `ROOF_MATERIAL_ADVANCED_ONLY` | `roof-material` was sent with `physics` = `standard`. It was ignored. Use `advanced` (default), or remove it. |
-| `LOCAL_WIND_UNAVAILABLE` | For `advanced-wind`, the job uses weather wind and bills as `advanced`. The PWC fallback uses the usual PWC price. |
+| `LOCAL_WIND_UNAVAILABLE` | The analysis uses the supplied weather wind. Check whether you need local wind before you use the result. |
 | `PHYSICS_TIER_RETIRED` | A retired `physics` value ran as `standard`. |
 | `TREE_SIZE_DEFAULTED` | Check invalid or missing [tree sizes](byo-inputs.md#trees). |
 | `INSTALLATIONS_NOT_SUPPORTED`, `LAYER_NOT_SUPPORTED` | Layer or installation group not supported by the target model (dropped before run). |
 | `MATERIAL_FIELD_UNKNOWN`, `MATERIAL_INVALID`, `MATERIAL_KEY_MISSPELT`, `MATERIAL_PRESET_MISSING`, `MATERIAL_ROOF_PRESET_ON_FACADE` | SDK pre-submit material gate warnings (model-dependent warnings carry a `<model>: ` prefix). |
 
-The SDK checks materials before it sends a job. Its texts have the shape
+The SDK checks materials before the run. Its texts have the shape
 `CODE (group, n entries, e.g. ids): text`, for example `MATERIAL_NOT_SUPPORTED (installations,
 9 entries, e.g. sail, ...)`: the model does not read `material` (sky view factor, sun hours),
 so check the shade from the shape separately.
@@ -31,9 +31,9 @@ so check the shade from the shape separately.
 The server serves these inputs and warns. A warning is not a failure: check that the result is
 what the user meant (a clamped UTCI hour is not a measured one).
 
-## Refused before the charge (HTTP 422)
+## Input errors (HTTP 422)
 
-For thermal comfort the server checks the weather at accept. It refuses, and does not charge, when:
+For thermal comfort, check the weather for these errors.
 
 - a weather series has not exactly one value for each hour of the window;
 - an entry is not a number;
@@ -48,6 +48,6 @@ Fix the series before you retry (use `from_weatherfile_payload` with the same `T
 - Check the [physics level](analyses-at-a-glance.md#physics-tiers-for-utci-and-tcs)
   and [limits of each design change](design-variants.md#check-each-change).
 - Check [ground polygons](byo-inputs.md#ground-materials) for overlaps.
-- Check [repeat billing](saved-city.md#price-cache-and-repeats).
-- Swapped lat/lon: out-of-range latitudes raise `PolygonValidationError` before any job; in-range swaps emit `NO_BUILDINGS_AT_PLACE`. Still verify `result.bounds`.
+- Check [saved results](saved-city.md#price-cache-and-repeats).
+- Swapped lat/lon: out-of-range latitudes raise `PolygonValidationError` before a run; in-range swaps emit `NO_BUILDINGS_AT_PLACE`. Still verify `result.bounds`.
 - Air temperature in Fahrenheit: the run works; UTCI hours are clamped with `UTCI_INPUT_OUT_OF_RANGE`. Use degrees C.

@@ -38,7 +38,7 @@ installations = {"roof-pv": panel(102, 102, 118, 118, 30.5, 0.20),
                  "canopy-pv": panel(40, 12, 60, 24, 4.0, 0.18)}
 plan = client.preview_area(polygon, payload=request, buildings=buildings,
                            installations=installations, exact=True)
-print(plan.would_bill_jobs, plan.estimated_cost_tokens)
+print(plan.estimated_cost_tokens)
 if plan.estimated_cost_tokens is None or plan.estimated_cost_tokens > budget:
     raise ValueError("Check the panel plan and budget")
 result = client.run_area_and_wait(request, polygon, buildings=buildings,

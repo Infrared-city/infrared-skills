@@ -55,7 +55,7 @@ defaults to 4.57 m and `min_core_width` to 3 m.
   `heating_eui`, `cooling_eui`, `monthly_heating_kwh` and `monthly_cooling_kwh`.
   Both EUI values are NaN for a building with no zone.
 - Saved city: `project.update(payloads=[eb], ...)`; select the layer by [period](../saved-city.md#read-and-export).
-- For the planned job count, use `preview_area` with `exact=True`.
+- For the full plan, use `preview_area` with `exact=True`.
 
 ## Rules
 
@@ -113,7 +113,7 @@ const payload = {
   dateFilters: { period }, zoning: { mode: "storeys" }, heatWave: {},
 } as const;
 const plan = await client.previewArea(polygon, { payload, buildings, exact: true });
-console.log(plan.plannedJobCount, plan.estimatedCostTokens);
+console.log(plan.estimatedCostTokens);
 if (!Number.isSafeInteger(budget) || budget <= 0 || !(plan.estimatedCostTokens <= budget)) {
   throw new Error("Check the energy plan and budget");
 }

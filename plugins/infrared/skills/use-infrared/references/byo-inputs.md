@@ -109,7 +109,7 @@ print(cleaned.report)
 - `genus` selects a tree model. Give the size separately. A missing
   height or crown diameter silently defaults to 6 m or 4 m respectively.
   A zero, negative, null or NaN size uses the default and gives
-  `TREE_SIZE_DEFAULTED`. Trees outside `[-180, 180] x [-90, 90]` are refused before any job.
+  `TREE_SIZE_DEFAULTED`. Trees outside `[-180, 180] x [-90, 90]` are refused before a run.
   Crown keys are the **diameter**, not the radius. A radius makes every tree half as wide.
   Other property names (`crown_radius`, `treeHeight`) are ignored. The SDK warns when a size-like key
   holds a number but is not read.
