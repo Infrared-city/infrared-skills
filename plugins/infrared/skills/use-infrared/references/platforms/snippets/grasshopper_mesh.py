@@ -12,11 +12,10 @@ import Rhino.Geometry as rg
 import System
 import System.Drawing as sd
 from infrared_sdk.geometry import clean_mesh
+from rhino_site import SiteFrame, aoi_polygon  # noqa: F401 - also available here
 from System.Collections.Generic import IEnumerable
 from System.Drawing import Color
 from System.Runtime.InteropServices import GCHandle, GCHandleType, Marshal
-
-from infrared_sdk.local_frame import local_to_lon_lat
 
 
 def net_to_np(arr: Any, dtype: type) -> np.ndarray:
@@ -33,40 +32,6 @@ def mesh_arrays(mesh: rg.Mesh) -> tuple[np.ndarray, np.ndarray]:
     return v, f
 
 
-class SiteFrame:
-    """model <-> site metres. `sw_model` is the model point (x, y, z) of the AOI south-west corner at ground level."""
-
-    def __init__(
-        self,
-        sw_model: tuple[float, float, float],
-        unit_to_m: float = 1.0,
-        north_deg: float = 0.0,
-    ) -> None:
-        self.sw = np.asarray(sw_model, dtype=np.float64)  # model units
-        self.k = float(unit_to_m)
-        a = np.radians(north_deg)  # angle of model +y from true north
-        self.rot = np.array([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]])
-
-    def to_site(self, xyz: np.ndarray) -> np.ndarray:
-        p = (np.asarray(xyz, dtype=np.float64) - self.sw) * self.k
-        p[:, :2] = p[:, :2] @ self.rot.T
-        return p
-
-    def to_model(self, xyz: np.ndarray) -> np.ndarray:
-        p = np.asarray(xyz, dtype=np.float64).copy()
-        p[:, :2] = p[:, :2] @ self.rot
-        return p / self.k + self.sw
-
-
-def aoi_polygon(lon0: float, lat0: float, width_m: float, height_m: float) -> dict:
-    """GeoJSON polygon of a rectangle. (lon0, lat0) is its SW corner, so site origin = SW corner."""
-    ring = [
-        local_to_lon_lat((lon0, lat0), x, y)
-        for x, y in [(0, 0), (width_m, 0), (width_m, height_m), (0, height_m), (0, 0)]
-    ]
-    return {"type": "Polygon", "coordinates": [[list(p) for p in ring]]}
-
-
 def building_entry(mesh: rg.Mesh, frame: SiteFrame) -> dict:
     v, f = mesh_arrays(mesh)
     xyz = np.round(frame.to_site(v), 3)  # float64, site metres, mm precision
@@ -75,6 +40,35 @@ def building_entry(mesh: rg.Mesh, frame: SiteFrame) -> dict:
         "coordinates": c.coordinates.tolist(),
         "indices": c.indices.astype(np.int64).tolist(),
     }
+
+
+def selected_buildings(doc: Rhino.RhinoDoc, frame: SiteFrame) -> dict[str, dict]:
+    """Read selected buildings on the UI thread. Tag baked output with 'ir-output'."""
+    buildings = {}
+    for obj in doc.Objects.GetSelectedObjects(False, False):
+        if obj.Attributes.GetUserString("ir-output"):
+            continue
+        shape = obj.Geometry
+        if isinstance(shape, rg.Extrusion):
+            shape = shape.ToBrep()
+        if isinstance(shape, rg.Brep):
+            mesh = rg.Mesh()
+            for part in (
+                rg.Mesh.CreateFromBrep(shape, rg.MeshingParameters.Default) or []
+            ):
+                mesh.Append(part)
+        elif isinstance(shape, rg.Mesh):
+            mesh = shape
+        else:
+            raise TypeError(
+                f"Convert object {obj.Id} to a building mesh or deselect it"
+            )
+        if not mesh.IsValid or not mesh.IsClosed:
+            raise ValueError(f"Check building {obj.Id} for gaps or invalid faces")
+        buildings[str(obj.Id)] = building_entry(mesh, frame)
+    if not buildings:
+        raise ValueError("Select the building solids or closed meshes in Rhino")
+    return buildings
 
 
 def net_array(src: np.ndarray, clr_type: type) -> Any:
