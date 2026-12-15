@@ -2,7 +2,7 @@
 
 Use [to_las.py](to_las.py) to prepare a point cloud for a reconstruction
 tool. It runs locally without an API key. To make SDK inputs from the
-points, see [LiDAR to site geometry](../../../plugins/infrared/skills/use-infrared/references/recipes/lidar.md).
+points, see [LiDAR to site geometry](../../../plugins/infrared/skills/use-infrared/references/inputs.md#lidar).
 
 ## Convert one tile
 

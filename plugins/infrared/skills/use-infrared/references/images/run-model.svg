@@ -37,7 +37,7 @@ text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;fill
 <rect x="452" y="116" width="92" height="20" rx="4" fill="var(--teal)"/><text x="460" y="131" font-size="12" style="fill:#fff">tile 2</text>
 <rect x="452" y="142" width="92" height="20" rx="4" fill="none" stroke="var(--teal)" stroke-dasharray="4 3"/><text class="s" x="460" y="157" font-size="12">tile 3</text>
 <text class="s" x="452" y="188">Check the site</text><text class="s" x="452" y="204">and inputs.</text>
-<text class="s" x="452" y="220">Check the cost</text><text class="s" x="452" y="236">with preview.</text>
+<text class="s" x="452" y="220">Optional cost</text><text class="s" x="452" y="236">estimate</text>
 <path class="arrow" d="M550,132 L582,132"/>
 <text class="b" x="588" y="74">5  Grid</text>
 <rect x="588" y="88" width="112" height="88" fill="var(--mid)" stroke="var(--edge)"/>
@@ -47,6 +47,6 @@ text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;fill
 <text class="s" x="588" y="228">Mask outside the polygon.</text>
 <text class="s" x="588" y="244">Keep the full grid for</text>
 <text class="s" x="588" y="260">result.bounds.</text>
-<text class="s" x="20" y="344">Preview first: preview_area(polygon, payload=request, buildings=...) gives an estimate.</text>
+<text class="s" x="20" y="344">For an optional estimate, use preview_area(polygon, payload=request, buildings=...).</text>
 <text class="s" x="20" y="362">Read result.warnings after every run.</text>
 </svg>

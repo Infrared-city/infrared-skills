@@ -18,10 +18,9 @@ license: Apache-2.0
 
 # Use Infrared
 
-## Contents
+**Contents**
 
-- [Infrared](#what-infrared-is) · [Simulations](#simulations) · [First steps](#read-first)
-- [Preflight](#preflight-before-a-paid-run) · [Tasks](#what-do-you-want-to-do) · [Docs and examples](#docs-and-examples)
+- [What Infrared is](#what-infrared-is) · [Install and key](#install-and-key) · [Simulations](#simulations) · [Tasks](#what-do-you-want-to-do) · [Examples](#docs-and-examples)
 
 ## What Infrared is
 
@@ -31,79 +30,79 @@ Give it a site model. Use your own geometry or public data. It
 returns maps on the ground, values on facades and roofs, or results for
 single rooms.
 
-- The [SDK](references/install.md) for Python and TypeScript cuts large
-  areas into tiles and joins the results.
-- A [saved city](references/saved-city.md) keeps design variants. An edit
-  runs the affected tiles again.
-- Go to **Platform** at <https://platform.infrared.city> to get the API key and see your tokens.
+The [SDK](references/sdk-overview.md) splits a site into tiles and joins the results.
+A [saved city](references/saved-city.md) keeps design variants and updates the tiles that an edit affects.
+
+## Install and key
+
+Get a key and check tokens on the [platform](https://platform.infrared.city/dashboard?tab=subscription).
+Set `INFRARED_API_KEY` in the process that runs the SDK.
+Keep it out of browsers and logs. Anyone with the key can spend tokens.
+The default endpoint is production. Set `INFRARED_BASE_URL` only if Infrared supplies another endpoint.
+
+### Preview install
+
+<!-- Remove this block at release. -->
+Use the SDK 1.3 preview in your project environment. Choose one package.
+For npm, set `GITHUB_TOKEN` with package read access. Put these literal lines in the project `.npmrc`.
+
+```ini
+@infrared-city:registry=https://npm.pkg.github.com
+//npm.pkg.github.com/:_authToken=${GITHUB_TOKEN}
+```
+
+```bash
+# Python 3.9+ with optional public data
+python -m pip install --pre -i https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ "infrared-sdk[geodata]==1.3.0rc4"
+# Or use uv in an environment without pip
+uv pip install --index https://test.pypi.org/simple/ "infrared-sdk[geodata]==1.3.0rc4"
+# Node.js 18+ (npm init -y in an empty project)
+npm install @infrared-city/infrared-sdk@1.3.0-next.4
+```
+
+Check the installed package in the host with `python -m pip show infrared-sdk`
+or `npm ls @infrared-city/infrared-sdk`. See [migration](references/sdk-overview.md#migration).
 
 ## Simulations
 
 | Analysis | Answers | Unit | Where | Page |
 |---|---|---|---|---|
-| `wind-speed` | How fast is the wind for each direction? | m/s | Ground | [01](references/analyses/01-wind-speed.md) |
-| `pedestrian-wind-comfort` | Is the wind comfortable over a year (Lawson)? | class | Ground | [02](references/analyses/02-pedestrian-wind-comfort.md) |
-| `daylight-availability` | What share of the selected time has enough daylight? | % | Ground, facades, roofs, points | [03](references/analyses/03-daylight-availability.md) |
-| `direct-sun-hours` | How many hours of direct sun? | h | Ground, facades, roofs, points | [04](references/analyses/04-direct-sun-hours.md) |
-| `sky-view-factors` | How open is the sky? | % | Ground, facades, roofs, points | [05](references/analyses/05-sky-view-factors.md) |
-| `solar-radiation` | How much energy arrives? What is the PV yield? | kWh/m², kWh per panel | Ground, facades, roofs, points, panels | [06](references/analyses/06-solar-radiation.md) |
-| `thermal-comfort-index` | How does it feel outside (UTCI)? | °C | Ground | [07](references/analyses/07-thermal-comfort-utci.md) |
-| `thermal-comfort-statistics` | For how long is it comfortable, hot or cold? | % of time | Ground | [08](references/analyses/08-thermal-comfort-statistics.md) |
-| `daylight-factor` (beta) | Daylight in a room under an overcast sky | % | Rooms, points, flat surfaces | [10](references/analyses/10-interior-daylight-factor.md) |
-| `energy-balance` (beta) | Heating and cooling need or hourly room temperatures in a heat wave | kWh/m² per year (need), °C (heat-wave rooms) | Zones | [12](references/analyses/12-interior-energy-balance.md) |
-| `view-out` (experimental) | What can you see from each facade? | % of the view (median distance in m with composition) | Facades | [13](references/analyses/13-view-out.md) |
-| `wall-surface-temperature` (experimental) | How hot are the walls and how does the street feel? | °C | Walls, ground | [14](references/analyses/14-wall-surface-temperature.md) |
+| `wind-speed` | How fast is the wind for each direction? | m/s | Ground | [wind](references/analyses/wind.md#wind-speed) |
+| `pedestrian-wind-comfort` | Is the wind comfortable over a year (Lawson)? | class | Ground | [wind](references/analyses/wind.md#pedestrian-wind-comfort) |
+| `daylight-availability` | What share of the selected time has enough daylight? | % | Ground, facades, roofs, points | [sun-and-solar](references/analyses/sun-and-solar.md#daylight-availability) |
+| `direct-sun-hours` | How many hours of direct sun? | h | Ground, facades, roofs, points | [sun-and-solar](references/analyses/sun-and-solar.md#direct-sun-hours) |
+| `sky-view-factors` | How open is the sky? | % | Ground, facades, roofs, points | [sun-and-solar](references/analyses/sun-and-solar.md#sky-view-factor) |
+| `solar-radiation` | How much energy arrives? What is the PV yield? | kWh/m², kWh per panel | Ground, facades, roofs, points, panels | [sun-and-solar](references/analyses/sun-and-solar.md#solar-radiation) |
+| `thermal-comfort-index` | How does it feel outside (UTCI)? | °C | Ground | [heat](references/analyses/heat.md#thermal-comfort-index) |
+| `thermal-comfort-statistics` | For how long is it comfortable, hot or cold? | % of time | Ground | [heat](references/analyses/heat.md#thermal-comfort-statistics) |
+| `daylight-factor` (beta) | Daylight in a room under an overcast sky | % | Rooms, points, flat surfaces | [interior](references/analyses/interior.md#daylight-factor) |
+| `energy-balance` (beta) | Heating and cooling need or hourly room temperatures in a heat wave | kWh/m² per year (need), °C (heat-wave rooms) | Zones, buildings | [interior](references/analyses/interior.md#energy-balance) |
+| `view-out` (experimental) | What can you see from each facade? | % of the view (median distance in m with composition) | Facades | [sun-and-solar](references/analyses/sun-and-solar.md#view-out) |
+| `wall-surface-temperature` (experimental) | How hot are the walls and how does the street feel? | °C | Walls, ground | [heat](references/analyses/heat.md#wall-surface-temperature) |
 
-See [09](references/analyses/09-facade-terrain.md) for surface sensors and [custom points](references/python/surfaces-and-sensors.md#your-own-sensor-points).
-See [11](references/analyses/11-terrain-and-context.md) for terrain and distant shade.
-Check [model inputs](references/analyses-at-a-glance.md) and
-[which design changes affect each model](references/design-parameters.md).
-
-## Read first
-
-- Choose a model in the [SDK overview](references/sdk-overview.md).
-  [Install and check the SDK](references/install.md) or read the
-  [migration table](references/migrating.md).
-- Read the [essentials](references/essentials.md) before you run a
-  simulation. Then open the page for your task.
-
-## Preflight before a paid run
-
-- [ ] Check the [installation and key](references/install.md) in the host.
-- [ ] Draw the [inputs](references/geospatial-crs.md) together. Check the
-      location, units, ground level and north direction.
-- [ ] Check the [required layers and weather](references/analyses-at-a-glance.md)
-      and [time window](references/03-time-period.md).
-- [ ] Name a variant for [saved city edits](references/saved-city.md#edit-a-design).
-- [ ] [Preview the same inputs](references/throughput-and-limits.md#check-the-price).
-      Check the token estimate and set a limit within the budget.
-
-After the run, read the [warnings](references/warnings-and-refusals.md).
-Use the [grid readers](references/interpretation/grid-conventions.md) for
-physical values. Look at the map before you report numbers.
+Use the results to screen designs. Certification requires a separate assessment.
+Beta and experimental models can change in a minor release.
 
 ## What do you want to do?
 
 | Task | Read |
 |---|---|
-| Plan an app for people: users, studies, design options, scenarios, results layout | [app-design](references/app-design.md) |
-| First script or notebook | [python/quickstart](references/python/quickstart.md), [typescript/quickstart](references/typescript/quickstart.md), [run-model](references/run-model.md) |
-| Your own buildings, trees, ground, terrain | [byo-inputs](references/byo-inputs.md), [shaping-data](references/shaping-data.md), [geospatial-crs](references/geospatial-crs.md), [geometry-pitfalls](references/geometry-pitfalls.md) |
-| Prepare a LiDAR point cloud for simulation | [LiDAR to site geometry](references/recipes/lidar.md) |
-| Weather, time windows, sensors | [03-time-period](references/03-time-period.md), [python/weather-and-time](references/python/weather-and-time.md), [python/surfaces-and-sensors](references/python/surfaces-and-sensors.md) |
-| Rooms: daylight, energy, overheating | [12](references/analyses/12-interior-energy-balance.md), [10](references/analyses/10-interior-daylight-factor.md), [python/interior](references/python/interior.md) |
-| Interpret results | [Wind](references/interpretation/wind-results.md), [solar and daylight](references/interpretation/solar-results.md), [thermal comfort](references/interpretation/thermal-results.md) |
-| Read and draw results | [interpretation/grid-conventions](references/interpretation/grid-conventions.md), [surface-results-integration](references/surface-results-integration.md), [rendering-results-well](references/recipes/rendering-results-well.md) |
-| Design variants, saved city, compare | [saved-city](references/saved-city.md), [import a wind map](https://github.com/Infrared-city/infrared-skills/blob/main/cookbook/scripts/take_over_wind.py), [design-variants](references/design-variants.md), [compare-and-derive](references/recipes/compare-and-derive.md), [agent-workflow](references/agent-workflow.md) |
-| Web app (map, 3D facades, many users) | [typescript/map-grid](references/typescript/map-grid.md), [typescript/facades-3d](references/typescript/facades-3d.md), [facades-sampling](references/typescript/facades-sampling.md), [typescript/cloudflare-proxy](references/typescript/cloudflare-proxy.md), [persistence-and-users](references/recipes/persistence-and-users.md) |
-| Backend service, many sites, speed | [python-fastapi-app](references/recipes/python-fastapi-app.md), [building-fast-apps](references/building-fast-apps.md), [resume a run](references/async-and-jobs.md), [plan a large run](references/throughput-and-limits.md), [typescript/threads-and-workers](references/typescript/threads-and-workers.md) |
-| A host platform | [Bentley iTwin and BIM hosts](references/platforms/itwin.md), [Revit with Dynamo](references/platforms/revit-dynamo.md), [Grasshopper in Rhino 8](references/platforms/grasshopper.md), [Rhino 8 selection](references/platforms/rhino.md), [SketchUp](references/platforms/sketchup-plugin.md), [Blender](references/platforms/blender.md) |
-| Share results, report pages | [sharing-and-report-pages](references/sharing-and-report-pages.md) |
-| Files for the Infrared platform (no code) | [platform-byo-upload](references/platform-byo-upload.md) |
-| Warnings, errors, refusals | [warnings-and-refusals](references/warnings-and-refusals.md), [python/errors-and-retries](references/python/errors-and-retries.md) |
+| Run a first example | [Python](references/python/quickstart.md) or [TypeScript](references/typescript/quickstart.md) |
+| Copy code by task | [Python reference](references/python/reference.md) or [TypeScript reference](references/typescript/reference.md) |
+| Choose data and check a model | [Inputs](references/inputs.md), [layer table](references/inputs.md#which-analysis-uses-which-layer), [LiDAR](references/inputs.md#lidar), [terrain](references/inputs.md#terrain-and-far-context) |
+| Choose sensors or weather | [Sensors](references/inputs.md#sensors), [weather and time](references/inputs.md#weather-and-time-periods) |
+| Plan a run, limit tokens or recover jobs | [SDK overview](references/sdk-overview.md), [warnings](references/sdk-overview.md#warnings) |
+| Draw a map or a 3D model | [Results](references/results.md) |
+| Compare options | [Design variants](references/inputs.md#design-variants), [compare results](references/results.md#compare-designs), [saved city](references/saved-city.md) |
+| Build an app | [Architecture patterns](references/architecture-patterns.md) |
+| Add results to a host | [iTwin](references/platforms/itwin.md), [Revit with Dynamo](references/platforms/revit-dynamo.md), [Grasshopper](references/platforms/grasshopper.md), [Rhino](references/platforms/rhino.md), [SketchUp](references/platforms/sketchup.md), [Blender](references/platforms/blender.md) |
+| Share a report or build a viewer | [Reports and access](references/saved-city.md#create-a-report-page), [viewer](references/saved-city.md#build-your-own-viewer) |
+| Upload files in a browser | [Platform upload guide](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/sample-data/platform-upload) |
+
+Draw the inputs together. Check the site, units, north, heights, layers and time.
+After the run, read the warnings. Check the map against the model before you report numbers.
 
 ## Docs and examples
 
 - SDK guide: <https://infrared.city/docs/sdk/> (one file: <https://infrared.city/docs/sdk/sdk.md>, index: <https://infrared.city/docs/sdk/llms.txt>).
 - Cookbook: notebooks, scripts and apps in [`cookbook/`](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook).
-- If a step was missing or incorrect, offer an [optional feedback draft](references/reflection-and-feedback.md).

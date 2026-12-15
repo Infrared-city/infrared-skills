@@ -13,10 +13,7 @@
   <a href="#cookbook">Cookbook</a>
 </p>
 
-<p align="center">
-  <a href="https://pypi.org/project/infrared-sdk/"><img alt="PyPI infrared-sdk" src="https://img.shields.io/pypi/v/infrared-sdk?label=infrared-sdk" /></a>
-  <a href="https://www.npmjs.com/package/@infrared-city/infrared-sdk"><img alt="npm @infrared-city/infrared-sdk" src="https://img.shields.io/npm/v/@infrared-city/infrared-sdk?label=%40infrared-city%2Finfrared-sdk" /></a>
-</p>
+**SDK 1.3 preview** · [Install the preview](plugins/infrared/skills/use-infrared/SKILL.md#preview-install)
 
 ---
 
@@ -24,15 +21,14 @@
 
 Use the [Infrared skill](plugins/infrared/skills/use-infrared/SKILL.md) to choose
 a climate analysis, prepare a site or plan an app. The [cookbook](cookbook/)
-has Python notebooks, scripts and web apps. Follow the [installation guide](plugins/infrared/skills/use-infrared/references/install.md)
-for this branch. See [migration](plugins/infrared/skills/use-infrared/references/migrating.md)
+has Python notebooks, scripts and web apps. Follow the [installation guide](plugins/infrared/skills/use-infrared/SKILL.md#install-and-key)
+for this branch. See [migration](plugins/infrared/skills/use-infrared/references/sdk-overview.md#migration)
 if you have an older SDK.
 
 ## Try it in five minutes
 
 [Install the plugin](#install-the-plugin). Ask your coding agent to make
-a sky view map for Karlsplatz in Vienna. Ask for the site plan and the
-free estimate first.
+a sky view map for Karlsplatz in Vienna. Ask for the site plan and a map with a legend.
 
 To run an example, start with the [first notebook](cookbook/notebooks/README.md#run)
 or the [map app](cookbook/apps/map-grid/README.md#run-it).
@@ -70,7 +66,7 @@ Choose a site or task. Open the example for the input data and run steps.
 
 **09 all analyses**: eight area analyses on 1.5 km × 1.5 km of Amsterdam, sent in one call
 
-- [`cookbook/notebooks/`](cookbook/notebooks/): ten case studies, 00 to 09.
+- [`cookbook/notebooks/`](cookbook/notebooks/): case studies by site and analysis.
 - [`cookbook/scripts/`](cookbook/scripts/): Python scripts and a LiDAR converter.
 - [`cookbook/apps/`](cookbook/apps/): runnable web apps and a Python backend.
 - [`cookbook/sample-data/`](cookbook/sample-data/): GeoJSON models for the examples.

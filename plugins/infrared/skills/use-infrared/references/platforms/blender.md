@@ -1,15 +1,39 @@
-# Blender: facade and roof results on your 3D model
+# Blender
+
+**Contents**
+
+- [Setup](#setup) · [Read the model](#read-the-model) · [Coordinates](#coordinates)
+- [Run](#run) · [Draw results](#draw-results) · [Check results](#check-results)
+- [Troubleshooting](#troubleshooting)
+
+## Setup
 
 Scripts in [`cookbook/scripts/blender/`](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/scripts/blender/): `export_buffers.py` (SDK side), `blender_facade_results.py`
-(Blender 4.5 LTS, headless), `legend_overlay.py` (Pillow).
+(Blender LTS, headless), `legend_overlay.py` (Pillow).
 
-## The route
+## Read the model
 
-No mesh per cell. Save the render buffers, then in Blender pack every frame into ONE texture atlas
-(one texel per cell, `Closest` sampling) and build ONE mesh from the outline triangles.
-Analyses on the same geometry and grid return the SAME layout (only `values` change): build the
-atlas packing and mesh once, add one atlas image and material per analysis. The script checks
-the layout of every file and stops on a mismatch.
+Load the context OBJ and tree JSON. Keep the analysed buildings out of the
+context mesh. Export one NPZ file per analysis for the same surfaces.
+The script checks every layout and stops on a mismatch.
+
+## Coordinates
+
+| Array | Shape | Use |
+|---|---|---|
+| `frames` | `(S, 9)` | `corner`, `u_step`, `v_step`, relative to `anchor` |
+| `dims` | `(S, 3)` | `nu`, `nv`, start of the frame's cells in `values` |
+| `outline` | `(T, 3, 2)` | `(s, t)` in cell units, `0..nu` and `0..nv` |
+| `outline_offsets` | `(S + 1,)` | frame `f` owns triangles `offsets[f]:offsets[f+1]` |
+| `values`, `valid` | `(C,)` | cell `k = start + j * nu + i` |
+
+Vertex: `anchor + corner + s * u_step + t * v_step`. UV in the atlas block at `(px, py)`:
+`((px + s) / W, (py + t) / H)`. Pad each block by 1 texel and copy the border cells into it.
+Build meshes with `foreach_set`, not `from_pydata`.
+
+Use the polygon south-west offset in model metres. Add it to the result vertices.
+
+## Run
 
 ```python
 from export_buffers import save_buffers
@@ -28,21 +52,27 @@ Blender -b --factory-startup --python-exit-code 1 --python blender_facade_result
 python legend_overlay.py renders/
 ```
 
-## The buffer layout
+The [reported benchmark](https://github.com/Infrared-city/infrared-skills/pull/138)
+used 1,843 buildings and 3.2 million cells. Four analyses with two views each took 24 s.
 
-| Array | Shape | Use |
-|---|---|---|
-| `frames` | `(S, 9)` | `corner`, `u_step`, `v_step`, relative to `anchor` |
-| `dims` | `(S, 3)` | `nu`, `nv`, start of the frame's cells in `values` |
-| `outline` | `(T, 3, 2)` | `(s, t)` in cell units, `0..nu` and `0..nv` |
-| `outline_offsets` | `(S + 1,)` | frame `f` owns triangles `offsets[f]:offsets[f+1]` |
-| `values`, `valid` | `(C,)` | cell `k = start + j * nu + i` |
+## Draw results
 
-Vertex: `anchor + corner + s * u_step + t * v_step`. UV in the atlas block at `(px, py)`:
-`((px + s) / W, (py + t) / H)`. Pad each block by 1 texel and copy the border cells into it.
-Build meshes with `foreach_set`, not `from_pydata`.
+Save the render buffers. In Blender, pack the frames into one texture atlas
+with one texel per cell. Use `Closest` sampling. Build one mesh from the outline triangles.
+Reuse the mesh and atlas layout for matching grids. Add an atlas image and material
+for each analysis. The script checks each layout and stops on a mismatch.
 
-## Traps
+For an existing mesh, fill `color_attributes` (`FLOAT_COLOR`, `CORNER`)
+with one `foreach_set` call from NumPy. Alternatively, keep a `FLOAT` face
+attribute per run and apply a colour ramp in the shader. Select the named
+attribute for that run. These alternatives are not yet tested in a real run.
+Blender imports glTF directly. Convert 3D Tiles first.
+
+## Check results
+
+Check orientation with back-face culling. Compare a cell centre with the raw value and check the same scale on every view.
+
+## Troubleshooting
 
 | Trap | Symptom | Do this |
 |---|---|---|
@@ -53,7 +83,7 @@ Build meshes with `foreach_set`, not `from_pydata`.
 | Camera `clip_end` is 100 m | Half the city is missing | `clip_end = 20000` |
 | Script error, exit code 0 | A failed build looks green | `--python-exit-code 1` |
 | Non-planar faces | Saw-tooth stripes | Real data: one frame per triangle |
-| Auto-scaled colours | Renders cannot be compared | One fixed domain per analysis ([rendering](../recipes/rendering-results-well.md)) |
+| Auto-scaled colours | Renders cannot be compared | One fixed domain per analysis ([rendering](../results.md#legends-and-colour-scales)) |
 
 Open city meshes (no floor, holes) keep their authored winding in the SDK. A tool that flips
 open shells by signed volume turns parts inside out: whole buildings then read 0. Check with

@@ -10,7 +10,7 @@ visibly different scenarios** you drag onto the Infrared platform
 Unlike the synthetic `../platform-upload/` set (rectangles — fine for the
 validators, unconvincing on a map), every footprint, tree, and surface here is
 the real thing. The files were generated once from open data; the file contract lives in the `use-infrared` skill reference
-[`platform-byo-upload.md`](../../../plugins/infrared/skills/use-infrared/references/platform-byo-upload.md).
+[platform upload guide](../platform-upload/README.md).
 
 ## What's in each scenario
 
@@ -76,4 +76,3 @@ If you redistribute derivatives, keep the OSM/ODbL and Stadt Wien attributions.
 The files are a snapshot of open data, taken on 2026-07-03. They were checked
 against the platform upload: every building, tree and surface was accepted, with
 no fallbacks and no defaulted materials.
-

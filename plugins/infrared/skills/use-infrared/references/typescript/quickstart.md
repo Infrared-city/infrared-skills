@@ -1,30 +1,12 @@
-# TypeScript quick start (Node)
+# Quick start
 
-[Install the SDK](../install.md) and set `INFRARED_API_KEY`.
-API detail: [TypeScript reference](https://infrared.city/docs/sdk/api/typescript/).
-Guide: [Quickstart](https://infrared.city/docs/sdk/#quick-start),
-[What comes back](https://infrared.city/docs/sdk/#what-comes-back).
-
-## Contents
-
-- [Install](#install) · [Site inputs](#site-inputs) · [Preview and run](#preview-and-run)
-- [Rules](#rules) · [Weather](#weather) · [Next](#next)
-
-## Install
-
-```bash
-npm install hyparquet hyparquet-compressors   # only to read public Overture buildings
-npm install -D tsx
-```
-
-## Site inputs
-
-Save both code blocks in `quickstart.ts`, set `"type": "module"` in `package.json` and run
-`npx tsx quickstart.ts`. Set `RUN_BUDGET` in your environment to the number
-of tokens you can spend. Leave it unset to see the estimate only. The cap
-covers first submissions, so this example turns off automatic retries.
+## Client
 
 ```ts
+// Install from SKILL.md. Set INFRARED_API_KEY on the server.
+// Use "type": "module" in package.json. Run npm install -D tsx.
+// Save as quickstart.ts and run npx tsx quickstart.ts. Run spends tokens.
+// Public Overture data only: npm install hyparquet hyparquet-compressors
 import {
   InfraredClient, initializeCore, areaGridValuesF32, legendRange,
 } from "@infrared-city/infrared-sdk";
@@ -34,7 +16,11 @@ await initializeCore();
 
 // 2. One client per process. Keep the key on the server so others cannot spend your tokens.
 const client = new InfraredClient({ apiKey: process.env.INFRARED_API_KEY });
+```
 
+## Site inputs
+
+```ts
 // 3. The area (GeoJSON, lon/lat) and your own buildings (metres, origin = SW corner of the area).
 const lon = 16.371, lat = 48.208;
 const polygon = { type: "Polygon" as const, coordinates: [[
@@ -44,71 +30,50 @@ const coordinates = [0, 30].flatMap((z) => xy.flatMap(([x, y]) => [x, y, z]));
 const indices = [0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4,
                  1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7];
 const buildings = { tower: { coordinates, indices } };
-// No model? Public data: const buildings = await client.buildings.getBuildingsInArea(polygon);
 ```
 
-## Preview and run
+## Sky view
 
 ```ts
-// 4. Check the price. This starts no simulation.
 const payload = { analysisType: "sky-view-factors" } as const;
-const preview = await client.previewArea(polygon, {
-  payload, buildings, exact: true,
-});
-console.log(`About ${preview.estimatedCostTokens} tokens`);
+```
 
-// 5. Check the budget and read the warnings before you use the grid.
-const budget = Number(process.env.RUN_BUDGET ?? 0);
-if (budget === 0) {
-  console.log("Preview only. Set RUN_BUDGET to run the simulation.");
-  process.exit(0);
-}
-if (!Number.isSafeInteger(budget) || budget < 0 || preview.estimatedCostTokens == null || preview.estimatedCostTokens > budget) {
-  throw new Error("Check RUN_BUDGET against the estimate.");
-}
-const result = await client.runAreaAndWait(payload, polygon, {
-  buildings, maxTokens: budget, retries: 0,
-  onProgress: (s) => console.log(`${s.completedCount}/${s.totalCount} tiles done`),
-});
+## Optional estimate and limit
+
+```ts
+// const plan = await client.previewArea(polygon, { payload, buildings, exact: true });
+// console.log(plan.estimatedCostTokens);
+const options = {
+  buildings,
+  // maxTokens: limit, retries: 0,  // Optional cap on initial submissions
+  onProgress: (s: { completedCount: number; totalCount: number }) =>
+    console.log(s.completedCount, s.totalCount), // Use () => {} for silence
+};
+```
+
+## Run
+
+```ts
+const result = await client.runAreaAndWait(payload, polygon, options);
 if (!("gridShape" in result)) throw new Error("Expected a ground grid.");
 for (const warning of result.warnings ?? []) console.warn(warning);
+```
 
-// 6. Read real values with the helper. NaN = no value.
+## Read grid
+
+```ts
 const values = areaGridValuesF32(result);
 const [rows, cols] = result.gridShape;           // row 0 = SOUTH edge
 console.log({ rows, cols, bounds: result.bounds, range: legendRange(result, "exact") });
-const finite = values.filter((v) => !Number.isNaN(v));
-console.log(`mean SVF ${(finite.reduce((a, b) => a + b, 0) / finite.length).toFixed(1)} %`);
 ```
 
-## Rules
+## Draw map
 
-- **`initializeCore()` first.** Call it once in each thread. In a browser pass a URL
-  (`initializeCore({ url })`), see [map-grid.md](map-grid.md).
-- Progress goes to stdout by default. To silence it, pass `onProgress: () => {}`.
-- Check [readers and grid orientation](../interpretation/grid-conventions.md).
-- Use `runAreaAndWait` to wait for the result.
-  For long runs, see [how to save and resume a run](../async-and-jobs.md).
-- **Own data first.** Pass your meshes as `buildings` (`{ id: { coordinates, indices } }`,
-  flat arrays, metres, z up). Public `getBuildingsInArea(polygon)` is the fallback.
-  Pass the whole returned object, so the SDK can check its frame and read margin.
-- For public trees and ground, use `client.vegetation.getArea(polygon)`
-  and `client.groundMaterials.getArea(polygon)`. Read `features` and `layers`, respectively.
-
-## Weather
-
-For a full year, set `period` from 1 January at hour 0 to 31 December at
-hour 23. Use `await client.weather.filterWeatherData(uuid, { period })`.
-See [energy](../analyses/12-interior-energy-balance.md#typescript-example)
-and [wind comfort](../analyses/02-pedestrian-wind-comfort.md).
-For a hot window, use the [same method as in Python](../python/weather-and-time.md#weather-source)
-with `row.dryBulbTemperature`. Filter again with the selected period.
-For solar radiation and UTCI, give `weatherData`, `latitude`, `longitude`
-and `dateFilters: { period }` as in [facades-3d.md](facades-3d.md).
-
-## Next
-
-- Map app with a Run button: [map-grid.md](map-grid.md)
-- Facades and roofs in three.js: [facades-3d.md](facades-3d.md)
-- Production key handling: [cloudflare-proxy.md](cloudflare-proxy.md)
-- Runnable apps: [cookbook/apps](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps)
+```ts
+import { renderGridPng } from "@infrared-city/infrared-sdk";
+import { writeFile } from "node:fs/promises";
+const grid = Array.from({ length: rows }, (_, r) =>
+  Array.from(values.subarray(r * cols, (r + 1) * cols)));
+const png = await renderGridPng(grid, { analysisType: payload.analysisType, reverseRows: true });
+await writeFile("svf.png", png);
+```

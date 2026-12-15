@@ -1,28 +1,46 @@
 # Contributing
 
-One public skill, `use-infrared`, plus a cookbook. Treat every change as a release.
+This repository has one public skill, [use-infrared](plugins/infrared/skills/use-infrared/SKILL.md), and a [cookbook](cookbook/).
 
 ## Where things go
 
-| Add | Where |
-|---|---|
-| A host (Revit, Rhino, ArcGIS, ...) | `references/platforms/<host>.md`, one or two pages; link it from the host row in `SKILL.md` |
-| Code for a host page | `references/platforms/snippets/` (key from `INFRARED_API_KEY`, run it first) |
-| A pattern several hosts share | `references/recipes/<name>.md` |
-| An analysis | `references/analyses/NN-<id>.md` and a row in `SKILL.md` |
-| A longer example | `cookbook/`, linked with an absolute GitHub URL |
-| An idea you cannot build yet | a GitHub issue with the label `skill-idea` |
+New content goes into an existing page. A new file only for a new SDK folder (same two files, same headings) or a new host page (same headings). Do not add pages for single ideas.
 
-A page that no link reaches does not exist for an agent.
+- Keep `SKILL.md` short. Link each task and host from it. Keep one analysis index.
+- Add an analysis to its subject page in `references/analyses/`. Use Purpose, Inputs, Parameters, Time period, Outputs, How to read and Limits in this order.
+- Use only code and necessary code comments in each SDK's `quickstart.md` and `reference.md`. Keep headings identical across SDKs.
+- Host pages in `references/platforms/` use Setup, Read the model, Coordinates, Run, Draw results, Check results and Troubleshooting. Keep host code in `snippets/`.
+- Put common guidance in the shared references. Put migration notes in the SDK overview.
+- Put full examples in `cookbook/notebooks/`, `cookbook/scripts/` or `cookbook/apps/`. Link them from the skill with absolute GitHub URLs.
+- For an idea you cannot build yet, use a GitHub issue with the label `skill-idea`.
 
-## Rules
+## Writing and code
 
-- Describe the SDK as it is now. Older versions live only in `references/migrating.md`.
-- A guide with battle scars, not a list of rules. A firm "never" only for a frozen UI, money, keys or a plausible wrong result, with the reason.
-- Nothing internal: no hardware, engines, internal services, prices, keys or customer names.
-- Check facts against the SDK source and guide.
-- `SKILL.md` stays a router. Files stay under 400 lines.
+Use ASD-STE100 Simplified Technical English. Give reasons. Reserve strong warnings for a frozen interface, cost, exposed keys or plausible incorrect results.
+Keep project details out of the skill. Link to the [SDK guide](https://infrared.city/docs/sdk/).
+Use only public SDKs. Exclude internal hosts, services, hardware, repository paths, prices, credentials and customer names.
+Read `INFRARED_API_KEY` from the environment. Use Python 3.11 or later for cookbook code, type hints and `ruff format`.
+Add contents to pages longer than 100 lines. Keep files within 400 lines. Analysis pages can be longer.
 
 ## Before a pull request
 
-Links resolve, the `SKILL.md` YAML parses, new code ran with a price first, and a fresh agent can do one real task with the skill.
+Check facts against SDK source and the guide. Run new code. Check links, anchors, front matter YAML and heading order across SDKs and hosts.
+Check that a new agent can complete a real task from the skill.
+
+## Report a problem
+
+At the end of the task, check whether a step was missing, hard to find
+or incorrect. If the guide worked as expected, you are done.
+
+If you found a problem, offer the user a short draft they can send to
+the [skill maintainers](https://github.com/Infrared-city/infrared-skills/issues).
+Leave the decision to send it to the user.
+
+### Optional feedback draft
+
+- **Page and section** — Where did you find the problem?
+- **Expected result** — What did the guide say would happen?
+- **Observed result** — What happened and how did it affect the task?
+- **Suggested change** — What would help the next reader?
+
+Leave out credentials, private project details and customer data.

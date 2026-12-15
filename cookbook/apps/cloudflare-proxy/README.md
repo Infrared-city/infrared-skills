@@ -5,11 +5,18 @@ The API key is a Worker secret. The browser never sees it.
 
 ![The map-grid app, served and proxied by the Worker (wrangler dev)](screenshot.png)
 
+## Contents
+
+- [Run it](#run-it) · [What the Worker does](#what-the-worker-does) · [Browser client](#browser-client)
+- [Protection](#protection) · [Files](#files) · [Server example](#server-example)
+- [Local and hosted apps](#local-and-hosted-apps)
+
+
 ## Run it
 
 1. Follow the [browser setup](../README.md#run-a-browser-app) for package access. Build the map and install the Worker dependencies. `(cd ../map-grid && npm install && npm run build) && npm install`
 2. Put the key in `.dev.vars` (git-ignored): `INFRARED_API_KEY=...`
-3. Run `npm run build` for a local check. Run `npx wrangler dev` and open <http://localhost:8787>. Check the estimate before you select **Run**.
+3. Run `npm run build` for a local check. Run `npx wrangler dev` and open <http://localhost:8787>.
 
 Run `npm test` with Node.js 22.6 or later to check the relay with local test responses.
 Before a public deployment, add the [access checks](#protection) and store
@@ -65,3 +72,40 @@ layers decide who gets through:
 | `src/proxy.ts` | The proxy (Web `Request`/`Response` only). The Vite dev servers of the apps use it too. |
 | `src/worker.ts` | Rate limit, your sign-in check, then `handleProxy`, else the static app. |
 | `wrangler.jsonc` | Assets folder, `ALLOWED_ORIGINS`, rate limit binding. |
+
+## Server example
+
+The default endpoint
+is production. Set `INFRARED_BASE_URL` only if Infrared gave you another endpoint.
+
+On a Node server, give the handler a verified session or `null`.
+The site and cap come from the server.
+
+```ts
+import { InfraredClient, initializeCore, areaGridValuesF32, type Polygon,
+         type AreaBuildings } from "@infrared-city/infrared-sdk";
+
+await initializeCore();
+const client = new InfraredClient({ apiKey: process.env.INFRARED_API_KEY });
+const payload = { analysisType: "sky-view-factors" } as const;
+type Site = { polygon: Polygon, buildings: AreaBuildings, maxTokens: number };
+async function grid(session: { site: Site } | null) {
+  if (!session) throw new Error("Sign in");
+  const { polygon, buildings, maxTokens } = session.site;
+  const result = await client.runAreaAndWait(payload, polygon, { buildings, maxTokens, retries: 0 });
+  if (!("gridShape" in result)) throw new Error("Expected a ground grid.");
+  return { grid: areaGridValuesF32(result), bounds: result.bounds };
+}
+```
+
+For a proxy, allow only the calls the app needs. Test that a signed-out
+visitor cannot start a job.
+
+## Local and hosted apps
+
+Keep the development server on localhost. A server that listens on the
+network can let other devices spend your tokens. Keep local secrets out
+of version control. For a hosted Worker, use a Worker secret.
+
+The same rules apply to other hosts. See
+[Serve many users](https://infrared.city/docs/sdk/#serve-many-users).

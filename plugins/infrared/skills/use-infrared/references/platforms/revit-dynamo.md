@@ -1,11 +1,21 @@
 # Revit with Dynamo
 
-Use Dynamo to read the selection and draw the result in Revit. Run the
-[Python SDK](../install.md#python) in a separate process. This keeps Revit
-responsive while the SDK waits for results. Start with one building on
-flat ground and a free sky view preview.
+**Contents**
 
-## Read the selection
+- [Setup](#setup) · [Read the model](#read-the-model) · [Coordinates](#coordinates)
+- [Run](#run) · [Draw results](#draw-results) · [Check results](#check-results)
+- [Troubleshooting](#troubleshooting)
+
+## Setup
+
+Use Dynamo to read the selection and draw the result in Revit. Run the
+[Python SDK](../../SKILL.md#preview-install) in a separate process. This keeps Revit
+responsive while the SDK waits for results. Start with one building on
+flat ground and a sky view study.
+
+The Revit steps are not yet tested in a real run. Revit cannot run natively on macOS.
+
+## Read the model
 
 1. Set Dynamo to **Manual**. Show the selected categories and any skipped
    elements in a Watch node. Stop if the selection has no building geometry.
@@ -16,14 +26,17 @@ flat ground and a free sky view preview.
 3. For each loaded link, apply the link transform once to place its points
    in the host model. Include the link instance ID in each building ID.
    Two copies of the same link can have the same element IDs.
-4. Check **Manage > Location**. A template can still have its default
+
+## Coordinates
+
+1. Check **Manage > Location**. A template can still have its default
    location. Confirm which model point has the known longitude and latitude.
    The internal origin, project base point and survey point can differ.
-5. Express each vertex in metres from that point, with x east, y true
+2. Express each vertex in metres from that point, with x east, y true
    north and z up from ground level. Revit API lengths are in feet.
    Keep the transform so you can reverse it when you draw the result.
 
-## Preview the selection
+## Run
 
 Have the graph write a UTF-8 JSON file with these fields.
 
@@ -51,31 +64,39 @@ OUT = path
 Set `INFRARED_API_KEY` in the Python environment. Keep it out of the
 graph, JSON and Watch output. Anyone with a copy could use it.
 
-Save [revit_dynamo.py](snippets/revit_dynamo.py) beside the file and run
+For an optional estimate, save [revit_dynamo.py](snippets/revit_dynamo.py) beside the file and run
 `python revit_dynamo.py site.json` outside Revit. The script prints the
 token estimate. It starts no simulation.
 
 - `site_inputs(site, triangles, margin_m)` returns the polygon and buildings.
-  It uses the [SDK coordinate helpers](../geospatial-crs.md#the-sdk-projection)
+  It uses the [SDK coordinate helpers](../inputs.md#the-sdk-projection)
   to place the vertices. It cleans each building separately.
 - Draw the footprints and boundary over the plan. Check a corner away from
   the reference point to catch a wrong rotation. Check the base in section.
-- For a [run](../python/quickstart.md#preview-and-run), keep submission separate from
+- For a [run](../python/quickstart.md#run), keep submission separate from
   graph evaluation. Dynamo can evaluate a node with its previous input
   before it reads the edit. A second submission can cost tokens.
 - Save each result with the document ID, revision, site point and transform
   before you draw it or start another target. A legend error then needs
   only a redraw. Check the open document and revision before you redraw.
 
-## Draw the result
+## Draw results
+
+For transient results use the Analysis Visualization Framework (AVF).
+Register an `AnalysisResultSchema` with `SpatialFieldManager` and call
+`UpdateSpatialFieldPrimitive`. Store N measurements at each point and
+switch with `CurrentMeasurement`. Restore the display from saved values
+when the view reopens. For about a million faces, consider `DirectContext3D`.
+Use `View.SetElementOverrides` or a colour fill scheme for rooms.
+Revit has no native 3D Tiles reader.
 
 For a ground map, call `ground_cells(result, site)` in Python. It returns
 a value and four corners in site metres for each valid cell. The order
-is south-west, south-east, north-east, north-west. See [masks and zeros](../interpretation/grid-conventions.md#masks-and-zeros).
+is south-west, south-east, north-east, north-west. See [masks and zeros](../results.md#masks-and-zeros).
 
 Pass the corner and value arrays back to Dynamo as lists. Set z to ground
 level, then reverse the model transform. For a slope, sample the terrain
-at each corner. For [facades and roofs](../surface-results-integration.md),
+at each corner. For [facades and roofs](../results.md#facades-and-roofs),
 use the surface frames and keep the building IDs.
 
 Group the faces by colour. Build a mesh for each colour and put the meshes
@@ -84,16 +105,21 @@ Set `ApplicationId` for the tool and `ApplicationDataId` for the result.
 Exclude these shapes from future selections. Put the legend in a drafting
 view and update it in place to keep its position on a sheet.
 
+## Check results
+
+Check the plan and an elevation against the source. Check one cell value and the legend in a Shaded view.
+Verify the document and revision before restoring a result.
+
 ## Troubleshooting
 
 | Symptom | Cause and fix |
 |---|---|
 | You cannot pick a wall | A result covers it. Hide the result for the pick and restore visibility in a `finally` block, even if the user cancels. |
-| The map has a hole across the site | A road or floor went into `buildings`. Separate ground from buildings. For a Toposolid, keep only the [upper surface](../analyses/11-terrain-and-context.md). |
-| The grid misses the walls | Check the [grid placement](../interpretation/grid-conventions.md#the-grid) and the inverse link transform. |
+| The map has a hole across the site | A road or floor went into `buildings`. Separate ground from buildings. For a Toposolid, keep only the [upper surface](../inputs.md#terrain-and-far-context). |
+| The grid misses the walls | Check the [grid placement](../results.md#ground-grids) and the inverse link transform. |
 | One colour covers the whole map | Check the values against the legend. If the bins differ but the faces share a material, use one `TessellatedShapeBuilder` per colour. Check the result in a Shaded view. |
 
-## Export an OBJ for the platform
+**Export an OBJ for the platform**
 
 Clip basements at ground level so the lowest point does not lift the
-building. Follow the [OBJ checks for platform uploads](../platform-byo-upload.md#check-an-obj).
+building. Follow the [OBJ checks for platform uploads](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/sample-data/platform-upload#check-an-obj).

@@ -1,17 +1,18 @@
-# Run Infrared in Grasshopper for Rhino 8
+# Grasshopper in Rhino
+
+**Contents**
+
+- [Setup](#setup) · [Read the model](#read-the-model) · [Coordinates](#coordinates)
+- [Run](#run) · [Draw results](#draw-results) · [Check results](#check-results)
+- [Troubleshooting](#troubleshooting)
+
+## Setup
 
 Start with one Python 3 component in Rhino 8 and one small site.
 Sky view factor needs neither weather nor a time window. Use it to check
-the [model and the drawing](#model-and-drawing) first.
+the [model and the drawing](#read-the-model) first.
 
 For selected objects in the Rhino ScriptEditor, see [Rhino](rhino.md).
-
-## Contents
-
-- [Load the SDK](#load-one-copy-of-the-sdk) · [Site and cost](#check-the-site-and-the-cost) · [Responsive canvas](#keep-the-canvas-responsive)
-- [Model and drawing](#model-and-drawing) · [Troubleshooting](#troubleshooting)
-
-## Load one copy of the SDK
 
 Set `INFRARED_API_KEY` in the environment that starts Rhino 8.
 A Panel saves its text in the shared definition. Keep the key out of Panels.
@@ -20,7 +21,7 @@ All Python 3 components in a Rhino session share one process. The first
 import selects the SDK for the others. Check `infrared_sdk.__version__`
 and `infrared_sdk.__file__` in Rhino.
 
-Use [the Python install command](../install.md#python) with Rhino's
+Use [the Python install command](../../SKILL.md#preview-install) with Rhino's
 own Python. A system install can give you a package that Rhino cannot
 load. For Rhino 8 on macOS, replace `python` with
 `~/.rhinocode/py39-rh8/python3.9 -I`. On Windows use the `python.exe`
@@ -33,17 +34,70 @@ to your script path. For a shared install, call its `load_sdk()` before
 other SDK imports in each component. Restart Rhino after an upgrade if
 an open component already loaded the SDK.
 
-## Check the site and the cost
+Put [rhino_site.py](snippets/rhino_site.py) and the
+[mesh and conduit helpers](snippets/grasshopper_mesh.py) together on
+the Python search path in Rhino.
+The [texture and statistics helpers](snippets/grasshopper_texture.py)
+also work outside Rhino with NumPy.
 
-1. [Check the model](#check-the-model). Pick an [analysis](../analyses-at-a-glance.md).
-   Check [terrain support](../analyses/11-terrain-and-context.md) and
-   [weather](../python/weather-and-time.md) for that analysis.
-2. Follow the [Python preview](../python/quickstart.md#preview-and-run).
-   Show the estimate on the canvas before the user selects Run.
-3. Keep the results of other variants if one run fails.
-   See [recovery options](../python/errors-and-retries.md).
+## Read the model
 
-## Keep the canvas responsive
+1. Give each building a stable, unique ID. Combine the mesh parts of one
+   Brep with `Append`. Keep buildings that touch separate. Welding them
+   together can remove a wall you want to measure.
+2. Call `building_entry` for each mesh. It copies whole arrays, splits
+   quads, rounds site coordinates to millimetres and calls `clean_mesh`.
+   Inspect open shells. Cleaning can correct the direction of a closed
+   solid but cannot close a missing wall. If you already cleaned the
+   mesh, check the facade outline before you set `mesh_cleaning="off"`.
+3. Check the triangle count. Default meshing can split a flat panel into
+   many triangles. Simplify flat panels and distant hills. Keep the full
+   height of neighbours that cast shade.
+
+Use List Access for trees, ground outlines and materials. Keep each outline with its material when you sort or filter.
+
+## Coordinates
+
+1. Set the site origin at the south-west corner of the polygon bounds.
+   Use `SiteFrame` to convert model units to metres and turn the model
+   to true north. Check x east, y north and z up. Use `to_model` to
+   reverse the change when you draw. If the model has an
+   [EarthAnchorPoint](rhino.md#coordinates), use `SiteFrame.from_anchor`.
+2. Use `aoi_polygon` for a rectangular site. Check the [input formats](../inputs.md).
+   Draw the layers together to check scale, north and ground level.
+
+Use the same `frame` and `polygon` as the buildings.
+
+- For a tree circle, use the centre and twice the radius. Supply the
+  height separately. For a solid, use the height of its bounding box
+  and check the crown width in plan.
+- For each ground patch, use one simple closed polyline. Split a patch
+  around holes first. An outer loop alone fills a courtyard.
+  Give one material for all patches or one per patch.
+
+Use an XYZ triple for `centre` and a list of XYZ arrays for `outlines`.
+Give the tree height and circle radius in model units. These [site helpers](snippets/rhino_site.py)
+return the [SDK layers](../inputs.md#trees) in longitude and latitude.
+
+```python
+from rhino_site import ground_materials, tree_feature
+
+x, y, _ = frame.to_site([centre])[0]
+tree = tree_feature(polygon, (x, y), height * frame.k, 2 * radius * frame.k)
+vegetation = {"tree-a": tree}
+rings = [frame.to_site(points)[:, :2] for points in outlines]
+ground = ground_materials(polygon, rings, materials)
+```
+
+Draw the tree crowns and colour the patches by material. Check for gaps
+and overlaps.
+
+## Run
+
+For [models that read these layers](../inputs.md#which-analysis-uses-which-layer),
+pass `vegetation=vegetation` and `ground_materials=ground`. Include both in `inputs["fp"]`.
+Check terrain and weather for the analysis. You can show a [token estimate](../sdk-overview.md#estimates-and-limits)
+on the canvas. Keep other variants on failure. See [recovery](../sdk-overview.md#save-and-resume).
 
 A direct wait blocks the canvas. A worker that edits the document can
 crash Rhino. The [component example](snippets/grasshopper_component.py)
@@ -69,73 +123,18 @@ The component keeps the result in `scriptcontext.sticky` until
 `finish` succeeds. If the drawing fails, fix it and solve again with
 the same inputs.
 
-## Model and drawing
+## Draw results
 
-Put [rhino_site.py](snippets/rhino_site.py) and the
-[mesh and conduit helpers](snippets/grasshopper_mesh.py) together on
-the Python search path in Rhino.
-The [texture and statistics helpers](snippets/grasshopper_texture.py)
-also work outside Rhino with NumPy.
+This display method is not yet tested in a real run.
+Use a `DisplayConduit` and `DrawMeshFalseColors` on an unwelded mesh.
+Check `VertexColors.Count == Vertices.Count`. Cache the mesh and replace the
+colour array for a new run with the same layout. Use one textured quad for
+flat ground. Rhino supports glTF directly. Decode 3D Tiles and PMTiles outside Rhino.
 
-### Check the model
+For ground, follow the [grid guide](../results.md).
+Use the [class legend](../analyses/wind.md) for wind comfort.
 
-1. Set the site origin at the south-west corner of the polygon bounds.
-   Use `SiteFrame` to convert model units to metres and turn the model
-   to true north. Check x east, y north and z up. Use `to_model` to
-   reverse the change when you draw. If the model has an
-   [EarthAnchorPoint](rhino.md#read-the-selection), use `SiteFrame.from_anchor`.
-2. Use `aoi_polygon` for a rectangular site. Check the [input formats](../byo-inputs.md).
-   Draw the layers together to check scale, north and ground level.
-3. Give each building a stable, unique ID. Combine the mesh parts of one
-   Brep with `Append`. Keep buildings that touch separate. Welding them
-   together can remove a wall you want to measure.
-4. Call `building_entry` for each mesh. It copies whole arrays, splits
-   quads, rounds site coordinates to millimetres and calls `clean_mesh`.
-   Inspect open shells. Cleaning can correct the direction of a closed
-   solid but cannot close a missing wall. If you already cleaned the
-   mesh, check the facade outline before you set `mesh_cleaning="off"`.
-5. Check the triangle count. Default meshing can split a flat panel into
-   many triangles. Simplify flat panels and distant hills. Keep the full
-   height of neighbours that cast shade.
-
-### Add trees and ground
-
-Use List Access for the trees, ground outlines and material names.
-Keep each outline with its material when you sort or filter a list.
-Use the same `frame` and `polygon` as the buildings.
-
-- For a tree circle, use the centre and twice the radius. Supply the
-  height separately. For a solid, use the height of its bounding box
-  and check the crown width in plan.
-- For each ground patch, use one simple closed polyline. Split a patch
-  around holes first. An outer loop alone fills a courtyard.
-  Give one material for all patches or one per patch.
-
-Use an XYZ triple for `centre` and a list of XYZ arrays for `outlines`.
-Give the tree height and circle radius in model units. These [site helpers](snippets/rhino_site.py)
-return the [SDK layers](../byo-inputs.md#trees) in longitude and latitude.
-
-```python
-from rhino_site import ground_materials, tree_feature
-
-x, y, _ = frame.to_site([centre])[0]
-tree = tree_feature(polygon, (x, y), height * frame.k, 2 * radius * frame.k)
-vegetation = {"tree-a": tree}
-rings = [frame.to_site(points)[:, :2] for points in outlines]
-ground = ground_materials(polygon, rings, materials)
-```
-
-Draw the tree crowns and colour the patches by material. Check for gaps
-and overlaps. For [models that use these layers](../analyses-at-a-glance.md),
-pass `vegetation=vegetation` and `ground_materials=ground` to both
-the preview and the run. Include both layers in `inputs["fp"]`.
-
-### Read the result
-
-For ground, follow the [grid guide](../interpretation/grid-conventions.md).
-Use the [class legend](../interpretation/wind-results.md) for wind comfort.
-
-For walls and roofs, read the [surface buffers](../surface-results-integration.md)
+For walls and roofs, read the [surface buffers](../results.md#facades-and-roofs)
 before you close the client. Keep them for the next draw.
 
 | If you need | Use |
@@ -143,9 +142,7 @@ before you close the client. Keep them for the next draw.
 | Area, mean and peak by building | `result.building_aggregates` |
 | Values in a selected region | `columns.physical_values()` and `building_stats(columns, mask)`. The helper uses full cell areas, including at edges. |
 | A wall scale unaffected by bright roofs | `wall_limit(buf)` on valid wall cells. Use one scale for all variants. |
-| Cell positions | [Surface frames and cell centres](../surface-results-integration.md) |
-
-### Draw large results
+| Cell positions | [Surface frames and cell centres](../results.md#facades-and-roofs) |
 
 Repeated calls from Python to Rhino for each point can take minutes.
 Use `make_mesh` to copy contiguous arrays in bulk. Check the counts.
@@ -163,12 +160,8 @@ This avoids two triangles per cell.
    Use 256 RGB colours and one extra colour for missing data.
 2. For each page, save the image with `write_png`. Pass its positions
    and texture coordinates to `page_mesh(frame, pos, uv)`.
-3. Check a cell centre on each side of the building. If colours bleed
-   across edges, check the repeated border around each surface. The
-   packer groups similar orientations, uses power-of-two image sizes
-   and fills empty space with the page mean colour.
 
-### Preview and bake
+**Preview and bake**
 
 Grasshopper preview shows vertex colours. For textures, use one
 `IRConduit` per component and Rhino's Rendered mode. Empty and disable
@@ -181,9 +174,18 @@ Tag each object with the component ID and variant. On a new bake,
 replace only objects with both tags. Check the return value of `AddMesh`.
 Use the [Rhino output tag](rhino.md#troubleshooting) to exclude baked meshes from the next selection.
 
+## Check results
+
+Check a cell centre on each side of the building. If colours bleed
+   across edges, check the repeated border around each surface. The
+   packer groups similar orientations, uses power-of-two image sizes
+   and fills empty space with the page mean colour.
+
+Check the ground overlay and the legend. Verify the baked object count and tags.
+
 ## Troubleshooting
 
-### The component
+**Component**
 
 | Symptom | Likely cause | What helps |
 |---|---|---|
@@ -196,7 +198,7 @@ Use the [Rhino output tag](rhino.md#troubleshooting) to exclude baked meshes fro
 | The geometry input is a GUID | The input has no type hint | Look it up in `scriptcontext.doc` first, then in the Rhino document. |
 | A nested layer gives the wrong objects | A name matches several layers | Pass the layer object to `FindByLayer`. |
 
-### The result
+**Result**
 
 | Symptom | Likely cause | What helps |
 |---|---|---|
@@ -204,7 +206,7 @@ Use the [Rhino output tag](rhino.md#troubleshooting) to exclude baked meshes fro
 | Grid lines cover the legend labels | Grasshopper previews the label planes | Give Text Tag 3D planes parallel to World XY. Hide the plane output preview. |
 | Bake returns `Guid.Empty` | Invalid mesh | Check `IsValidWithLog()` for degenerate faces. Retry from the saved result. |
 
-### If an agent drives Rhino
+**If an agent drives Rhino**
 
 Open a model first. Give `rhinocode script` an absolute path.
 Change the canvas on the UI thread. Assign new IDs to copied parameters

@@ -9,6 +9,8 @@ Reading the map starts no simulation.
 - [Choose a store](#choose-a-store) · [Build the city](#build-the-city) · [Price, cache and repeats](#price-cache-and-repeats)
 - [Edit a design](#edit-a-design) · [Read and export](#read-and-export) · [Manage variants](#manage-variants)
 - [Compare sub-areas](#compare-sub-areas) · [Import a finished run](#import-a-finished-run) · [Recover a save](#recover-a-save)
+- [Create a report page](#create-a-report-page) · [Find a project](#find-a-project) · [Give read access](#give-read-access)
+- [Build your own viewer](#build-your-own-viewer) · [Read the legend](#read-the-legend)
 
 ## Choose a store
 
@@ -26,7 +28,7 @@ you create the handle.
 For a bucket, give the endpoint and bucket name. Set `prefix` to the key
 prefix of the saved city. The default is the bucket root. Keep the signing
 keys in your server process. The SDK signs each request with them. Use Infrared
-storage for a hosted [report page](sharing-and-report-pages.md).
+storage for a hosted [report page](#create-a-report-page).
 
 A variant is a named design. `live` is the variant that every viewer shows.
 The first build sets the coordinate frame and tile grid for all variants.
@@ -37,57 +39,34 @@ digits, underscores or hyphens for names. Use `label` for display text.
 
 Use the site polygon as `city`. Measure meshes in metres from the
 south-west corner of its bounds. The first build fixes this origin.
-Check the [buildings, trees and ground](byo-inputs.md#mix-your-model-with-public-data)
+Check the [buildings, trees and ground](inputs.md#data-sources)
 against the terrain. Set `h` to the height of model z = 0 above sea level in metres.
-Use the [UTCI](analyses/07-thermal-comfort-utci.md) request as `utci`
-and the [sun hours](analyses/04-direct-sun-hours.md) request as `sun`.
-Set `RUN_BUDGET` for the build and `EDIT_BUDGET` for the edit.
-
-```python
-import os
-
-budget = int(os.getenv("RUN_BUDGET", "0"))
-project = client.project(site="city", project="block")
-build = dict(city=polygon, buildings=buildings, trees=trees, ground=ground,
-             height={"h0_orthometric_m": h}, payloads=[utci, sun])
-plan = project.price(**build, exact=True)
-print(plan.tokens, plan.warnings)
-if plan.tokens <= budget:
-    saved = project.update(**build, max_tokens=budget)
-    print(saved.variant, saved.gaps, saved.warnings)
-```
-
-```ts
-const budget = Number(process.env.RUN_BUDGET ?? 0);
-const project = client.project({ site: "city", project: "block" });
-const build = { city: polygon, buildings, trees, ground, height: { h0_orthometric_m: h }, payloads: [utci, sun] };
-const plan = await project.price({ ...build, exact: true });
-console.log(plan.tokens, plan.warnings);
-if (plan.tokens <= budget) {
-  const saved = await project.update({ ...build, maxTokens: budget });
-  console.log(saved.variant, saved.gaps, saved.warnings);
-}
-```
+See [Python](python/reference.md#saved-city) and [TypeScript](typescript/reference.md#saved-city)
+for build and edit calls. Use the [UTCI](analyses/heat.md) and [sun hours](analyses/sun-and-solar.md#direct-sun-hours) requests for the example.
 
 On a new project, omit `payloads` to save only the inputs. This starts no simulation.
 To run a new analysis only on a new variant, pass the original layers to
 `project.update(payloads=[request], city=polygon, layers=layers, variant=name, base="live")`.
 This starts an area run. If the base lacks the layer, its row in `compare` shows `missing`.
 
+For a weather analysis, set `climate` to a name of 1 to 64 lowercase letters
+(a–z), digits, underscores or hyphens. The name distinguishes saved layers.
+It does not change the weather, the job identity or an area run.
+
 ### Choose update options
 
 | Python | TypeScript | Purpose |
 |---|---|---|
-| `city`, `payloads` | Same | Site outline and one request or a list. A new request replaces the saved one of the same type, surfaces and climate. The same analysis under another climate stays beside it. |
+| `city`, `payloads` | Same | Site outline and one request or a list. A new request replaces the saved one of the same type, surfaces, climate, period and scenario. The same analysis under another climate stays beside it. |
 | `buildings`, `trees`, `ground`, `installations` | Same | You can also use these names in `layers`. |
 | `layers` | Same | Include `terrain`, `context` and view targets (`areas` and `landmarks`) here. |
 | `variant`, `base`, `area`, `edits` | Same | Destination, starting design, named sub-area and changes in order. |
 | `label`, `meta` | Same | Display name and your JSON facts, up to 8 KiB for `meta`. |
-| `refresh="all"` | `refresh: "all"` | Check the whole variant again and run changed tiles. Price this choice first. |
+| `refresh="all"` | `refresh: "all"` | Check the whole variant again and run changed tiles. |
 | `height` | Same | Set the real height of model z = 0 for 3D layers. |
 | `colours`, `colour_range` | `colours`, `colourRange` | Give one visual configuration per payload and choose the colour scale. |
 | `context_reach_m` | `contextReachM` | Set the reach. The default is 600 m. |
-| `terrain_context_margin_m` | `terrainContextMarginM` | — |
+| `terrain_context_margin_m` | `terrainContextMarginM` | Set the terrain margin in metres. |
 | `max_tokens`, `retries`, `area_timeout` | `maxTokens`, `retries`, `areaTimeout` | Set the budget, retry rounds and time limit. |
 | `on_progress`, `on_accepted` | `onProgress`, `onAccepted` | Show progress and record accepted job IDs. |
 | `on_saved` | `onSaved` | Receive the analysis and root when each analysis is saved. |
@@ -107,7 +86,7 @@ use `height={"base_m": h}`. `update` and `take_over` inherit the base height.
 
 ## Price, cache and repeats
 
-Pass the same design and inputs to `price` and `update`. A price check
+For an optional estimate, pass the same design and inputs to `price` and `update`. A price check
 writes nothing and starts no simulation. The default is a fast estimate.
 Use `exact=True` or `exact: true` on `price` for the full plan.
 
@@ -130,33 +109,13 @@ within 128 m of the change. For sun, sky and daylight, it also checks
 where a changed building casts shade, up to 512 m from the building.
 For wind speed, the SDK redraws the changed tiles and one ring around them.
 
-Check the price and update for `EDIT_NEAR_REACH`. More distant tiles
+Check the update or optional estimate for `EDIT_NEAR_REACH`. More distant tiles
 keep their saved values. For the full reach, use `refresh="all"`
-(TypeScript `refresh: "all"`) in both `project.price` and `project.update`.
+(TypeScript `refresh: "all"`) on the update and any estimate.
 The SDK checks the whole variant and reuses tiles whose inputs still match.
 
 Start with a complete `live` build. Check that the polygon contains the
-tree. Adjust the example position to fit your site. By default, `project.price` checks each saved analysis for the edit.
-
-```python
-from infrared_sdk import local_to_lon_lat, polygon_origin
-
-remaining = int(os.getenv("EDIT_BUDGET", "0"))
-project.add_area("block", polygon)
-point = local_to_lon_lat(polygon_origin(polygon), 80, 90)
-park = [{"op": "add", "layer": "trees", "points": [list(point)],
-         "height_m": 10, "crown_m": 6}]
-change = dict(variant="park", base="live", area="block", edits=park)
-plan = project.price(**change, exact=True)
-print(plan.tokens, plan.warnings)
-if plan.tokens <= remaining:
-    update = project.update(**change, max_tokens=remaining)
-    print(update.variant, update.added, update.gaps, update.warnings)
-    if not update.gaps:
-        table = project.compare("block", ["thermal-comfort-index", "direct-sun-hours"])
-        for row in table["rows"]:
-            print(row["variant"], row["same_basis"], row["reasons"])
-```
+tree. Adjust the tree position to fit your site. By default, `project.price` checks each saved analysis for the edit.
 
 For edits, omit `city` and the input layers. Both SDKs use the same edit
 keys. Edits take effect in order.
@@ -177,7 +136,7 @@ point. This selection differs from the name of a sub-area on `update`.
 | `buildings` | `id`, `footprint`, `height_m`, optional `base_z_m` | `material`, `roof-material`, `energy-settings` |
 | `trees` | `points: [[lon, lat]]`, `height_m`, crown diameter `crown_m`, optional `id_prefix` and `model_id` (`archetype-broadleaf`, `archetype-conifer`, `archetype-columnar` or `archetype-palm`) | `height`, `crownDiameter`, `modelId`, `transmissivity` |
 | `ground` | GeoJSON `polygon`, optional `material` and `props`. An ID selects all matching features across layers. To change one patch, add a polygon. | `material`, `albedo`, `irrigated`, `soil-moisture` |
-| `installations` | `id`, `footprint`, `thickness_m`, [material preset](design-parameters.md#2-installations-canopies-sails-pergolas-pv) in `type`, optional `height_m` and `base_z_m` | `type`, `material` with `transmittance` |
+| `installations` | `id`, `footprint`, `thickness_m`, [material preset](inputs.md#installations) in `type`, optional `height_m` and `base_z_m` | `type`, `material` with `transmittance` |
 
 Use a GeoJSON Polygon or MultiPolygon in longitude and latitude for
 `footprint`. Both SDKs reject a bare ring. If you omit `footprint`,
@@ -210,12 +169,12 @@ Saved cities do not store PV yield. Read `result.pv_yield` from a solar radiatio
 | `inputs(area, buffer_m=...)` | `inputs({ area, bufferM })` | Saved input layers and their frame. Change the design and pass the returned object in `edits`. |
 
 The north-up float32 GeoTIFF covers whole tiles in EPSG:4326. Its extent
-can exceed the sub-area. Use the file’s [georeference](interpretation/grid-conventions.md).
+can exceed the sub-area. Use the file’s [georeference](results.md#export).
 Cells outside the polygon or under masked buildings or roads contain NaN.
 Python returns a `GisRaster` with file paths, `units`, `size` and `bounds`.
 Read its `path` with rasterio to get an array.
 
-For GLB, test a sample in your viewer. For maps, check the exported outline against the site.
+For GLB, use a viewer with meshopt support. Test a sample in your viewer. For maps, check the exported outline against the site.
 
 ## Manage variants
 
@@ -251,7 +210,7 @@ For GLB, test a sample in your viewer. For maps, check the exported outline agai
 6. Use `combine([(area, variant), ...], variant="mix")` or
    `combine(parts, { variant: "mix" })` to apply designs in order.
    The last part wins on every layer in an overlap, even an empty layer.
-   This is an update. Set a limit for the area where the designs meet.
+   This is an update. You can set a token limit for the area where the designs meet.
 
 `changed.area` covers edited objects. The result box (`area` at the top
 level of each variant in `variants()`) covers the tiles computed again.
@@ -264,12 +223,6 @@ edit](#edit-a-design) for each analysis.
 To import a ground run later, keep `schedule = client.run_area(...)`. Poll
 `client.check_area_state(schedule)` until the jobs finish. Then get
 `merged = client.merge_area_jobs(schedule)`. `run_area_and_wait` returns only the merged result.
-
-```python
-results = [{"payload": request, "result": merged, "schedule": schedule}]
-project.take_over(results=results, city=polygon, buildings=buildings, trees=trees,
-                  ground=ground, installations=installations, variant=name, base="live")
-```
 
 In TypeScript, use `project.takeOver({ results, city: polygon, ... })`. Import the
 original inputs and one entry per analysis. Each entry can include `origin`
@@ -297,7 +250,7 @@ With no variant, the import creates `live` only if it does not exist.
 Otherwise it creates a named variant. A duplicate unnamed import is
 refused and gives the name. Specify `live` only to replace it.
 
-Check the exact price before you edit imported wind tiles.
+You can request an exact estimate for imported wind edits.
 After the edit, compare the map with the statistics and GeoTIFF
 values near the tile boundaries. They can differ there.
 
@@ -309,9 +262,93 @@ values near the tile boundaries. They can differ there.
 | Named edit | `variant="live"` edits live in place. A second in-place edit applies twice. Check `updated` and `inputs()` before you repeat a move. |
 | Add an analysis to an existing variant | Use `update(variant=v, payloads=[request])`. Omit `base` to keep edits and other analyses. A different `base` rebuilds the variant and discards its edits (`VARIANT_MADE_FROM_BASE` in `Update.warnings`). |
 | Two writers | If two calls save one variant, the last save wins (`VARIANT_REPLACED_OTHER_RUN`). Reopen the saved inputs. |
-| Failed tile | Inspect `AreaRunError.update` in Python. If the edit was saved, price and run `update(variant="park", edits=[])` or `update({ variant: "park", edits: [] })` to fill gaps. |
+| Failed tile | Inspect `AreaRunError.update` in Python. If the edit was saved, run `update(variant="park", edits=[])` or `update({ variant: "park", edits: [] })` to fill gaps. |
 | Selected analyses only | `ANALYSIS_NOT_CHOSEN` marks gaps in the other affected layers. An empty edit list fills these gaps too. |
 | Stopped run | In Python, accepted jobs finish and save. Look for `stopped` errors and gaps. Check `updating` if the run stopped between analyses. |
 
-See [viewer layers and legends](sharing-and-report-pages.md#build-your-own-viewer)
-and [report pages](sharing-and-report-pages.md#create-a-report-page).
+See [viewer layers and legends](#build-your-own-viewer)
+and [report pages](#create-a-report-page).
+
+Use Infrared storage for reports and read links. See [Python](python/reference.md#sharing) and [TypeScript](typescript/reference.md#sharing).
+
+## Create a report page
+
+A report opens at `https://<name>.infrared.report`. Choose an available
+name with lower-case letters, digits and hyphens.
+
+New reports default to public access. The free plan permits only
+private reports. On that plan, set `access="private"` and supply
+a password when you create the report.
+
+Read the password from a secret store. Give it to the reader separately.
+TypeScript uses `reportFromTemplate`. The page loads the first project
+when it opens, so a new variant needs no new publication.
+
+Check `review` with `client.storage.reports()` before you share the page.
+
+| State | What the reader sees |
+|---|---|
+| `review` | The check is still running. Check again later. |
+| `held` | The previous version stays online. Read `reasons`. |
+| `None` or `null` | The new version is online. |
+
+If all analyses disappear, check every layer in the project. One ground
+layer without a tile index can fail validation for the whole city.
+Changing the selected variant leaves the broken layer in place.
+
+Use `edit_report_page` for labels and titles, `update_report_projects`
+for the list of cities and `rollback_report` for a previous version.
+For a custom design, download the template with `report_template`,
+edit its files and use `publish_report`. Read project data under
+`/_data/<site>/<project>/` on the page host. Keep API keys on the server.
+
+## Find a project
+
+The first save to Infrared storage lists the site and project in
+`client.storage.sites()` and `client.storage.projects(site)`. If a
+listing fails, check the update warnings. The save can still succeed.
+Use `project_target(site, project, scope="r")` or
+`projectTarget(site, project, "r")` for temporary read access.
+The default scope allows writes.
+
+## Give read access
+
+Anyone with the URL can read the shared data. Limit the scope and
+duration. Store the URL securely. The response contains a secret token.
+Do not log or paste it.
+
+Long links appear in `shares()` and have no expiry unless you set one.
+Short links are unlisted and last one day by default, up to seven days.
+After `rotate_share`, check `oldTokenRevocation`. If it is `pending`,
+call `revoke_share` with the old ID until the state is `revoked`.
+
+## Build your own viewer
+
+1. Start at `project.json`. Follow the variant pointer to the root,
+   then the layer links to the tiles. File names change with content.
+2. Use `role` to distinguish analysis, part, inputs and context. Follow
+   `parent` from a part to its analysis. For view-out, read `target` and `column`.
+   Select one layer by `kind` and `facts` across all parts. Check the
+   analysis, period, unit and [legend](#read-the-legend).
+   If `facts.tiles` is missing, show the reason. Keep links inside the store.
+3. Select `facts.dims` by `climate`, `period` and `scenario`. These distinguish layers. Do not parse the ID or take the first match. A wind scenario can specify reference speed and direction. An automatic heat-wave period is `hottest-7-days`.
+4. Follow `facts.tiles`. Ground maps use Web Mercator and a PMTiles archive of lossless WebP **value** tiles. The viewer applies the colours. For an 8-bit tile read the red channel. Code 255 means no value. For a 16-bit tile read `256 * R + G`. Code 65535 means no value. Decode valid readings as `lo + step * code`.
+5. Facade and wall layers use 3D Tiles 1.1 with GLB value pages. Read the page codec and mask. Apply the layer legend to decoded values. See [iTwin](platforms/itwin.md#draw-results).
+6. The SDK has no typed tile reader. A viewer reads the [store format](https://infrared.city/docs/sdk/#own-viewer). For tables, arrays or exports use [project reads](#read-and-export). Keep zero separate from missing data.
+
+## Read the legend
+
+Read `facts.legend`. Branch on `legend.kind`. A class legend has no `stops`.
+Accessing `legend.stops[0]` on it fails.
+
+| Kind | How to draw |
+|---|---|
+| `ramp` | Use `min`, `max` and `stops` for continuous colour. Read `mode`, `fixed`, `dataMin` and `dataMax` for the scale and data range. |
+| `ramp` with `classes` | Use one colour per bin. It is still a numeric ramp. |
+| `classes` | Use `from <= value < to` and `color`. Count by `id` and display `label`. |
+
+`colour_range="data"` uses rounded limits around the 2nd and 98th
+percentiles. It is the default for UTCI, wall temperature, solar radiation,
+sun hours, daylight availability and wind speed. Other scales default to
+`fixed`. Classes need no range. Edits keep the scale of their layer
+(`COLOUR_RANGE_NOT_USED`). For comparisons, colour the values on one scale.

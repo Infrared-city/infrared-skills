@@ -1,6 +1,6 @@
 # Notebooks
 
-Eleven case studies. Run the notebooks in any order. The map helpers are in [`ir_plot.py`](ir_plot.py).
+Run the notebooks in any order. The map helpers are in [`ir_plot.py`](ir_plot.py).
 
 | # | Notebook | Question | Analyses | City |
 |---|---|---|---|---|
@@ -33,8 +33,7 @@ Python 3.11 or newer. On a headless server, start Jupyter with `xvfb-run -a jupy
 
 ## Cost
 
-Run one cell at a time. Stop at `preview_area` or `client.analyses.preview_parts`.
-Read `estimated_cost_tokens` before you continue.
+Run one cell at a time. For an optional estimate, read `estimated_cost_tokens` from `preview_area` or `client.analyses.preview_parts`.
 
 Check the warnings. If you see `FAR_SHADING_NOT_APPLIED`, distant buildings
 can be missing from the shade calculation. Supply terrain if that shade matters.
