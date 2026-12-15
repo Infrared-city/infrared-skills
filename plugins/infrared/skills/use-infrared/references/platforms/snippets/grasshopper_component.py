@@ -65,20 +65,24 @@ def solve(
     state = sc.sticky.setdefault(scope, {"previous": run, "outputs": {}})
     armed = run and not state["previous"]
     state["previous"] = run
+    raw = state.get("raw")
+    stale = raw is not None and raw[0] != fp
+    # Keep the last result for reuse. Show it only with its own inputs.
+    visible = {} if stale else state["outputs"]
     job = state.get("job")
     if job is not None and not job["done"]:
-        return state["outputs"]
+        return visible
 
     if job is not None and job["fp"] == fp:
         if "error" in job:
             comp.Message = "check the run and accepted job IDs"
             if not armed:
-                return state["outputs"]
+                return visible
         else:
             if not DRAW_LOCK.acquire(False):
                 comp.Message = "waiting to draw"
                 resolve_later(comp, 500)
-                return state["outputs"]
+                return visible
             try:
                 # A draw error leaves the raw result available on the next solve.
                 output = finish(comp, job["result"], inputs)
@@ -91,15 +95,14 @@ def solve(
                 DRAW_LOCK.release()
 
     if not armed:
-        comp.Message = "inputs changed" if job else "ready"
-        return state["outputs"]
+        comp.Message = "inputs changed" if stale or job else "ready"
+        return visible
 
     # A new edge with the same inputs can redraw the last successful result.
-    raw = state.get("raw")
-    if raw is not None and raw[0] == fp:
+    if raw is not None and not stale:
         state["job"] = {"done": True, "fp": fp, "result": raw[1]}
         resolve_later(comp)
-        return state["outputs"]
+        return visible
 
     ctx = prepare(comp, inputs)
     current = {"fp": fp, "done": False}
@@ -124,4 +127,4 @@ def solve(
     state["job"] = current
     comp.Message = "running"
     threading.Thread(target=work, name="ir-run", daemon=True).start()
-    return state["outputs"]
+    return visible

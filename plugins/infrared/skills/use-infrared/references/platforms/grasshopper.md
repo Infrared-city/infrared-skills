@@ -4,6 +4,8 @@ Start with one Python 3 component in Rhino 8 and one small site.
 Sky view factor needs neither weather nor a time window. Use it to check
 the [model and the drawing](#model-and-drawing) first.
 
+For selected objects in the Rhino ScriptEditor, see [Rhino](rhino.md).
+
 ## Contents
 
 - [Load the SDK](#load-one-copy-of-the-sdk) · [Site and cost](#check-the-site-and-the-cost) · [Responsive canvas](#keep-the-canvas-responsive)
@@ -15,17 +17,14 @@ All Python 3 components in a Rhino session share one process. The first
 import selects the SDK for the others. Check `infrared_sdk.__version__`
 and `infrared_sdk.__file__` in Rhino.
 
-Install once with Rhino's Python. A system install
-can give you a package that Rhino cannot load. Use a separate
-folder for each Rhino Python version. This example is for macOS.
+Use [the Python install command](../install.md#python) with Rhino's
+own Python. A system install can give you a package that Rhino cannot
+load. For Rhino 8 on macOS, replace `python` with
+`~/.rhinocode/py39-rh8/python3.9 -I`. On Windows use the `python.exe`
+in the Rhino `py39-rh8` folder. Add `--target ~/infrared-rh8-libs`
+on macOS, or give the full path of a separate folder on Windows.
+Use one folder per Rhino Python version.
 
-```bash
-~/.rhinocode/py39-rh8/python3.9 -I -m pip install --pre \
-    -i https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ \
-    --target ~/infrared-rh8-libs "infrared-sdk[geodata]==1.3.0rc4" pyproj
-```
-
-On Windows use the `python.exe` in the Rhino `py39-rh8` folder.
 Copy [grasshopper_component.py](snippets/grasshopper_component.py)
 to your script path. For a shared install, call its `load_sdk()` before
 other SDK imports in each component. Restart Rhino after an upgrade if
@@ -43,8 +42,8 @@ in the shared definition. Use Panels for months, hours and legend limits.
    site EPW or choose a [nearby station](../python/weather-and-time.md).
    Use the same weather for all variants.
 3. For an area run, call `client.preview_area(polygon, payload=request,
-   buildings=buildings)` with the same inputs as the run. Show
-   `would_bill_jobs` and check the price against the budget.
+   buildings=buildings, exact=True)` with the same inputs as the run.
+   Show `would_bill_jobs` and check `estimated_cost_tokens` against the budget.
 4. Start the [area run](../python/quickstart.md) on a change from OFF
    to ON. Save accepted job IDs in `on_accepted` for recovery after a crash.
    An `AreaRunError` means the map is incomplete. Keep the results of
@@ -71,9 +70,10 @@ splits the work. Supply three functions.
 | `finish(comp, result, inputs)` | UI | Draw and return the output dictionary. |
 
 Set `inputs["run"]` from the toggle. Set `inputs["fp"]` from the geometry,
-location, analysis settings, weather and SDK version. Keep keys and
-display settings out of this identifier. With the same inputs, a new
-OFF to ON change can redraw the last result.
+location, analysis settings, weather and SDK version. Include the model
+units, anchor and north direction. Keep keys and display settings out
+of this identifier. With the same inputs, a new OFF to ON change can
+redraw the last result.
 
 The first solve records the toggle. This prevents a saved ON value from
 starting a paid run when the file opens. Progress updates repaint the
@@ -85,7 +85,9 @@ drawing and solve again with the same inputs. See [common problems](#troubleshoo
 
 ## Model and drawing
 
-Use the [mesh and conduit helpers](snippets/grasshopper_mesh.py) in Rhino.
+Put [rhino_site.py](snippets/rhino_site.py) and the
+[mesh and conduit helpers](snippets/grasshopper_mesh.py) together on
+the Python search path in Rhino.
 The [texture and statistics helpers](snippets/grasshopper_texture.py)
 also work outside Rhino with NumPy.
 
@@ -94,7 +96,8 @@ also work outside Rhino with NumPy.
 1. Set the site origin at the south-west corner of the polygon bounds.
    Use `SiteFrame` to convert model units to metres and turn the model
    to true north. Check x east, y north and z up. Use `to_model` to
-   reverse the change when you draw.
+   reverse the change when you draw. If the model has an
+   [EarthAnchorPoint](rhino.md#read-the-selection), use `SiteFrame.from_anchor`.
 2. Use `aoi_polygon` for a rectangular site. The polygon, trees and ground
    materials use WGS84 longitude and latitude. Buildings, terrain and
    context use site metres. See [input formats](../byo-inputs.md).
@@ -108,6 +111,38 @@ also work outside Rhino with NumPy.
 5. Check the triangle count. Default meshing can split a flat panel into
    many triangles. Simplify flat panels and distant hills. Keep the full
    height of neighbours that cast shade.
+
+### Add trees and ground
+
+Use List Access for the trees, ground outlines and material names.
+Keep each outline with its material when you sort or filter a list.
+Use the same `frame` and `polygon` as the buildings.
+
+- For a tree circle, use the centre and twice the radius. Supply the
+  height separately. For a solid, use the height of its bounding box
+  and check the crown width in plan.
+- For each ground patch, use one simple closed polyline. Split a patch
+  around holes first. An outer loop alone fills a courtyard.
+  Give one material for all patches or one per patch.
+
+Use an XYZ triple for `centre` and a list of XYZ arrays for `outlines`.
+Give the tree height and circle radius in model units. These [site helpers](snippets/rhino_site.py)
+return the [SDK layers](../byo-inputs.md#trees) in longitude and latitude.
+
+```python
+from rhino_site import ground_materials, tree_feature
+
+x, y, _ = frame.to_site([centre])[0]
+tree = tree_feature(polygon, (x, y), height * frame.k, 2 * radius * frame.k)
+vegetation = {"tree-a": tree}
+rings = [frame.to_site(points)[:, :2] for points in outlines]
+ground = ground_materials(polygon, rings, materials)
+```
+
+Draw the tree crowns and colour the patches by material. Check for gaps
+and overlaps. For [models that use these layers](../analyses-at-a-glance.md),
+pass `vegetation=vegetation` and `ground_materials=ground` to both
+the preview and the run. Include both layers in `inputs["fp"]`.
 
 ### Read the result
 
@@ -159,6 +194,9 @@ Keep the raw result before you bake. Store the PNG files beside the
 material per page with `SetBitmapTexture` and `MaterialFromObject`.
 Tag each object with the component ID and variant. On a new bake,
 replace only objects with both tags. Check the return value of `AddMesh`.
+Before you add a mesh, set the `ir-output` user string on its attributes
+so that [Rhino selection](rhino.md) skips it.
+
 ## Troubleshooting
 
 A successful job can still put a plausible map in the wrong place.
@@ -180,6 +218,7 @@ Show the site, buildings and result together before you report values.
 | New methods are missing | Another component imported a different SDK first | Check the version and file path. Use one install and restart Rhino. |
 | Opening a file starts a paid job | Run was saved ON | Record the initial value. Start on the next OFF to ON change. |
 | The canvas freezes | The solve waits for the server | Wait on a worker. Use the UI thread for the document and drawing. |
+| A slider moves but the old map stays | The component keeps the last result | The example returns empty outputs for changed inputs. Also clear any display conduit. |
 | Each progress update runs downstream components | Each update schedules a solve | Repaint the label. Schedule one solve at the end. |
 | Rhino crashes while drawing | Two components draw at once | Share one lock. If it is busy, schedule a later solve. |
 | The Layers panel crashes on Mac | A loop calls `Layers.Modify` | Report hidden layers and let the user show them. |
@@ -201,6 +240,7 @@ Show the site, buildings and result together before you report values.
 | Room daylight is near zero | Missing openings or a low sensor plane | Check windows in the wall plane and `analysis_height` against sill height. |
 | Room daylight is very high | Light enters through gaps | Close the room from floor to slab. Check neighbouring shade. |
 | The mesh has spikes | A bulk copy was incomplete | Check vertex and face counts. |
+| Grid lines cover the legend labels | Grasshopper previews the label planes | Give Text Tag 3D planes parallel to World XY. Hide the plane output preview. |
 | Textures disappear | The preview shows vertex colours only | Use a conduit or bake and switch to Rendered mode. |
 | An old result still appears | Its conduit is active | Clear the items and disable the old conduit. |
 | Bake returns `Guid.Empty` | Invalid mesh | Check `IsValidWithLog()` for degenerate faces. Retry from the saved result. |
