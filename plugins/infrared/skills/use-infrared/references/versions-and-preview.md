@@ -1,6 +1,6 @@
 # SDK versions: stable and preview
 
-1.3 is in preview and will be published on npmjs.org and PyPI; until then the preview install below needs access from Infrared.
+1.3 is in preview. Until it is on npmjs.org and PyPI, the preview install below needs access from Infrared.
 
 Read this first if you use the saved city, the new physics tiers or anything marked "preview". Checked against SDK 1.3.0-next.2 (TypeScript) and 1.3.0rc2 (Python).
 
@@ -8,9 +8,9 @@ Read this first if you use the saved city, the new physics tiers or anything mar
 
 | | TypeScript `@infrared-city/infrared-sdk` | Python `infrared-sdk` |
 |---|---|---|
-| Stable (public registry) | 1.0.1 and 1.1.0 on npmjs.org. No token. | 1.0.0 on PyPI. |
+| Stable (public registry) | 1.1.0 (latest) on npmjs.org. No token. | 1.0.0 on PyPI. |
 | Preview (test builds) | 1.3.0-next.2, tag `next`, on GitHub Packages. It needs a token with `read:packages` and an `.npmrc` line for the `@infrared-city` scope. | 1.3.0rc2, a test release. It is not on PyPI. |
-| Where the skill's snippets run | Stable pages: 1.0.1. Pages that say "preview": 1.3 builds only. | Stable pages: 1.0.0. Pages that say "preview": 1.3 builds only. |
+| Where the skill's snippets run | Stable pages: 1.0 and 1.1. Pages that say "preview": 1.3 builds only. | Stable pages: 1.0.0. Pages that say "preview": 1.3 builds only. |
 
 Rules:
 - Use the stable version for production work. A preview build can change before the release. Pin its exact version.
@@ -58,7 +58,7 @@ What changes in the values:
 | Sun, solar, sky view, daylight | Far buildings now shade each tile. Values change only where far buildings are. |
 
 What changes in the bill:
-- Pedestrian wind comfort costs 5 times the 1.0 price (test scene: 40 to 200 tokens). Check your budget.
+- Pedestrian wind comfort costs about 5 times the 1.0 price. The preview shows the price for your scene.
 - Job keys change once: the first run of a city that you ran on 1.0 is paid again.
 - `previewArea` (`preview_area`) gives a FAST price by default. Use `exact` (`exact=True`) for the exact count.
 

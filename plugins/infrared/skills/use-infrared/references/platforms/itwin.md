@@ -26,9 +26,10 @@ site data around the model → translator → one run → result converter
 
 ## Where the SDK runs
 
-Studio's renderer blocks WebAssembly and `eval` by its content security
-policy, so the SDK lives in the plugin backend (Node) or a worker, with
-`initializeCore()` once per worker. In Studio the backend main thread is
+In the Studio builds we used, the renderer's content security policy
+blocked WebAssembly and `eval`, so the SDK moved to the plugin backend
+(Node) or a worker, with `initializeCore()` once per worker
+([threads-and-workers](../typescript/threads-and-workers.md)). In Studio the backend main thread is
 also the UI process: in our builds a 13 s geometry step and an 8 s facade
 conversion froze the whole window. Moving heavy work to `worker_threads`
 and keeping each synchronous step short fixed it. API keys stay in the
@@ -57,7 +58,8 @@ backend; errors that cross to the frontend are worth masking.
 
 - **Ground** results drape on the terrain as an image or tiles. Check the
   orientation on a known building (row 0 is south).
-- **Facades and roofs** come as meshopt-compressed tiles. Decoding them
+- **Facades and roofs** come from the saved city (1.3 preview; see
+  [versions-and-preview](../versions-and-preview.md)) as meshopt-compressed tiles. Decoding them
   in the backend and writing plain GLB lets the renderer show them under
   the CSP. Attach them as a reality model.
 - **View depth.** The viewport fits its depth range to the iModel's

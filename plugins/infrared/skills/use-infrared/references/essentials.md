@@ -25,17 +25,56 @@ Read [geospatial-crs](geospatial-crs.md) before a job, [grid-conventions](interp
 - Weather (UTCI, comfort statistics, solar radiation): time window, then station or EPW rows, then `from_weatherfile_payload` (Python); TypeScript puts `latitude`, `longitude`, `dateFilters` and `weatherData` in the input. See [07](analyses/07-thermal-comfort-utci.md).
 
 ## Area runs and results
-The SDK cuts the area into 512 m tiles, uploads the geometry once, sends one job for each tile and
-analysis, polls, and merges. A failed tile raises (no map with holes); server-failed jobs are refunded automatically. A repeat of the same request while its jobs are still kept on the server is not billed again. There is no result cache: a new run later is billed in full ([saved-city](saved-city.md)).
-- Always read values with the helper: `result.physical_grid()` (Python), `areaGridValuesF32(result)` (TypeScript). Never read the raw array: its stored type differs by analysis. NaN means no value. A facade at 0.0 is real. Ground cells under buildings can be 0.0: mask them with the footprints before a mean or a minimum.
-- Use a fixed colour scale for each analysis: [rendering-results-well](recipes/rendering-results-well.md). Legend: a ramp (numbers) or classes (pedestrian wind comfort). Read [saved-city](saved-city.md#the-legend-ramp-or-classes) before you colour a layer.
-- Cost: preview first. It sends no job and costs no token (it reads the public price list over the network). 1.0: price from `would_bill_jobs`. 1.3: the price is fast by default; pass `exact=True` (`exact: true`) for the bill and set `max_tokens` (`maxTokens`) to about 1.2 x the exact price. API key: <https://platform.infrared.city/dashboard?tab=subscription>. One job is one tile for one analysis.
 
+The SDK cuts the area into tiles (512 m for most analyses; wind and
+pedestrian wind comfort step more finely, so they make more jobs), uploads
+the geometry once, sends the jobs, polls, and merges. A failed tile raises,
+so you never get a map with holes; server-failed jobs are refunded. When a
+repeat run is billed again and when it is reused is explained in
+[saved-city](saved-city.md).
 
-## Battle scars (none of these raise an error)
-- A frame error (see Coordinates): lat/lon swapped, Y-up, centimetres, origin not at the south-west corner. An open mesh. Overlapping solids: facades at 0 ([geometry-pitfalls](geometry-pitfalls.md)).
-- Weather left out of a thermal or solar request: billed, then fails. Use `from_weatherfile_payload`. No `ground_geometry` means a flat plane. Terrain in `buildings` gives a shattered mesh.
-- Night hours in a `direct-sun-hours` window count as sun. On 1.0, shade beyond 128 m past a tile is missing. A bare UTCI request (no `ground_materials`, `vegetation`, terrain) gives flat one-colour maps. Use the rich call in [07](analyses/07-thermal-comfort-utci.md). A UTCI window may include dark hours: `advanced` models the afterglow after sunset.
-- 1.3: UTCI `physics` defaults to `advanced` in Python and TypeScript (Python `physics=None` opts out to `standard`); on 1.0 set it. `advanced-wind` costs several times more per tile. Wind speed and PWC blend overlapping tiles by default; on 1.0 pass `strategy="directional_blend"` for wind speed, or tiles show seams. A flat 100 % statistic says nothing: see [08](analyses/08-thermal-comfort-statistics.md).
-- Saved city (1.3): an edit with no `variant` changes `live`, and a repeated edit call applies the edits two times ([saved-city](saved-city.md)).
-- Interior entities must be nested. `preview_area` without `payload=` prices the wind grid. Read `result.warnings` on every run ([warnings-and-refusals](warnings-and-refusals.md)).
+- **Read values through the helper:** `result.physical_grid()` (Python) or
+  `areaGridValuesF32(result)` (TypeScript). The stored format changes with
+  the analysis, so raw arrays gave wrong numbers. NaN means no value; a
+  facade at 0.0 is a real value; ground cells under buildings can be 0.0,
+  so mask them with the footprints before a mean or a minimum.
+- **Colour:** a fixed scale per analysis keeps maps comparable
+  ([rendering-results-well](recipes/rendering-results-well.md)). Legends
+  are a ramp (numbers) or classes (pedestrian wind comfort); see
+  [saved-city](saved-city.md#the-legend-ramp-or-classes).
+- **Cost:** the preview sends no job and costs no token. It gives the jobs
+  and the price for exactly these inputs; facade runs and wind analyses
+  count jobs differently from plain ground maps, so trust the preview over
+  a rule of thumb. 1.0: `would_bill_jobs`. 1.3: pass `exact=True`
+  (`exact: true`) for the bill and set `max_tokens` (`maxTokens`) near
+  1.2 x that price. Key and tokens: <https://platform.infrared.city/dashboard?tab=subscription>.
+
+## Battle scars
+
+**These still run and bill, but the result is wrong:**
+- A frame error: lat and lon swapped, Y-up meshes, centimetres, or the
+  origin not at the south-west corner ([geospatial-crs](geospatial-crs.md)).
+- Open meshes, or overlapping solids that leave facades at 0
+  ([geometry-pitfalls](geometry-pitfalls.md)). Terrain put in `buildings`
+  comes back as a shattered mesh; no `ground_geometry` means a flat plane.
+- Night hours inside a `direct-sun-hours` window count as sun.
+- A bare UTCI request (no `ground_materials`, `vegetation` or terrain)
+  gives a flat one-colour map. The full call is in [07](analyses/07-thermal-comfort-utci.md).
+  A UTCI window can include evening hours: `advanced` physics models the
+  warm afterglow after sunset.
+- On 1.0, shade from beyond 128 m past a tile is missing, and wind speed
+  needs `strategy="directional_blend"` or tiles show seams. 1.3 blends by
+  default.
+- A flat 100 % comfort statistic says nothing about the place ([08](analyses/08-thermal-comfort-statistics.md)).
+- `preview_area` without `payload=` prices the wind grid, not your analysis.
+
+**These are billed and then fail, or surprise you later:**
+- A thermal or solar request without weather is billed and then fails.
+  Python's `from_weatherfile_payload` avoids it.
+- Saved city (1.3): an edit without `variant` changes `live`, and sending
+  the same edit twice applies it twice ([saved-city](saved-city.md)).
+- Interior entities must be nested (rooms inside buildings).
+- `advanced-wind` physics costs several times more per tile; the preview
+  shows by how much.
+
+Read `result.warnings` after every run ([warnings-and-refusals](warnings-and-refusals.md)).
