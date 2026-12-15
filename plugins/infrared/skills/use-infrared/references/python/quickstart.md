@@ -8,7 +8,7 @@ This page shows the shape of the code. For each call, the docs page has the full
 
 ## Install and key
 
-[Install the SDK](../install-1.3.md) and set `INFRARED_API_KEY`.
+[Install the SDK](../install.md) and set `INFRARED_API_KEY`.
 
 Load the key from your environment so that you can share the script safely.
 

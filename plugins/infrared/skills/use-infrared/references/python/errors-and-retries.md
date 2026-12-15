@@ -94,7 +94,7 @@ except JobFailedError as exc:
 | `ResultsDownloadError` | A download failed | Usually network. Try once or twice more |
 | `WeatherServiceError` | Weather catalog failed (`retry_after`) | The SDK already retried 3 times |
 | `EpwParseError`, `WeatherModelInputsError` | Bad EPW, or the weather cannot feed the model | Use an hourly EPW with 8760 rows |
-| `GeodataDependencyError` | Missing geodata dependencies | [Install the geodata extra](../install-1.3.md) |
+| `GeodataDependencyError` | Missing geodata dependencies | [Install the geodata extra](../install.md) |
 | `BigPayloadError` family | A large upload failed (`code`: `REF_TOO_LARGE`, `REF_EXPIRED`, ...) | Weld and simplify meshes. Expired links retry by themselves |
 
 Base class of all job errors: `InfraredJobError`. The big-payload errors are not in that family.

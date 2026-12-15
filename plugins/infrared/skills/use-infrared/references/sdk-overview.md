@@ -1,4 +1,4 @@
-# Infrared SDK 1.3 overview
+# Infrared SDK overview
 
 Infrared simulates wind, sun, daylight and heat in and around buildings.
 You describe a site in Python or TypeScript. The SDK prepares the inputs,
@@ -7,7 +7,7 @@ You can read values in your code, draw a map or keep a city for later edits.
 
 ## Contents
 
-1. [Install SDK 1.3](#install-sdk-13)
+1. [Install the SDK](#install-the-sdk)
 2. [Choose a model](#choose-a-model)
 3. [Prepare the site](#prepare-the-site)
 4. [Choose weather and climate](#choose-weather-and-climate)
@@ -20,11 +20,11 @@ You can read values in your code, draw a map or keep a city for later edits.
 11. [Check warnings and resume](#check-warnings-and-resume)
 12. [Choose a runtime](#choose-a-runtime)
 
-## Install SDK 1.3
+## Install the SDK
 
-Use the test releases below. Follow the [installation steps](install-1.3.md)
+Use the test releases below. Follow the [installation steps](install.md)
 for credentials and version checks. Read the
-[1.3 migration guide](migrating-to-1.3.md) before you reuse saved work.
+[migration notes](migrating.md) before you reuse saved work.
 
 ```bash
 python -m pip install --pre -i https://test.pypi.org/simple/ \

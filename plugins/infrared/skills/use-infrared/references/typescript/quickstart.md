@@ -1,6 +1,6 @@
 # TypeScript quick start (Node)
 
-[Install the SDK](../install-1.3.md) and set `INFRARED_API_KEY`.
+[Install the SDK](../install.md) and set `INFRARED_API_KEY`.
 API detail: [TypeScript reference](https://infrared.city/docs/sdk/api/typescript/).
 Guide: [Quickstart](https://infrared.city/docs/sdk/#quick-start),
 [What comes back](https://infrared.city/docs/sdk/#what-comes-back).

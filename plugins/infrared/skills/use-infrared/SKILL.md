@@ -20,9 +20,9 @@ license: Apache-2.0
 
 ## What Infrared is
 
-See the [SDK 1.3 overview](references/sdk-1.3-overview.md) for all models and workflows.
+See the [SDK overview](references/sdk-overview.md) for all models and workflows.
 
-This skill is for SDK 1.3. For SDK 1.0 or 1.1 use the skill on branch sdk-1.0.x of Infrared-city/infrared-skills; for 0.5.x use branch sdk-0.5.x.
+This skill follows the current SDK. For an older SDK, use the skill branch of that version in Infrared-city/infrared-skills.
 
 Infrared City is a climate intelligence layer for the built environment.
 It lets developers and AI agents add climate simulation to their own tools.
@@ -30,7 +30,7 @@ Give it a site model. Use your own geometry or public data. It
 returns maps on the ground, values on facades and roofs, or results for
 single rooms.
 
-- The [SDK](references/install-1.3.md) for Python and TypeScript cuts large
+- The [SDK](references/install.md) for Python and TypeScript cuts large
   areas into tiles, sends the jobs and merges the results.
 - A [saved city](references/saved-city.md) keeps design variants. An edit
   runs the affected tiles again.
@@ -62,9 +62,9 @@ installations, rooms, heat-wave operations, weather and settings):
 
 ## Read first
 
-- Choose a model in the [SDK 1.3 overview](references/sdk-1.3-overview.md).
-  [Install and check the SDK](references/install-1.3.md) or read the
-  [migration table](references/migrating-to-1.3.md).
+- Choose a model in the [SDK overview](references/sdk-overview.md).
+  [Install and check the SDK](references/install.md) or read the
+  [migration table](references/migrating.md).
 - Before any simulation: [essentials](references/essentials.md). It covers
   coordinates, inputs, tiles and cost, and the mistakes that still run and
   bill but give a wrong result.

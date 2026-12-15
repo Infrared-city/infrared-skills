@@ -1,4 +1,4 @@
-# Install SDK 1.3
+# Install the SDK
 
 Use these test releases in a project environment. Check the package in
 the same environment that runs the script.
@@ -46,4 +46,4 @@ Set `INFRARED_BASE_URL` only
 if Infrared gave you a different endpoint.
 
 Start with [Python](python/quickstart.md) or [TypeScript](typescript/quickstart.md).
-For existing projects, check the [migration table](migrating-to-1.3.md).
+For existing projects, check the [migration table](migrating.md).

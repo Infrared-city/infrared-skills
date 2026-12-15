@@ -7,7 +7,7 @@ comes back. Every example on the design pages uses the same shape.
 
 ## 1. Install, key, base URL
 
-[Install the SDK](install-1.3.md) and load `INFRARED_API_KEY` from your secret store.
+[Install the SDK](install.md) and load `INFRARED_API_KEY` from your secret store.
 
 The default base URL is **production**: `https://api.infrared.city/v2`. It bills your account.
 To use another base URL, set it in one of three places. The order is: constructor argument, then the

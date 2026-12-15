@@ -37,7 +37,7 @@ Using SDK 0.5.x? Use branch [`sdk-0.5.x`](https://github.com/Infrared-city/infra
 
 Tools to build with the [Infrared SDK](https://infrared.city/docs/sdk/) (urban microclimate: wind, sun, daylight, thermal comfort).
 
-1. An **agent skill** (`use-infrared`). It teaches your coding agent the SDK in Python and TypeScript, for scripts, web apps, and Grasshopper. New in plugin 1.1: the saved city and other 1.3 features, marked as **preview** until the SDK release.
+1. An **agent skill** (`use-infrared`). It teaches your coding agent the SDK in Python and TypeScript: scripts, web apps, saved cities, app design, and hosts such as iTwin and Grasshopper.
    One skill covers everything: the SDK, planning an app around the results ([app-design](plugins/infrared/skills/use-infrared/references/app-design.md): studies, design options, scenarios, results layout), and one short page per host platform in [`references/platforms/`](plugins/infrared/skills/use-infrared/references/platforms/) (Bentley iTwin, Grasshopper and Rhino, SketchUp, Blender).
 2. A **cookbook**. Notebooks, scripts, and small apps. Each one answers one question about a real site.
 

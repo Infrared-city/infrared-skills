@@ -1,8 +1,8 @@
-# Breaking changes from SDK 1.x to 1.3
+# Migrating from an older SDK
 
-| Code or data from SDK 1.x | What to do in SDK 1.3 |
+| Code or data from an older SDK | What to do now |
 |---|---|
-| Public packages from PyPI (1.0) or npm (1.1) | [Install the test releases](install-1.3.md) and check the package in the host. |
+| Public packages from PyPI (1.0) or npm (1.1) | [Install the test releases](install.md) and check the package in the host. |
 | Monthly energy requests | The service refuses them. Use the hourly room model with location and a full year of hourly weather. Recompute the baseline. |
 | `solar_model`, `thermal_model`, `global_transform`, `system-efficiency`, `unzoned-interior-b` | Remove these inputs. Unknown fields fail validation. |
 | Indoor `spatial_volumes`, `target` and `exterior_ground_reflectance` | Use `rooms`, `building_id` and `ground_albedo`. |
