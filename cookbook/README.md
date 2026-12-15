@@ -6,6 +6,7 @@ Case studies for the [Infrared SDK](https://infrared.city/docs/sdk/). Each one a
 |---|---|
 | [`notebooks/`](notebooks/) | Ten Python notebooks, 00 to 09. Start here. |
 | [`scripts/`](scripts/) | Preview a run, draw a map or [save a wind result and edit a design](scripts/README.md#save-a-wind-map). |
+| [`scripts/malibu/`](scripts/malibu/) | Convert a MALiBU3D LiDAR tile to LAS for a reconstruction tool. |
 | [`apps/`](apps/) | Runnable apps: map grid, 3D facades, Cloudflare key proxy (TypeScript), FastAPI backend (Python). |
 | [`sample-data/`](sample-data/) | GeoJSON models (Vienna scenarios, platform upload) used by the examples. |
 
