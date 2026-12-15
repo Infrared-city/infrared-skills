@@ -1,0 +1,106 @@
+# Revit with Dynamo
+
+Use Dynamo to read the selection and draw the result in Revit. Run the
+[Python SDK](../install.md#python) in a separate process. This keeps Revit
+responsive while the SDK waits for results. Start with one building on
+flat ground and a free sky view preview.
+
+## Read the selection
+
+1. Set Dynamo to **Manual**. Show the selected categories and any skipped
+   elements in a Watch node. Stop if the selection has no building geometry.
+2. Read both solids and meshes. Use `Face.Triangulate()` for solid faces.
+   For a family, [GetInstanceGeometry()](https://help.autodesk.com/cloudhelp/2026/ENU/Revit-API-MainReference/files/html/22d4a5d4-dfc2-7227-2cae-b989729696ec.htm)
+   already puts the geometry in the model that owns it. A second instance
+   transform moves the building twice.
+3. For each loaded link, apply the link transform once to place its points
+   in the host model. Include the link instance ID in each building ID.
+   Two copies of the same link can have the same element IDs.
+4. Check **Manage > Location**. A template can still have its default
+   location. Confirm which model point has the known longitude and latitude.
+   The internal origin, project base point and survey point can differ.
+5. Express each vertex in metres from that point, with x east, y true
+   north and z up from ground level. Revit API lengths are in feet.
+   Keep the transform so you can reverse it when you draw the result.
+
+## Preview the selection
+
+Have the graph write a UTF-8 JSON file with these fields.
+
+| Field | What to write |
+|---|---|
+| `site` | WGS84 `[longitude, latitude]` of the reference point in degrees. Convert Revit site angles from radians. |
+| `triangles` | An object with one flat list per building ID. Each triangle has nine numbers, `[x1, y1, z1, x2, y2, z2, x3, y3, z3]`. Append the next triangle to the same list. |
+| `margin_m` | Positive distance in metres to add on each side of the selection. |
+
+For example, connect the file path, site point, building IDs, matching
+triangle lists and margin to the five inputs of a Python node.
+
+```python
+import json
+
+path, site, ids, meshes, margin = IN
+triangles = {str(key): list(mesh) for key, mesh in zip(ids, meshes)}
+if len(triangles) != len(ids) or len(ids) != len(meshes):
+    raise ValueError("Give each mesh a unique building ID.")
+with open(path, "w", encoding="utf-8") as file:
+    json.dump({"site": list(site), "triangles": triangles, "margin_m": margin}, file)
+OUT = path
+```
+
+Set `INFRARED_API_KEY` in the Python environment. Keep it out of the
+graph, JSON and Watch output. Anyone with a copy could use it.
+
+Save [revit_dynamo.py](snippets/revit_dynamo.py) beside the file and run
+`python revit_dynamo.py site.json` outside Revit. The script prints the
+planned job count and token estimate. It starts no simulation.
+
+- `site_inputs(site, triangles, margin_m)` returns the polygon and buildings.
+  It uses the [SDK coordinate helpers](../geospatial-crs.md#the-sdk-projection)
+  to place the vertices in metres from the south-west corner of the
+  polygon bounds. It cleans each building separately.
+- Draw the footprints and boundary over the plan. Check a corner away from
+  the reference point to catch a wrong rotation. Check the base in section.
+- For a [run](../python/quickstart.md#preview-and-run), use the same inputs
+  and set `max_tokens` within the budget. Keep submission separate from
+  graph evaluation. Dynamo can evaluate a node with its previous input
+  before it reads the edit. A second submission can cost tokens.
+- Save each result with the document ID, revision, site point and transform
+  before you draw it or start another target. A legend error then needs
+  only a redraw. Check the open document and revision before you redraw.
+
+## Draw the result
+
+For a ground map, call `ground_cells(result, site)` in Python. It reads
+`physical_grid()` and `result.bounds`. It returns four corners per cell
+in site metres and one value per cell. The corners run south-west,
+south-east, north-east, north-west. Missing cells leave holes. Zero is
+a value. Check the [ground mask](../interpretation/grid-conventions.md#masks-and-zeros).
+
+Pass the corner and value arrays back to Dynamo as lists. Set z to ground
+level, then reverse the model transform. For a slope, sample the terrain
+at each corner. For [facades and roofs](../surface-results-integration.md),
+use the surface frames and keep the building IDs.
+
+Group the faces by colour. Build a mesh for each colour and put the meshes
+in a [DirectShape](https://help.autodesk.com/cloudhelp/2025/ENU/Revit-API/files/Revit_API_Developers_Guide/Revit_Geometric_Elements/Revit_API_Revit_Geometric_Elements_DirectShape_html.html).
+Set `ApplicationId` for the tool and `ApplicationDataId` for the result.
+Exclude these shapes from future selections. Put the legend in a drafting
+view and update it in place to keep its position on a sheet.
+
+## Troubleshooting
+
+| Symptom | Cause and fix |
+|---|---|
+| You cannot pick a wall | A result covers it. Hide the result for the pick and restore visibility in a `finally` block, even if the user cancels. |
+| The map has a hole across the site | A road or floor went into `buildings`. Separate ground from buildings. For a Toposolid, keep only the [upper surface](../analyses/11-terrain-and-context.md). |
+| The grid misses the walls | The grid can extend past the polygon. Use the full result bounds and keep row zero at the south edge. |
+| One colour covers the whole map | Check the values against the legend. If the bins differ but the faces share a material, use one `TessellatedShapeBuilder` per colour. Check the result in a Shaded view. |
+
+## Export an OBJ for the platform
+
+For a [file upload](../platform-byo-upload.md#check-an-obj), write the
+outer shell in metres with z up and y north. Keep the parts of each
+building in one named object. Clip basements at the ground so the lowest
+point does not lift the building. OBJ has no site position. Check the
+placement against a known corner on the map before you save.

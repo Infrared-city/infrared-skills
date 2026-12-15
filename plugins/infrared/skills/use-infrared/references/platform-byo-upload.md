@@ -11,6 +11,7 @@ The [SDK](byo-inputs.md) takes different inputs and uses different tree defaults
 |---|---|---|
 | QGIS, ArcGIS or OSM | GeoJSON (`.geojson` or `.json`) | EPSG:4326, longitude first. Put attributes in `properties`. |
 | Rhino, Grasshopper, Blender or SketchUp | Wavefront OBJ (`.obj`) | Metres, up axis and object names. |
+| [Revit with Dynamo](platforms/revit-dynamo.md#export-an-obj-for-the-platform) | Wavefront OBJ (`.obj`) | Check the ground level, true north and site position. |
 | Weather station | EnergyPlus weather (`.epw`) | One complete file for the site. |
 
 Convert IFC, shapefiles and native CAD files before upload. You can
