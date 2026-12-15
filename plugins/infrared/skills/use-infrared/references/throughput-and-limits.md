@@ -8,7 +8,7 @@ and check the price. Area alone can give a poor estimate.
 | Analysis | What sets the job count |
 |---|---|
 | Ground sun, sky and radiation | The SDK cuts the site into 512 m tiles and skips empty tiles. |
-| Wind speed and pedestrian wind comfort | Wind tiles are 512 m wide but step 256 m, so a wind analysis plans about four times the jobs of a solar or thermal analysis on the same area. Preview with `payload=`. |
+| Wind speed and pedestrian wind comfort | Both analyses incur charges. The 512 m tiles overlap at 256 m steps. Large sites can need about four times as many jobs as a solar grid. |
 | Facades and roofs | Sensor spacing and the number of surfaces matter. |
 | Interior daylight | A large building can run in parts. |
 
@@ -26,6 +26,9 @@ that you will use for the run. Preview sends no simulation job.
   `exact: true` in TypeScript. The default price is an estimate.
 - Set `max_tokens` or `maxTokens` within the budget. The cap applies
   to first sends. Allow for retries of failed jobs.
+- For a saved city, read `project.price` and use `tokens` for the budget.
+  `jobs` also counts local wind calculations for pedestrian wind comfort
+  and UTCI with `advanced-wind`. These carry no separate charge.
 - Check [repeat billing](saved-city.md#price-cache-and-repeats).
 
 ## Large sites

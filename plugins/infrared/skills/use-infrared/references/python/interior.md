@@ -100,20 +100,49 @@ except PartsRunError as exc:
 
 ## Energy balance
 
-The hourly model needs the location and one year of hourly weather. On an area, the SDK makes
-the rooms from each building mesh (`zoning={"mode": "storeys"}`, the default, or `"perimeter-core"`).
+Pass `buildings=` to `run_area` or `run_area_and_wait`. The SDK makes rooms
+from these meshes. The request field `buildings` is for `execute()`.
+Set `RUN_BUDGET` to the approved token cap.
 
 ```python
-from infrared_sdk import EnergyBalanceModelRequest, parse_epw
+import os
+from infrared_sdk import EnergyBalanceModelRequest, HeatWave, InfraredClient
+from infrared_sdk.models import TimePeriod
 
+client = InfraredClient()
+budget = int(os.getenv("RUN_BUDGET", "0"))
+lon, lat = 16.371, 48.208
+polygon = {"type": "Polygon", "coordinates": [[
+    [lon, lat], [lon + 0.001, lat], [lon + 0.001, lat + 0.001],
+    [lon, lat + 0.001], [lon, lat],
+]]}
+buildings = client.buildings.get_area(polygon)
+station = client.weather.get_weather_file_from_location(lat=lat, lon=lon)[0]
+print(station["fileName"])
+year = TimePeriod(start_month=1, start_day=1, start_hour=0,
+                  end_month=12, end_day=31, end_hour=23)
+year_rows = client.weather.filter_weather_data(identifier=station["uuid"], time_period=year)
 eb = EnergyBalanceModelRequest.from_weather(
-    parse_epw("vienna.epw"), latitude=48.208, longitude=16.371, zoning={"mode": "storeys"})
-energy = client.run_area_and_wait(eb, polygon, buildings=buildings, vegetation=trees)
-table = energy.buildings()        # an EnergyAreaResult: one row for each building
+    year_rows, latitude=lat, longitude=lon,
+    zoning={"mode": "storeys"}, heat_wave=HeatWave(),
+)
+plan = client.preview_area(polygon, payload=eb, buildings=buildings, exact=True)
+print(plan.would_bill_jobs, plan.estimated_cost_tokens)
+if plan.estimated_cost_tokens is None or plan.estimated_cost_tokens > budget:
+    raise ValueError("Check the energy plan and budget")
+result = client.run_area_and_wait(eb, polygon, buildings=buildings, max_tokens=budget)
+print(result.warnings)
+wave = result.heat_wave
+if wave is not None:
+    for zone, peak in zip(wave.zone_ids, wave.peak_air_temperature):
+        print(zone, peak, "°C")
 ```
 
-The table gives energy **need** in kWh per building. Annual zone values
-use kWh/m² per year. Equipment efficiency does not apply. Your own rooms: `analytical_model=` (for example `read_gbxml("office.xml")`).
-Settings: `energy_settings=EnergySettings(construction_preset=..., use_preset=...)`;
-`list_energy_presets()` lists the presets. Use `preview_area` with `exact=True` for the full plan.
-See [hourly energy balance](../analyses/12-interior-energy-balance.md) for the inputs.
+`from_weather` accepts full-year station rows or a `parse_epw` document.
+It also accepts `rooms`, `energy_settings` and `energy_operation`.
+With `heat_wave`, it fills relative humidity. Check for gaps.
+A partial year can pass request construction but fails the area preview.
+Import `HeatWaveCooling`, `HeatWaveSolarShading`, `EnergySettings`,
+`EnergyUValues` and `EnergyGlazing` from `infrared_sdk`.
+For annual energy, omit `heat_wave` and read `result.buildings()`.
+See [energy inputs and zone results](../analyses/12-interior-energy-balance.md).

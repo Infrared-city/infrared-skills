@@ -6,6 +6,16 @@ Two independent jobs. Combine them or not.
    weather). The output is data you hold.
 2. **Shape it**: turn what you hold into what the SDK expects, and the results back into what your tool needs.
 
+## Public data
+
+Public layers can extend to the tile edges. Ground polygons can include z.
+Keep the original frame when you [combine layers](byo-inputs.md#mix-your-model-with-public-data).
+Public trees can have zero sizes. `TREE_SIZE_DEFAULTED` can appear on
+each run. The SDK uses a height of 6 m and a crown diameter of 4 m
+for invalid sizes. Genus selects the model. To use measured sizes,
+[set](saved-city.md#edit-a-design) `height` and `crownDiameter` in
+the tree `props` once before you run.
+
 ## Shaping: principles
 
 - **Read the contract both ways.** Before you write code, know what each input channel accepts and what each

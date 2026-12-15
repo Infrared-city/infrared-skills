@@ -100,6 +100,9 @@ design option or operation can change: [design-parameters](design-parameters.md)
 | Scope | Whole house, room, zone, ground, facade, hour | Scope | Usually no | Reader |
 | Provenance | SDK version, weather file, units, time zone | Hidden, in details | — | Run |
 
+For each design option, call `price` and `update` on a [saved-city variant](saved-city.md#compare-sub-areas),
+then call `compare` on the same sub-area.
+
 Items that can sit on more than one axis; decide from the user stories:
 
 - **2050.** A condition for a planner who compares; the fixed context for

@@ -87,7 +87,7 @@ Get an API key at <https://infrared.city>. Set it as `INFRARED_API_KEY`. Never p
 
 | Goal | SDK | Go to |
 |---|---|---|
-| Grasshopper or Rhino component | Python in Rhino 8 | [grasshopper](plugins/infrared/skills/use-infrared/references/platforms/grasshopper.md), [geometry and drawing](plugins/infrared/skills/use-infrared/references/platforms/grasshopper-geometry-and-drawing.md), [pitfalls](plugins/infrared/skills/use-infrared/references/platforms/grasshopper-pitfalls.md) |
+| Grasshopper or Rhino component | Python in Rhino 8 | [Grasshopper setup, geometry, drawing and troubleshooting](plugins/infrared/skills/use-infrared/references/platforms/grasshopper.md) |
 | Analysis, study or notebook for yourself | Python | [python/quickstart](plugins/infrared/skills/use-infrared/references/python/quickstart.md), [00_quickstart](cookbook/notebooks/00_quickstart.ipynb) |
 | Web app for yourself (browser, map, 3D facades) | TypeScript in the browser | [typescript/quickstart](plugins/infrared/skills/use-infrared/references/typescript/quickstart.md), [map-grid](plugins/infrared/skills/use-infrared/references/typescript/map-grid.md), [facades-3d](plugins/infrared/skills/use-infrared/references/typescript/facades-3d.md), [apps/map-grid](cookbook/apps/map-grid), [apps/facades-3d](cookbook/apps/facades-3d) |
 | Web app for many users (sign-in, secret key) | TypeScript front end + Cloudflare Worker proxy | [cloudflare-proxy](plugins/infrared/skills/use-infrared/references/typescript/cloudflare-proxy.md), [apps/cloudflare-proxy](cookbook/apps/cloudflare-proxy), [persistence-and-users](plugins/infrared/skills/use-infrared/references/recipes/persistence-and-users.md) |

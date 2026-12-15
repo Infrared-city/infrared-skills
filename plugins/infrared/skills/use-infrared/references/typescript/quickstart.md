@@ -77,6 +77,7 @@ Tested output (1 tile): `rows: 512, cols: 512`, `bounds` = the tile in degrees,
 
 - **`initializeCore()` first.** Call it once in each thread. In a browser pass a URL
   (`initializeCore({ url })`), see [map-grid.md](map-grid.md).
+- Progress goes to stdout by default. To silence it, pass `onProgress: () => {}`.
 - Check `plannedJobCount` and `estimatedCostTokens` before you run.
   A facade or roof run can require several jobs.
 - **Use the helpers.** `areaGridValuesF32(result)` and
@@ -88,10 +89,19 @@ Tested output (1 tile): `rows: 512, cols: 512`, `bounds` = the tile in degrees,
 - **Own data first.** Pass your meshes as `buildings` (`{ id: { coordinates, indices } }`,
   flat arrays, metres, z up). Public `getBuildingsInArea(polygon)` is the fallback;
   pass the whole returned object, so the SDK can check its frame and read margin.
-- **Weather analyses** (`solar-radiation`, `thermal-comfort-index`) take hours from
-  `client.weather.filterWeatherData(stationUuid, { period })` as `weatherData`, plus
-  `latitude`, `longitude` and `dateFilters: { period }`. See [facades-3d.md](facades-3d.md).
-- `runAreaAndWait` returns `AreaResult | SurfaceColumns`: narrow it with `as`.
+- For public trees and ground, use `client.vegetation.getArea(polygon)`
+  and `client.groundMaterials.getArea(polygon)`. Read `features` and `layers`, respectively.
+
+## Weather
+
+For a full year, set `period` from 1 January at hour 0 to 31 December at
+hour 23. Use `await client.weather.filterWeatherData(uuid, { period })`.
+See [energy](../analyses/12-interior-energy-balance.md#typescript-example)
+and [wind comfort](../analyses/02-pedestrian-wind-comfort.md).
+For a hot window, use the [same method as in Python](../python/weather-and-time.md#weather-source)
+with `row.dryBulbTemperature`. Filter again with the selected period.
+For solar radiation and UTCI, give `weatherData`, `latitude`, `longitude`
+and `dateFilters: { period }` as in [facades-3d.md](facades-3d.md).
 
 ## Next
 

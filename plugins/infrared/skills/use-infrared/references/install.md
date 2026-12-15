@@ -13,6 +13,12 @@ python -m pip install --pre -i https://test.pypi.org/simple/ \
 python -m pip show infrared-sdk
 ```
 
+A `uv` environment can lack pip. Use this command in the active environment.
+
+```bash
+uv pip install --index https://test.pypi.org/simple/ "infrared-sdk[geodata]==1.3.0rc4"
+```
+
 Check that the version matches the install command. In Rhino, also check
 `infrared_sdk.__file__` to see which copy the host loaded.
 

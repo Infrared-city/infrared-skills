@@ -17,7 +17,7 @@ folder for each Rhino Python version. This example is for macOS.
 ```bash
 ~/.rhinocode/py39-rh8/python3.9 -I -m pip install --pre \
     -i https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ \
-    --target ~/infrared-rh8-libs infrared-sdk==1.3.0rc4 pyproj
+    --target ~/infrared-rh8-libs "infrared-sdk[geodata]==1.3.0rc4" pyproj
 ```
 
 On Windows use the `python.exe` in the Rhino `py39-rh8` folder.

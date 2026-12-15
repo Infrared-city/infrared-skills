@@ -43,8 +43,8 @@ edit its files and use `publish_report`. Read project data under
 ## Give read access
 
 Anyone with the URL can read the shared data. Limit the scope and
-duration. Save the returned URL securely and keep it out of logs.
-The response shows the token once.
+duration. Store the URL securely. The response contains a secret token.
+Do not log or paste it.
 
 ```python
 link = client.storage.share("vienna", "block", kind="long",

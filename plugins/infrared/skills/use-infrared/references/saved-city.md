@@ -40,13 +40,15 @@ Use the site polygon as `city`. Supply local meshes in metres from the
 south-west corner of the polygon's bounds. The first build fixes this
 origin for the whole project. Check the buildings against the terrain
 and the tree positions. For this Vienna example, prepare a client,
-a polygon, buildings, trees, ground and an approved token budget.
+a polygon, [buildings, trees and ground](byo-inputs.md#mix-your-model-with-public-data).
 Use the [UTCI](analyses/07-thermal-comfort-utci.md) request as `utci`
 and the [sun hours](analyses/04-direct-sun-hours.md) request as `sun`.
-Use the request objects before you run them. The examples on those pages
-also show how to read results from separate runs.
+Set `RUN_BUDGET` for the build and `EDIT_BUDGET` for the edit.
 
 ```python
+import os
+
+budget = int(os.getenv("RUN_BUDGET", "0"))
 project = client.project(site="vienna", project="block")
 build = dict(city=polygon, buildings=buildings, trees=trees, ground=ground,
              payloads=[utci, sun])
@@ -58,6 +60,7 @@ if plan.tokens <= budget:
 ```
 
 ```ts
+const budget = Number(process.env.RUN_BUDGET ?? 0);
 const project = client.project({ site: "vienna", project: "block" });
 const build = { city: polygon, buildings, trees, ground, payloads: [utci, sun] };
 const plan = await project.price({ ...build, exact: true });
@@ -81,7 +84,6 @@ with the payloads. The SDK reads the saved city.
 | `layers` | Same | Include `terrain`, `context` and view targets (`areas` and `landmarks`) here. |
 | `variant`, `base`, `area`, `edits` | Same | Destination, starting design, named sub-area and changes in order. |
 | `label`, `meta` | Same | Display name and your JSON facts, up to 8 KiB for `meta`. |
-| `analyses` | Same | Select saved analyses by type or layer ID. Explicit payloads always run. |
 | `refresh="all"` | `refresh: "all"` | Check the whole variant again and run changed tiles. Price this choice first. |
 | `height` | Same | Set the real height of model z = 0 for 3D layers. |
 | `colours`, `colour_range` | `colours`, `colourRange` | Give one visual configuration per payload and choose the colour scale. |
@@ -113,7 +115,7 @@ Use `exact=True` or `exact: true` on `price` for the full plan.
 | `Price` in Python, `ProjectPrice` in TypeScript | What to check |
 |---|---|
 | `tokens` | List price of the jobs the update would send. |
-| `jobs` | Job count, including free wind jobs. A facade tile can need multiple jobs. |
+| `jobs` | All planned jobs, including [local wind calculations](throughput-and-limits.md#check-the-price). Use `tokens` for cost. |
 | `kept` | Jobs the plan can reuse. Only an exact plan gives this count. |
 | `exact` | Whether all lines use a full plan. |
 | `lines` | Breakdown by analysis. |
@@ -142,7 +144,7 @@ no variant. If an update returns `not_sent` (`notSent`), those jobs reached
 the cap. They are gaps with `MAX_TOKENS_REACHED`. They cost nothing and
 are separate from failures.
 
-Python `Update.jobs` counts successful jobs, including free wind jobs.
+Python `Update.jobs` counts all successful jobs.
 TypeScript `sent` counts tiles. Check `kept`, `gaps` and `warnings`.
 `Update.tokens` counts successful jobs at list price, excluding free repeats.
 It excludes failed jobs and can be null if the price list was unavailable.
@@ -155,15 +157,16 @@ within 128 m of the change. For sun, sky and daylight, it also checks
 where a changed building casts shade, up to 512 m from the building.
 For wind speed, the SDK redraws the changed tiles and one ring around them.
 
-Check the estimate and update for `EDIT_NEAR_REACH`. More distant tiles
+Check the price and update for `EDIT_NEAR_REACH`. More distant tiles
 keep their saved values. For the full reach, use `refresh="all"`
 (TypeScript `refresh: "all"`) in both `project.price` and `project.update`.
 The SDK checks the whole variant and reuses tiles whose inputs still match.
 
 Start with a complete `live` build. Check that the polygon contains the
-tree. Use your remaining budget for the edit.
+tree. By default, `project.price` checks each saved analysis for the edit.
 
 ```python
+remaining = int(os.getenv("EDIT_BUDGET", "0"))
 project.add_area("block", polygon)
 park = [{"op": "add", "layer": "trees", "points": [[16.3725, 48.2095]],
          "height_m": 10, "crown_m": 6}]
@@ -179,8 +182,8 @@ if plan.tokens <= remaining:
             print(row["variant"], row["same_basis"], row["reasons"])
 ```
 
-For edits, omit `city` and the input layers. TypeScript uses the same
-fields inside each edit, including `height_m`. Later edits see the effect of earlier ones.
+For edits, omit `city` and the input layers. Both SDKs use the same edit
+keys. Edits take effect in order.
 
 | Operation | How to use it |
 |---|---|
@@ -196,25 +199,38 @@ point. This selection differs from the name of a sub-area on `update`.
 | Layer | Add a shape | Examples of `set` properties |
 |---|---|---|
 | `buildings` | `id`, `footprint`, `height_m`, optional `base_z_m` | `material`, `roof-material`, `energy-settings` |
-| `trees` | `points` in lon/lat, `height_m`, crown diameter `crown_m`, optional `model_id` and `id_prefix` | `height`, `crownDiameter`, `modelId`, `transmissivity` |
-| `ground` | `polygon`, optional `material` and `props` | `material`, `albedo`, `irrigated`, `soil-moisture` |
-| `installations` | `id`, `footprint`, `thickness_m`, `type`, optional `height_m` and `base_z_m` | `material`, `type` |
+| `trees` | `points: [[lon, lat]]`, `height_m`, crown diameter `crown_m`, optional `model_id` and `id_prefix` | `height`, `crownDiameter`, `modelId`, `transmissivity` |
+| `ground` | GeoJSON `polygon`, optional `material` and `props` such as `{"albedo": 0.6}` | `material`, `albedo`, `irrigated`, `soil-moisture` |
+| `installations` | `id`, `footprint`, `thickness_m`, [material preset](design-parameters.md#2-installations-canopies-sails-pergolas-pv) in `type`, optional `height_m` and `base_z_m` | `type`, `material` with `transmittance` |
 
-Every z of an added item is in metres above the ground under it
-(`base_z_m`, default 0). To replace `terrain`
-or `context`, supply a whole city. A different city cannot overwrite a
-base that contains edits. Start a separate design from unedited inputs.
+Use a GeoJSON Polygon or MultiPolygon in longitude and latitude for
+`footprint`. Both SDKs reject a bare ring. If you omit `footprint`,
+the SDK expects `items: {id: mesh}`.
+
+```json
+{"op":"add","layer":"installations","id":"shade","type":"shade-sail-light",
+ "height_m":3,"thickness_m":0.1,"footprint":{"type":"Polygon","coordinates":[[
+ [16.372,48.209],[16.3722,48.209],[16.3722,48.2091],[16.372,48.209]]]}}
+```
+
+`height_m` raises the installation above its base (default offset 0 m).
+Set `base_z_m` for the base elevation. To change light transmission,
+use `set` with the installation `ids` and `props.material.transmittance`.
+To replace `terrain` or `context`, give a whole city on a base without edits.
 
 ## Read and export
 
-These calls start no simulation. Reads default to `live`. To read the
-park, give `variant="park"` or `{ variant: "park" }`. Use the layer ID
-or select by analysis and `climate`, `period` and `scenario` if necessary.
-For example, `scenario="wind-direction=270"` can select a west wind.
+Reads start no job and default to `live`. For two time windows, pass
+`period` from `project.stats()[layer_id]["dims"]["period"]` for the desired layer.
+Use `climate` and `scenario` as needed. Pass these selectors as Python
+keywords or in the TypeScript `opts` object. For `area_stats`, also
+select the `variant`. Use `building_means` for facades or building energy.
 
 | Python | TypeScript | Result |
 |---|---|---|
 | `stats(analysis)` | `stats(analysis)` | Statistics by layer. Omit the analysis for all result layers. |
+| `area_stats(analysis, area, variant=..., climate=..., period=..., scenario=...)` | `areaStats(analysis, area, opts)` | Ground cells with values give `count`, `area_m2`, `unit`, `mean`, `min`, `max` and `percentiles` (5, 25, 50, 75, 90, 95). Class maps give `classes` (shares from 0 to 1) without a mean. A missing layer gives `count` 0 and `missing`. |
+| `compare(area, analyses, period=..., scenario=..., climate=...)` | `compare(area, analyses, opts)` | Ground results by variant. Read `area`, `base`, `reach_m`, `analyses` and `rows`. Each row gives `variant`, `same_basis`, `reasons` and `stats[analysis]` with the area statistics. |
 | `building_means(analysis)` | `buildingMeans(analysis)` | Area-weighted facade means or building energy totals. |
 | `rooms(analysis)` | `rooms(analysis)` | Room results for indoor daylight or energy. |
 | `points("daylight-factor")` | `points("daylight-factor")` | Sensor positions and values. Filter by area, building or room. |
@@ -223,20 +239,11 @@ For example, `scenario="wind-direction=270"` can select a west wind.
 | `export_surfaces(analysis, path)` | `exportSurfaces(analysis, path)` | Coloured GLB files by tile. With building IDs, one file includes the whole matching tiles. |
 | `inputs(area, buffer_m=...)` | `inputs({ area, bufferM })` | Saved input layers and their frame. Change the design and pass the returned object in `edits`. |
 
-If the city has both annual and heat-wave results, select the heat-wave
-layer in `stats()`. Use its `dims.period` as `period`. Without it, you
-can get annual results instead. This example selects the dates from the
-[heat-wave example](analyses/12-interior-energy-balance.md#typescript-example).
-
-```ts
-const layers = await project.stats();
-const periods = Object.values(layers)
-  .filter(layer => layer.analysis === "energy-balance")
-  .map(layer => (layer.dims as { period?: string } | undefined)?.period);
-const period = periods.find(value => value === "07-29T00/08-04T23");
-if (!period) throw new Error("Check the saved heat-wave period");
-const rooms = await project.rooms("energy-balance", { period });
-```
+The north-up float32 GeoTIFF covers whole tiles in EPSG:4326. Its extent
+can exceed the sub-area. Use the file’s [georeference](interpretation/grid-conventions.md).
+Cells outside the polygon or under masked buildings or roads contain NaN.
+Python returns a `GisRaster` with file paths, `units`, `size` and `bounds`.
+Read its `path` with rasterio to get an array.
 
 For GLB, test a sample in your viewer. For maps, check the exported outline against the site.
 

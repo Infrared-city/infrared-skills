@@ -1,13 +1,24 @@
 # Pedestrian wind comfort (`pedestrian-wind-comfort`)
 
 A comfort class for each cell, from a full time series of wind. The class follows one standard
-that you choose. Cells hold class codes, not speeds.
+that you choose. Cells hold class codes. Set `RUN_BUDGET` to the approved token cap.
 
 ```python
-from infrared_sdk import PwcModelRequest
+import os
+from infrared_sdk import InfraredClient, PwcModelRequest
 from infrared_sdk.analyses.types import AnalysesName, PwcCriteria
 from infrared_sdk.models import TimePeriod, extract_weather_fields
 
+client = InfraredClient()
+budget = int(os.getenv("RUN_BUDGET", "0"))
+polygon = {"type": "Polygon", "coordinates": [[
+    [16.371, 48.208], [16.374, 48.208], [16.374, 48.210],
+    [16.371, 48.210], [16.371, 48.208],
+]]}
+buildings = client.buildings.get_area(polygon)
+trees = client.vegetation.get_area(polygon).features
+station_uuid = client.weather.get_weather_file_from_location(lat=48.208, lon=16.371)[0]["uuid"]
+print(station_uuid)
 year = TimePeriod(start_month=1, start_day=1, start_hour=0,
                   end_month=12, end_day=31, end_hour=23)
 rows = client.weather.filter_weather_data(identifier=station_uuid, time_period=year)
@@ -17,17 +28,34 @@ request = PwcModelRequest(
     criteria=PwcCriteria.lawson_lddc,
     **extract_weather_fields(rows, ["windSpeed", "windDirection"]),   # two hourly lists
 )
-result = client.run_area_and_wait(request, polygon, buildings=buildings, vegetation=trees)
+inputs = dict(buildings=buildings, vegetation=trees)
+plan = client.preview_area(polygon, payload=request, exact=True, **inputs)
+print(plan.would_bill_jobs, plan.estimated_cost_tokens)
+if plan.estimated_cost_tokens is None or plan.estimated_cost_tokens > budget:
+    raise ValueError("Check the wind comfort plan and budget")
+result = client.run_area_and_wait(request, polygon, max_tokens=budget, **inputs)
 classes = result.physical_grid()        # class codes; NaN = no value
 labels = result.legend                  # class names, indexed by the code
 safety = result.safety                  # yearly wind safety check; None if there is none
 ```
 
+In TypeScript, use `await windComfort(client, uuid)` as the payload.
+See the [quick start](../typescript/quickstart.md) for trees and buildings.
+
+```ts
+import type { InfraredClient } from "@infrared-city/infrared-sdk";
+async function windComfort(client: InfraredClient, uuid: string) {
+  const period = { start: { month: 1, day: 1, hour: 0 }, end: { month: 12, day: 31, hour: 23 } };
+  const rows = await client.weather.filterWeatherData(uuid, { period });
+  return { analysisType: "pedestrian-wind-comfort", criteria: "lawson-lddc",
+    windSpeed: rows.map(r => r.windSpeed), windDirection: rows.map(r => r.windDirection) } as const;
+}
+```
+
 ## Safety layer
 
-Safety is a separate yearly check. It is not a class of the comfort ladder. The comfort grid and
-`result.legend` do not change. `result.safety` holds, for each cell, the share of hours per year
-above a safety speed (the hourly mean) and a class:
+`result.safety` gives a separate yearly check for each cell. It gives the
+share of hours above a speed limit and the safety class.
 
 | Criteria (Python enum / wire string) | Safety speed | Fails when | `classes` |
 |---|---|---|---|
@@ -49,8 +77,10 @@ if safety is not None:
 ```
 
 ```ts
-const safety = result.safety;            // undefined when there is none
-if (safety) console.log(safety.classes, safety.thresholdsMs, safety.classCodes, safety.ratio);
+import type { AreaResult } from "@infrared-city/infrared-sdk";
+function showSafety({ safety }: AreaResult) {
+  if (safety) console.log(safety.classes, safety.thresholdsMs, safety.classCodes, safety.ratio);
+}
 ```
 
 ## Blended wind fields
@@ -64,7 +94,6 @@ A fallback can change the comfort and safety maps.
   `nen_8100_comfort`, `nen_8100_safety`. Wire/TypeScript strings use hyphens (`lawson-lddc`, `vdi-3787`).
 - `wind_speed` and `wind_direction` are lists with one value per hour, of equal length.
   Do not mix them up with the single numbers of `wind-speed`.
-- A full-year window is the normal choice.
 
 ## Pitfalls
 

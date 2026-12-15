@@ -3,13 +3,21 @@
 Wind speed near pedestrian height, for one speed and one direction. Cells are m/s.
 Use it for the flow field. For comfort over a year, use pedestrian wind comfort.
 
-Run: shape of the call is in [../python/weather-and-time.md](../python/weather-and-time.md#wind).
-Doc: <https://infrared.city/docs/sdk/python/>
+Set `RUN_BUDGET` to the approved token cap.
 
 ```python
-from infrared_sdk import WindModelRequest
+import os
+from infrared_sdk import InfraredClient, WindModelRequest
 from infrared_sdk.analyses.types import AnalysesName
 
+client = InfraredClient()
+budget = int(os.getenv("RUN_BUDGET", "0"))
+polygon = {"type": "Polygon", "coordinates": [[
+    [16.371, 48.208], [16.374, 48.208], [16.374, 48.210],
+    [16.371, 48.210], [16.371, 48.208],
+]]}
+buildings = client.buildings.get_area(polygon)
+trees = client.vegetation.get_area(polygon).features
 request = WindModelRequest(
     analysis_type=AnalysesName.wind_speed,
     wind_speed=4.5,         # float, m/s, > 0 and <= 30. Do not round an EPW mean.
@@ -32,18 +40,21 @@ speed = result.physical_grid()          # m/s, NaN = no value
 | `wind_direction` | int | Meteorological: 0 = from north, 90 = from east. Use whole degrees from 0 to 360. The SDK refuses fractions |
 | `latitude`, `longitude` | optional | Ignored by wind |
 
-Trees affect wind. The SDK drops installations with a warning.
+Trees affect wind. The SDK drops installations with a warning. A change
+to shade structures alone leaves wind unchanged.
 The wind model uses height above ground. The SDK lowers raised
 buildings for wind and ignores `terrain_alignment`.
 
 ## Tiles
 
-Wind tiles are 512 m wide but step 256 m, so a wind analysis plans about four times the jobs of a solar or thermal analysis on the same area. Preview with `payload=`.
+Wind speed and pedestrian wind comfort both incur charges. A small site
+can need only one job. The 512 m tiles overlap at 256 m steps.
+Check the [preview](../run-model.md#4-cost) with `payload=` or read
+`tokens` from the saved-city price.
 
 ## Pitfalls
 
 - One snapshot only. Run several directions for a yearly picture, or use pedestrian wind comfort.
-- 270 means from the west. This is easy to invert.
 - Plot with a fixed scale (0 to 15 m/s, open top bin), not the grid min and max.
 
 Read the result: [../interpretation/wind-results.md](../interpretation/wind-results.md)

@@ -9,22 +9,9 @@ comes back. Every example on the design pages uses the same shape.
 
 [Install the SDK](install.md) and load `INFRARED_API_KEY` from your secret store.
 
-The default base URL is **production**: `https://api.infrared.city/v2`. It bills your account.
-To use another base URL, set it in one of three places. The order is: constructor argument, then the
-environment variable `INFRARED_BASE_URL`, then the default. Use only a URL that Infrared gave you.
-
-```python
-client = InfraredClient(base_url=os.environ["MY_BASE_URL"])    # or: export INFRARED_BASE_URL=...
-```
-
-```ts
-const client = new InfraredClient({ apiKey: process.env.INFRARED_API_KEY, baseUrl: process.env.MY_BASE_URL });
-```
-
-- Keep the supplied URL, including its path. A wrong URL gives
-  an error such as HTTP 404. Check the URL in the message.
-- Check the endpoint and its key before the first run. A different endpoint
-  can drop or refuse inputs. Keep credentials out of URLs and logs.
+The default endpoint is production. Set `INFRARED_BASE_URL` only if
+Infrared gave you another endpoint. Check the endpoint and key before
+the first run. Keep credentials out of URLs and logs.
 
 ## 2. One run
 
@@ -71,9 +58,14 @@ and [when a repeat costs money](saved-city.md#price-cache-and-repeats).
 
 ## 4. Cost
 
-The price comes from the job count (`would_bill_jobs`). A larger polygon gives more tiles, so
-more jobs. Facade runs can split into more jobs: preview with
-`buildings=`.
+Use the billable job count and token estimate from an exact preview.
+A facade tile can require several jobs. Tile count alone cannot give the cost.
+
+| Preview field | Python | TypeScript |
+|---|---|---|
+| Tiles | `preview.tile_count` | `preview.tileCount` |
+| Billable jobs | `preview.would_bill_jobs` | `preview.plannedJobCount` |
+| Estimated tokens | `preview.estimated_cost_tokens` | `preview.estimatedCostTokens` |
 
 Next: [analyses-at-a-glance](analyses-at-a-glance.md), [design-variants](design-variants.md),
 [recipes/compare-and-derive](recipes/compare-and-derive.md), [agent-workflow](agent-workflow.md).

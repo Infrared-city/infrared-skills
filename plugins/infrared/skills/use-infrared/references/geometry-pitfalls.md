@@ -7,7 +7,7 @@ Basics (frame, closed solids, welding): [byo-inputs.md](byo-inputs.md).
 ## How sensors and solids interact
 
 - The SDK puts sensors on every body in `buildings`: your analysed buildings and the context bodies.
-- A sensor inside a solid, or flush against a solid, sees no sky and no sun.
+- A [sensor inside a solid](warnings-and-refusals.md), or flush against a solid, sees no sky and no sun.
   Its SVF is 0 and its sun hours are 0. In 3D, the face is dark and flat.
 - A value of 0 is a real result. It is not "no data".
 - The SDK culls a cell that it cannot place (inside a solid, below the terrain).

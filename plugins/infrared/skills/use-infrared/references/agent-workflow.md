@@ -3,6 +3,8 @@
 Use this checklist when a user asks "what cools this place?", "compare A and B", "where do we
 put PV?" or "which floors need air-con first?". Each step links to the page with the code.
 
+Make each snippet complete so the reader can copy it and run it.
+
 1. **Check the setup.** Use production unless Infrared supplied a different
    endpoint (see [run-model](run-model.md)). Which site polygon? Whose geometry (their model, or public
    data)? Which period (a hot afternoon, a summer, a year)? Which costs, if they want a cost

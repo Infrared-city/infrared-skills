@@ -7,14 +7,32 @@ and its [map client](map-grid.md). Use the same proxy during development.
 
 ## Protect the token budget
 
-1. Check the user's session and budget before you accept a run.
-   Each visitor who can start a run can spend your tokens.
-2. Forward only the paths the SDK calls. Check the method too.
-   Add the key on the server. Use the cookbook app for the details.
-3. If a call gets HTTP 403, check the sign-in and the requested path
-   before you change the list of allowed calls.
-4. Test that a signed-out visitor cannot start a job. Show the planned
-   price to signed-in users and set a cap for each run.
+Show the estimate before you accept a run. The default endpoint
+is production. Set `INFRARED_BASE_URL` only if Infrared gave you another endpoint.
+
+On a Node server, give the handler a verified session or `null`.
+The site and cap come from the server.
+
+```ts
+import { InfraredClient, initializeCore, areaGridValuesF32, type Polygon,
+         type AreaResult, type AreaBuildings } from "@infrared-city/infrared-sdk";
+
+await initializeCore();
+const client = new InfraredClient({ apiKey: process.env.INFRARED_API_KEY });
+const payload = { analysisType: "sky-view-factors" } as const;
+type Site = { polygon: Polygon, buildings: AreaBuildings, maxTokens: number };
+async function grid(session: { site: Site } | null) {
+  if (!session) throw new Error("Sign in");
+  const { polygon, buildings, maxTokens } = session.site;
+  const plan = await client.previewArea(polygon, { payload, buildings, exact: true });
+  if (!(plan.estimatedCostTokens <= maxTokens)) throw new Error("Check budget");
+  const result = await client.runAreaAndWait(payload, polygon, { buildings, maxTokens, retries: 0 }) as AreaResult;
+  return { grid: areaGridValuesF32(result), bounds: result.bounds };
+}
+```
+
+For a proxy, allow only the calls the app needs. Test that a signed-out
+visitor cannot start a job.
 
 ## Local and hosted apps
 

@@ -7,20 +7,18 @@ See the [Python example](../python/interior.md).
 
 ## Inputs
 
-1. Weather: one year of hourly data (8760 or 8784 values) and the location.
-   `EnergyBalanceModelRequest.from_weather(parse_epw("site.epw"), latitude=..., longitude=...)` fills them.
-   For 8784 hours, pass the leap year with `year=`. You can also use
-   a full year of station records. In TypeScript, pass
-   `weather: parseEpw(text)` or `weatherData` with `dateFilters`.
-2. Rooms: on an area the SDK makes them from each building mesh: `zoning={"mode": "storeys"}`
+1. Give the location and a complete hourly year (8760 or 8784 values).
+   For 8784 hours, pass the leap year with `year=`. The catalog has no
+   future weather. Supply a morphed EPW with `parse_epw` or `parseEpw`.
+2. On an area run the SDK makes rooms from each building mesh with `zoning={"mode": "storeys"}`
    (default) or `"perimeter-core"`. Your own rooms: `analytical_model=` (for example from
    `read_gbxml("office.xml", building="office")` for the matching area
    building ID). One building: `rooms` (closed volumes, category `"space"`),
    `barriers`, `openings`.
-3. `energy_settings=EnergySettings(...)`: presets (`construction_preset`, `use_preset`;
-   `list_energy_presets()` lists them), U-values, glazing, occupancy, airtightness. All optional.
-   A value that you give beside a preset wins.
-4. `energy_operation` and `energy_schedules`: when the building runs.
+3. `ENERGY_DEFAULT_*` warnings indicate defaults. Set `energy_settings`
+   with `EnergySettings` from `infrared_sdk`. Use `list_energy_presets()`
+   to find presets. Your values override the preset.
+4. Set `energy_operation` and `energy_schedules` for operating hours.
 5. Terrain, context and fixed `installations` shade the building. Energy
    treats the installations as opaque. The area and saved-city workflows
    read tree and ground layers. Their effect on energy is unverified.
@@ -32,7 +30,7 @@ Set these fields under `energy_settings`.
 
 | Field | What to check |
 |---|---|
-| `construction_preset`, `use_preset` | For example `at/pre-1919@1` with `office@2`, `dwelling@2`, `school@2` or `retail@2`. |
+| `construction_preset`, `use_preset` | Select the building fabric and use from `list_energy_presets()`. |
 | `u_values` | Include `interior_wall` and `interior_floor` where needed. There is no stated default for `door`. |
 | `glazing` | `u_value` is the centre-of-glass value. The frame is separate. The default `edge_psi` is 0.06 W/(m K). |
 | `occupancy` | Give total `internal_gains` in W/m² and `ventilation_per_floor_area` in m³/(h·m²) of floor area. |
@@ -48,7 +46,7 @@ defaults to 4.57 m and `min_core_width` to 3 m.
 ## Run and price
 
 - Area: `client.run_area_and_wait(eb, polygon, buildings=...)` gives an `EnergyAreaResult`
-  (TypeScript: cast the result to `EnergyAreaResult`). `result.buildings()` gives one row for each building.
+  with one row per building in `result.buildings()` for annual energy.
 - Saved city: `project.update(payloads=[eb], ...)`; select the layer by [period](../saved-city.md#read-and-export).
 - For the planned job count, use `preview_area` with `exact=True`.
 
@@ -73,65 +71,66 @@ annual energy. The default window is the hottest 7 days. Choose up to
 | `cooling.type` | `portable-single-hose` (default), `portable-dual-hose`, `split` or `ideal` |
 | `layers.wall`, `layers.roof`, `layers.floor` | Give 1 to 20 layers for each part, from inside to outside. |
 
-Read `EnergyAreaResult.heat_wave` in Python or `heatWave` in TypeScript.
+In Python, each summary array in `result.heat_wave` follows `zone_ids` order.
+TypeScript uses getters on `result.heatWave`, such as `zoneIds`,
+`peakAirTemperature`, `peakOperativeTemperature` and `airKelvinHoursAbove26`.
+`Object.keys` misses these getters.
 
-- Peak room air and operative temperatures, SET, PET and UTCI.
-- **Kelvin-hours (air) above 26 and 31 °C.** Each hour contributes the
-  temperature excess. Hot nights count nights with room air above 26 °C.
-- TM59 night hours and `tm59_night_share_pct`. EN 16798-1 gives hours
-  above the category II adaptive limit and `en16798_kelvin_hours_above`.
-- `saturation_day` gives the day the room air saturates, or NaN if it does not.
+- `peak_air_temperature` and `peak_operative_temperature` give peaks in °C.
+  You can also read peak SET, PET and UTCI.
+- `air_kelvin_hours_above_26` gives kelvin-hours. It sums the excess above 26 °C each hour.
+  For hours above 26 °C, count values above 26 in `result.heat_wave.hourly["air_temperature"]`
+  for each zone. `hot_nights` counts nights.
+- `tm59_night_hours` counts night hours. `en16798_hours_above` counts
+  hours above the category II adaptive limit.
+  See also `tm59_night_share_pct` and `en16798_kelvin_hours_above`.
+- `saturation_day` gives the day of saturation or NaN.
 - `set_kelvin_hours_worst_7_days` measures SET above 30 °C over the worst week.
 
 The hourly profile is on by default. Set `hourly_profile=False` to skip
 it. The annual zone and building values are NaN in heat-wave mode.
-If the whole run exceeds 25 million hourly values (rooms × hours × 7),
-the SDK omits all hourly profiles and keeps the room summaries.
+For large runs, the SDK can omit hourly profiles and keep zone summaries.
 Check for `ENERGY_HEATWAVE_HOURLY_CAPPED`. Use a shorter window or
 a smaller area if you need hourly values.
 
 ### TypeScript example
 
-Start with the [TypeScript client and geometry](../typescript/quickstart.md),
-the text of a full-year EPW file and an approved `budget` in tokens.
+Set `RUN_BUDGET` to the approved token cap. The weather covers the
+whole year even for a short heat wave. An absent profile gives an
+`undefined` hour count.
 
 ```ts
-import { parseEpw, type EnergyAreaResult } from "@infrared-city/infrared-sdk";
+import { InfraredClient, initializeCore } from "@infrared-city/infrared-sdk";
 
+await initializeCore();
+const client = new InfraredClient({ apiKey: process.env.INFRARED_API_KEY });
+const budget = Number(process.env.RUN_BUDGET ?? 0);
+const latitude = 48.208, longitude = 16.371;
+const polygon = { type: "Polygon" as const, coordinates: [[
+  [16.371, 48.208], [16.372, 48.208], [16.372, 48.209],
+  [16.371, 48.209], [16.371, 48.208],
+] as [number, number][]] };
+const buildings = await client.buildings.getBuildingsInArea(polygon);
+const [station] = await client.weather.getWeatherFileFromLocation(latitude, longitude, 100);
+console.log(station.uuid);
+const period = { start: { month: 1, day: 1, hour: 0 }, end: { month: 12, day: 31, hour: 23 } };
+const weatherData = await client.weather.filterWeatherData(station.uuid, { period });
 const payload = {
-  analysisType: "energy-balance",
-  zoning: { mode: "storeys" },
-  weather: parseEpw(text),
-  dateFilters: { period: {
-    start: { month: 1, day: 1, hour: 0 },
-    end: { month: 12, day: 31, hour: 23 },
-  } },
-  heatWave: {
-    start: "07-29", end: "08-04",
-    solarShading: { type: "external-blind" },
-    nightVentilation: { mode: "cross" },
-  },
+  analysisType: "energy-balance", latitude, longitude, weatherData,
+  dateFilters: { period }, zoning: { mode: "storeys" }, heatWave: {},
 } as const;
 const plan = await client.previewArea(polygon, { payload, buildings, exact: true });
 console.log(plan.plannedJobCount, plan.estimatedCostTokens);
-if (!Number.isFinite(plan.estimatedCostTokens) || plan.estimatedCostTokens > budget) {
+if (!Number.isSafeInteger(budget) || budget <= 0 || !(plan.estimatedCostTokens <= budget)) {
   throw new Error("Check the energy plan and budget");
 }
-const energy = await client.runAreaAndWait(payload, polygon, {
-  buildings, maxTokens: budget,
-}) as EnergyAreaResult;
-console.log(energy.warnings);
-const heatWave = energy.heatWave;
-if (!heatWave) throw new Error("No heat-wave result");
-const { hourly, hours } = heatWave;
-if (hourly === null) {
-  console.log("No hourly profile. Check the warnings and hourlyProfile.");
-} else {
-  const { operativeTemperature } = hourly;
-  heatWave.zoneIds.forEach((id, z) => {
-    for (let h = 0; h < hours; h++) {
-      console.log(id, h, operativeTemperature[z * hours + h]);
-    }
-  });
-}
+const result = await client.runAreaAndWait(payload, polygon, { buildings, maxTokens: budget });
+console.log(result.warnings);
+const wave = result.heatWave;
+if (!wave) throw new Error("No heat-wave result");
+const hourly = wave.hourly;
+wave.zoneIds.forEach((id, z) => {
+  const air = hourly?.airTemperature.subarray(z * wave.hours, (z + 1) * wave.hours);
+  console.log(id, wave.peakAirTemperature[z], air?.filter(t => t > 26).length);
+});
 ```

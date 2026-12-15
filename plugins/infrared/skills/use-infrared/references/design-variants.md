@@ -18,10 +18,12 @@ field **on the payload**.
 
 ```python
 import math
+import os
 from infrared_sdk import InfraredClient, UtciModelRequest
 from infrared_sdk.analyses.types import AnalysesName, UtciModelBaseRequest
 from infrared_sdk.models import Location, TimePeriod
 
+budget = int(os.getenv("RUN_BUDGET", "0"))
 client = InfraredClient()                            # production unless INFRARED_BASE_URL is set
 lon0, lat0 = 16.3700, 48.2100                       # south-west corner of the site
 M_LON, M_LAT = 111320 * math.cos(math.radians(lat0)), 111320

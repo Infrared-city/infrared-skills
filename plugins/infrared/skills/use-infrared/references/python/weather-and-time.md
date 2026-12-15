@@ -66,6 +66,24 @@ rows = client.weather.filter_weather_data(
 print(len(rows), "hours")      # 5 hours: 12, 13, 14, 15, 16
 ```
 
+To select a hot day, start with a full year in calendar order.
+Read the dry-bulb temperature on each row. This selects the highest
+daily mean. Use the same dates for all designs.
+
+```python
+from datetime import date, timedelta
+from statistics import mean
+
+year_rows = client.weather.filter_weather_data(identifier=stations[0]["uuid"], time_period=year)
+temps = [row.dryBulbTemperature for row in year_rows]
+daily = [mean(temps[i:i + 24]) for i in range(0, len(temps), 24)]
+first = date(2024 if len(temps) == 8784 else 2023, 1, 1)
+day = first + timedelta(days=daily.index(max(daily)))
+hot = TimePeriod(start_month=day.month, start_day=day.day, start_hour=0,
+                 end_month=day.month, end_day=day.day, end_hour=23)
+hot_rows = client.weather.filter_weather_data(identifier=stations[0]["uuid"], time_period=hot)
+```
+
 For your own file, pass `weather_data=parse_epw("vienna.epw")` to the classmethods below.
 They cut the time window themselves. A gap raises before you pay.
 
@@ -120,9 +138,7 @@ from infrared_sdk.models import extract_weather_fields
 # One speed and one direction. Use a float speed. Direction is a whole-degree int.
 wind = WindModelRequest(analysis_type=AnalysesName.wind_speed,
                         wind_speed=4.5, wind_direction=270)      # wind FROM the west
-# Pedestrian wind comfort: hourly speeds and directions of a full year.
-year_rows = client.weather.filter_weather_data(
-    identifier=stations[0]["uuid"], time_period=year)
+# Pedestrian wind comfort uses the full year from Weather source.
 pwc = PwcModelRequest(
     analysis_type=AnalysesName.pedestrian_wind_comfort,
     criteria=PwcCriteria.lawson_lddc,
