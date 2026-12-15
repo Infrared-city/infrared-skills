@@ -1,5 +1,10 @@
 # Facades and roofs in three.js
 
+## Contents
+
+- [Run](#run-on-surfaces) · [Render buffers](#convert-render-buffers-to-buffergeometry) · [Scene frame](#scene-frame)
+- [Hover values](#hover-value) · [Checks](#checks-that-passed-real-run-217083-cells) · [Memory](#memory)
+
 Runnable app: [cookbook/apps/facades-3d](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/facades-3d)
 (Vite + TypeScript + three.js). Copy `src/surface-mesh.ts`: it turns the SDK render
 buffers into one mesh with one exact colour per cell.
@@ -39,7 +44,7 @@ const range = legendRange(values, "trimmed") ?? [buffers.valueMin, buffers.value
   (see the guide, "Save, reload and free").
 - To keep the layout of a run you merge, ask the merge: `mergeSurfaceAreaJobs(schedule, { facadeLayout: true })` gives `facadeLayoutParts` (Python `merge_area_jobs(schedule, facade_layout=True)` gives `facade_layout_parts`; .NET `MergeSurfaceAreaJobs(schedule, facadeLayout: true)`). Open a part with `FacadeLayout.fromBytes`. A merge without every capture gives no parts.
 
-## Render buffers → BufferGeometry
+## Convert render buffers to BufferGeometry
 
 ```ts
 // One vertex per outline corner. Positions are relative to buffers.anchor.
@@ -74,8 +79,7 @@ if (texelFetch(uValid, p, 0).r > 0.5)                 // validity expanded to on
 - `values` with `valueDtype === "f16"` is a `Uint16Array` of half-float bits. Upload it
   as `DataTexture(data, W, H, RedFormat, HalfFloatType)`: no conversion. For `"f32"`
   use `FloatType`.
-- A cell with no value has `values[k] = 0` and a clear validity bit. Test the bit,
-  never the value. The app expands the bits to bytes once (`R8` texture).
+- A cell with no value has `values[k] = 0` and a clear validity bit. Test the bit because zero can be valid. The app expands the bits to bytes once (`R8` texture).
 - Declare `out vec4 fragColor;` in a GLSL3 shader (three.js has no `gl_FragColor` there).
 - Frame data as float attributes is exact up to 16.7 million cells per mesh.
 - Per-vertex colours are the wrong tool: an outline triangle spans many cells.
@@ -105,6 +109,6 @@ at your own points and gives statistics per building:
 
 ## Memory
 
-`buffers.outline` is the same array as `columns.outline`: do not change it. Call
-`client.jobs.captures.forgetSchedule(schedule)` for a run you do not merge, and
+Treat `buffers.outline` as read-only. It shares storage with `columns.outline`. Call
+`client.jobs.captures.forgetSchedule(schedule)` for an unused schedule, and
 `layout.free()` for each `FacadeLayout`.

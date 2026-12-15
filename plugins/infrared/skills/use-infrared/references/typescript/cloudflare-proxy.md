@@ -1,12 +1,17 @@
 # Production: keep the API key in a proxy (Cloudflare Worker)
 
+## Contents
+
+- [Overview](#the-shape) · [Browser client](#browser-client) · [Worker](#worker-shape)
+- [Quota](#who-spends-your-tokens) · [Secrets](#config-and-secrets) · [Other hosts](#other-hosts)
+
 Runnable app: [cookbook/apps/cloudflare-proxy](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/cloudflare-proxy).
 Guide: [Serve many users](https://infrared.city/docs/sdk/1.0/#serve-many-users),
 [TypeScript in the browser](https://infrared.city/docs/sdk/1.0/#typescript-in-the-browser).
 
-**Never send the API key to a browser.** Not in the bundle, not in a `VITE_*`
-variable, not in a request header from the page. The browser calls a path on its
-own origin; a server adds the key.
+**Keep the API key on the server.** A browser user can read the bundle,
+`VITE_*` variables and request headers. Call a path on the same origin
+and let the server add the key.
 
 ## The shape
 
@@ -83,8 +88,8 @@ If a later SDK version calls a new route, that call gets 403. Add the route to
 `API_ROUTES` in `src/proxy.ts`.
 
 The apps' Vite dev servers run the same `handleProxy`, so dev = prod.
-Do not start a dev server with `--host`: the dev server holds the real key, and on
-the network a foreign page can pass the `Origin` check.
+Keep the development server on localhost. The `--host` option can expose
+the proxy that uses your real key to other devices.
 
 ## Who spends your tokens
 

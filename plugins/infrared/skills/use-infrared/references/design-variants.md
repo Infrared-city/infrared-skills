@@ -1,7 +1,13 @@
 # Design variants: buildings, trees, ground, installations
 
+## Contents
+
+- [Site setup](#0-the-site-shared-setup) · [Buildings](#1-buildings-with-facade-and-roof-material) · [Trees](#2-trees)
+- [Ground](#3-ground-materials-with-irrigated-grass) · [Installations](#4-installations-sail-pv-canopy-green-layer-louvres) · [PV yield](#5-pv-yield-of-a-canopy-solar-radiation)
+- [TypeScript](#6-the-same-in-typescript) · [Checks](#settings-with-no-effect-check-before-you-report)
+
 Complete, copy-paste examples for SDK 1.3 (preview). Each block runs after the one before it (one site, one
-courtyard). Read [run-model](run-model.md) first: base URL, payload vs call, cache.
+courtyard). Read [run-model](run-model.md) first: base URL, request fields and call arguments.
 
 ![Installations in a street section and which models see them](images/installations-section.svg)
 
@@ -76,7 +82,7 @@ buildings["north"]["roof-material"] = {"version": 1, "preset": "green-roof-exten
   with `standard` you get `ROOF_MATERIAL_ADVANCED_ONLY`. A roof has no effect at street level.
 - A light facade makes the street **warmer** in the afternoon in reality (reflected sun on
   people). The model does not yet add that reflected sun, so it shows only the cooler wall,
-  and today there is **no warning**. Do not offer light paint as a cooling measure.
+  and today there is **no warning**. Explain that limitation before recommending a finish.
 
 ## 2. Trees
 
@@ -98,7 +104,7 @@ trees = {
 ## 3. Ground materials, with irrigated grass
 
 ```python
-# Ground: one FeatureCollection per layer, lon/lat. Layers must NOT overlap:
+# Ground: one FeatureCollection per layer, lon/lat. Give each location one material.
 # cut the asphalt around the lawn, else the result can ignore the lawn with no warning.
 def layer(*features):
     return {"type": "FeatureCollection", "features": list(features)}
@@ -119,9 +125,9 @@ ground = {
 - Layers: `asphalt`, `concrete`, `soil`, `vegetation`, `water`. An unknown layer name is an
   error. Ground with no polygon is `concrete`.
 - Properties: `albedo` (0 to 1), `dt-max` (0 to 50 K, UTCI/TCS), `irrigated: true` (soil stays
-  at field capacity) or `soil-moisture` (0 to 1). UTCI, TCS and solar radiation read them.
-- **Do not overlap layers.** One tester put asphalt over the whole site and an irrigated lawn on
-  top: the result was bit-identical to "no lawn", with no warning. Cut holes.
+  at field capacity) or `soil-moisture` (0 to 1). UTCI and TCS use the thermal properties. Solar radiation uses reflectance.
+- An irrigated lawn over a full asphalt layer gave the same result as asphalt alone.
+  Cut the lawn shape out of the asphalt first.
 
 ## 4. Installations: sail, PV canopy, green layer, louvres
 
@@ -262,8 +268,8 @@ In SDK 1.3, `installations` can go in the options `{ buildings, installations }`
 | `transmittance` for sun hours or SVF | Removed: every piece is opaque there |
 | `roof-material` with `physics=None` (`standard`) | Ignored, `ROOF_MATERIAL_ADVANCED_ONLY` |
 | `physics="advanced"` in a daytime window | Almost no change at street level (default in 1.3; shines after sunset) |
-| A tree with no `height` / `crownDiameter` | Defaults to 6 m / 4 m with `TREE_SIZE_DEFAULTED` |
+| A tree with no `height` / `crownDiameter` | Defaults to 6 m / 4 m with `TREE_SIZE_DEFAULTED` in SDK 1.3 |
 | Lawn on top of an asphalt layer | Can be ignored, no warning |
 | `light-paint` facade | Cooler wall only; no reflected-sun penalty, no warning |
 | Any `installations` for wind or PWC | Dropped with warning (`INSTALLATIONS_NOT_SUPPORTED`) |
-| Same request body inside cache window | Cache hit (~24 h; 12 h UTC window for PWC / `advanced-wind`) |
+| Same request sent again | Check [repeat billing](saved-city.md#price-cache-and-repeats) before submitting. |

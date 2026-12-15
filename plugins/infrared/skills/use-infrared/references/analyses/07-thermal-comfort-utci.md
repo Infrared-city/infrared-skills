@@ -1,19 +1,24 @@
 # Thermal comfort index (`thermal-comfort-index`, UTCI)
 
+## Contents
+
+- [Weather](#the-weather-path) · [Physics and class hours](#physics-tiers-and-class-hour-layers-sdk-13-preview) · [Parameters](#parameters)
+- [Pitfalls](#pitfalls)
+
 The felt outdoor temperature in degrees C at about 1.5 m, from air temperature, humidity, wind
 and radiation. The mean radiant temperature is computed inside the model from your geometry.
 
-Use the rich path for every real result: `physics="advanced"`, your `ground_materials`, your trees
-(`vegetation`) and your terrain (`ground_geometry` with `terrain_alignment="auto-align"`). The
-standard tier with no materials gives about 1 K spread and flat, one-colour maps. `advanced` gives the
-same grid in daylight and adds the ground and wall afterglow after sunset, at the same price.
-Python 1.3 uses `physics="advanced"` by default. TypeScript and Python 1.0 use `standard` when `physics` is unset: set it.
+A map with little variation can mean the run had no trees or ground materials.
+Supply `vegetation`, `ground_materials` and the [site terrain](11-terrain-and-context.md).
+Python and TypeScript use `standard` when you omit `physics` in 1.0.
+Both use `advanced` by default in 1.3. This tier models the heat that
+walls and ground release after sunset.
 
 ## The weather path
 
-1. Make the time window. 2. Get the weather rows: a catalog station (`filter_weather_data`) or your EPW
-file (`parse_epw`). 3. Make the base request with no weather. 4. `from_weatherfile_payload` adds the
-place, the window and the weather. It refuses a gap in the weather before any job.
+Choose the window and get the weather rows from a station (`filter_weather_data`)
+or your EPW file (`parse_epw`). Build the base request. Then use `from_weatherfile_payload`
+to add the place, window and weather. It checks for gaps before submission.
 
 ```python
 from infrared_sdk import UtciModelRequest
@@ -33,10 +38,9 @@ request = UtciModelRequest.from_weatherfile_payload(
     location=Location(latitude=48.208, longitude=16.371),
     time_period=tp, weather_data=rows,
 )
-# SDK 1.0.0: UtciModelBaseRequest has no terrain fields. Set them on the built request.
-# SDK 1.3: you can also pass ground_geometry and terrain_alignment in the base request.
-request.ground_geometry = {"terrain": terrain}   # your terrain mesh (11-terrain-and-context.md)
-request.terrain_alignment = "auto-align"          # seats the buildings on the terrain
+# Python 1.0, buildings at z = 0. In 1.3 the base request accepts both fields.
+request.ground_geometry = {"terrain": terrain}
+request.terrain_alignment = "auto-align"
 result = client.run_area_and_wait(request, polygon,
                                   buildings=buildings, vegetation=trees, ground_materials=ground)
 utci = result.physical_grid()           # degrees C, NaN = no value
@@ -56,21 +60,22 @@ const result = await client.runAreaAndWait({
 const utci = areaGridValuesF32(result as AreaResult);   // degrees C, NaN = no value
 ```
 
-Minimal call (a smoke test of the plumbing, not for real results): leave out `physics`,
-`ground_materials`, `vegetation` and `ground_geometry`. The map is flat. Do not show it as a result.
-
 ## Physics tiers and class-hour layers (SDK 1.3, preview)
 
 Read [versions-and-preview](../versions-and-preview.md) first. In 1.3 builds:
-- `physics` takes `standard`, `advanced` or `advanced-wind`. Leave it unset for the default tier (`advanced`). `advanced-moist` is the old name of `standard`. `v1` and `detail` are retired and run as `standard`.
-- `advanced-wind` is `advanced` with the local wind of the site: the wind speed of each cell comes from the buildings and trees around it. It costs several times more for each tile (we measured 5 to 20 times). A repeat is free only inside the same 12-hour UTC window.
-- The base request takes the terrain fields: `ground_geometry`, `installations`, `terrain_alignment` (no need to set them on the built request).
-- `utci_output="histogram"` (TypeScript `utciOutput: "histogram"`) saves, in a saved city, the hours of each UTCI stress class. The city then has one ground share layer per edge. Find a share layer by its facts: `role` is `part` and `facts.part` is `hours-share-utci-ge-<edge>`. Do not parse the layer id. Each layer holds the percent of the window hours at or above the edge. The edges are -40, -27, -13, 0, 9, 26, 32, 38 and 46 degrees C. The share inside one class is the difference of two layers. Use these layers when the plain statistic is the same in every cell (see [08](08-thermal-comfort-statistics.md)).
-- UTCI sends the 36 hours before the window (see "Weather history" under Parameters). The job key changes, so a repeat of an old run is paid again.
+- See [physics tiers](../analyses-at-a-glance.md) for aliases and retired names.
+- `advanced-wind` uses local wind from buildings and trees. Allow about 5x the price per tile.
+  Check the price preview and [repeat billing](../saved-city.md#price-cache-and-repeats).
+- The base request accepts `ground_geometry`, `installations` and `terrain_alignment`.
+- If [comfort statistics](08-thermal-comfort-statistics.md) give the same value everywhere,
+  use `utci_output="histogram"` (TypeScript `utciOutput: "histogram"`) in a saved city.
+  Each ground layer gives the percent of hours at or above a threshold in degrees C.
+  The thresholds are -40, -27, -13, 0, 9, 26, 32, 38 and 46. Look for `role` equal to `part`
+  and `facts.part` equal to `hours-share-utci-ge-<edge>`. Subtract adjacent layers for one class.
 
 ## Parameters
 
-- `Location` is required. Weather: picked by `from_weatherfile_payload`. Do not pass an MRT array.
+- `Location` is required. Weather: picked by `from_weatherfile_payload`. The model calculates mean radiant temperature.
 - **Rain and soil moisture (SDK 1.3):** `from_weatherfile_payload` pulls rain (`mm/h`) and `soil_moisture_init` (wire `soil-moisture-init`, 336 h prior rain) from EPW and catalog weather; pass `include_precipitation=False` to disable both, or `precipitation=` to override. Missing pre-window hours emit a warning without failing the run.
 - Comfort materials (UTCI and TCS only): `wall_albedo`, `wall_absorptivity`, `canopy_transmissivity`,
   `ground_albedo`, `ground_dt_max`. The first match wins: entry of one building or tree, then the
@@ -94,7 +99,7 @@ Read [versions-and-preview](../versions-and-preview.md) first. In 1.3 builds:
 
 - The grid is one aggregate over the window. It is not a single hour and not an annual mean.
 - Material changes the value strongly: sunny asphalt and shaded grass can differ by 10 to 15 C
-  three metres apart. Do not average across material classes.
+  three metres apart. Calculate a separate mean for each material.
 - After sunset the spread between materials comes from the afterglow. Run with `physics="advanced"`,
   or the evening hours show almost no material spread.
 - For the share of time in comfort, heat stress or cold stress, use the statistics analysis.

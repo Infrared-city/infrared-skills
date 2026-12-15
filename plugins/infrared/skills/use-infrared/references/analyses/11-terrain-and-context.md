@@ -6,7 +6,7 @@ Terrain goes in `ground_geometry` on the request. Far objects that only cast sha
 ## The SDK does not fetch terrain
 
 There is no terrain service. Omit `ground_geometry` and the ground is a flat plane at z = 0.
-There is no error, and the result looks normal. Bring your own terrain every time.
+A flat site can look correct. For a slope, supply the terrain yourself.
 
 `terrain` is one flat mesh `{coordinates, indices}` in metres on the same frame and z datum as your
 buildings. Make a mesh from a height grid first (see the helper in the Python page). A GeoTIFF
@@ -20,12 +20,15 @@ In SDK 1.3, when `terrain_alignment` is unset and `ground_geometry` is given, th
 buildings: z = 0 scenes are auto-seated onto terrain before any job (towers keep podiums, roof
 installations follow roofs, ground installations and trees go onto terrain); already-seated scenes
 stay as-is; mixed scenes emit `TERRAIN_ALIGNMENT_UNCLEAR`. On wind models, `terrain_alignment` has
-no effect (raised buildings move to z = 0 with `WIND_GEOMETRY_MOVED_TO_GROUND`). For UTCI and TCS
-give the terrain with `physics="advanced"`: a thermal run on flat ground gives flat maps.
-On SDK 1.0.0 there is no auto-seating: set `terrain_alignment="auto-align"` yourself on the request
-that `from_weatherfile_payload` returns. The 1.0 base payload refuses it ([07](07-thermal-comfort-utci.md)).
+no effect (raised buildings move to z = 0 with `WIND_GEOMETRY_MOVED_TO_GROUND`). For UTCI and TCS,
+include the site materials and trees as well as the terrain.
 
-Which analyses take it: the four solar analyses and UTCI and TCS. Wind and PWC take no `ground_geometry`.
+SDK 1.0 defaults to `as-is`. Set `terrain_alignment="auto-align"` for buildings at z = 0.
+For thermal requests in Python 1.0, set both terrain fields after `from_weatherfile_payload`.
+In 1.3 you can put them in the [base request](07-thermal-comfort-utci.md).
+
+The four solar analyses, UTCI and TCS take terrain. Wind and PWC take no `ground_geometry`.
+For room models, see [energy balance](12-interior-energy-balance.md).
 
 ## `terrain_alignment`
 
@@ -37,8 +40,7 @@ Which analyses take it: the four solar analyses and UTCI and TCS. Wind and PWC t
 | `"assume-aligned"` | Checks only. A base outside terrain -1.5 to +1.0 m refuses the job (422, with the offenders) | You want a mismatch to fail loud |
 
 No mode moves the sensors: with terrain, the grid always drapes onto it. The modes change what happens to the solids.
-Do not compare modes by their mean: a small change of the mean can hide large changes on many
-facades. Compare per surface.
+Compare individual surfaces. A small change in the mean can hide large changes on some facades.
 
 ## Results on the ground, with terrain
 

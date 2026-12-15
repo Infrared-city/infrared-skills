@@ -18,7 +18,7 @@ Codex CLI, Copilot, and Windsurf agents that read this file must also load SKILL
 
 - Recipes live in `cookbook/notebooks/`, `cookbook/scripts/`, and `cookbook/apps/`. Read `INFRARED_API_KEY` from the environment. Never hardcode it.
 - Each reference under `plugins/infrared/skills/use-infrared/references/` is self-contained and short.
-- `SKILL.md` is only a router (about 60 lines). Guidance reads as experience and reasons, not lists of prohibitions. Nothing project-specific. Put depth in `references/`.
+- `SKILL.md` is the router (about 100 lines). Guidance reads as experience and reasons, not lists of prohibitions. Keep a firm "never" only where breaking it is severe or hard to undo (a frozen host UI, money spent, leaked keys, a plausible wrong result), and give the reason. Nothing project-specific. Put depth in `references/`.
 - Link to the docs site (<https://infrared.city/docs/sdk/>). Do not copy API detail into this repo.
 - Every file is 400 lines or fewer. Split larger files.
 - Run code for real before you commit. Call `preview_area` first, and read the cost.

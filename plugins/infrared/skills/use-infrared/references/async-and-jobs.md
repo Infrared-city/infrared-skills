@@ -1,5 +1,10 @@
 # Long runs: save, resume, retry, webhooks
 
+## Contents
+
+- [Call options](#which-call) · [Progress](#the-blocking-call-with-progress) · [Resume a run](#run-ids-and-resume)
+- [Billing](#idempotency-what-is-billed) · [Webhooks](#webhooks)
+
 Most apps need only `run_area_and_wait` (`runAreaAndWait`). It tiles, uploads, submits,
 polls and merges. Read this page when a run must survive a restart, a deploy or a closed tab.
 
@@ -16,7 +21,7 @@ guide chapter "Cost and retry" in <https://infrared.city/docs/sdk/1.0/sdk.md>.
 | Run must survive a process restart | `run_area(...)`, save the schedule, then `check_area_state` and `merge_area_jobs` |
 | You want a push when a job ends | `webhook_url=` on either call, plus your own receiver |
 
-Do not write your own poll loop around single jobs. The SDK asks for the status of up to
+The SDK asks for the status of up to
 50 jobs in one request and backs off on 429 and 5xx. Your own loop only adds requests.
 
 ## The blocking call, with progress
@@ -36,9 +41,9 @@ except AreaRunError as exc:                                 # a tile failed twic
     print(len(exc.failed_jobs), "job(s) failed")
 ```
 
-- A failed tile is sent again one time (`retries=1`). Do not wrap the call in a second retry loop.
+- A failed tile is sent again one time (`retries=1`). A second retry loop can start a new run.
 - `AreaTimeoutError` (after `area_timeout`, default 3600 s) carries `exc.area_state`.
-  The jobs continue to run and are billed. Do not send the run again. Resume it (below).
+  The jobs continue to run and are billed. Use the schedule to resume the run.
 
 ## Run ids and resume
 
@@ -90,12 +95,10 @@ TypeScript has the same steps: `runArea`, `checkAreaState`, `mergeAreaJobs`,
 
 ## Idempotency: what is billed
 
-- Each job has an idempotency key. If a submit gets no answer, the SDK sends the same key
-  again, and the server returns the job that it has. You do not pay two times.
-- A failed or refused job gets a new key on a retry. That is a new, billed job.
-- The server keeps the jobs of a run only for a short time (see [saved-city](saved-city.md), "Price, cache and repeats"). Cache in your app:
-  hash every input and reuse the stored result
-  ([recipes/persistence-and-users.md](recipes/persistence-and-users.md)).
+- If a submission loses its reply, the SDK can send the same key again to find the accepted job.
+- A retry of a failed or refused job uses a new key and can incur a new charge.
+- Check [repeat billing](saved-city.md#price-cache-and-repeats) and
+  [save results in your app](recipes/persistence-and-users.md).
 - **HTTP 402 (no credits):** the SDK stops the submit and sets
   `schedule.submission_abort_status = 402`. Tiles that it sent before can still run and bill.
   Add credits, then use `retry_from=schedule`.
@@ -129,7 +132,7 @@ async def infrared_hook(request: Request) -> dict:
 ```
 
 - One event for each job. A run of 3 analyses over 20 tiles sends 60 events in a short burst.
-  Buffer them, then call `check_area_state` one time for the schedule. Do not merge per event.
+  Buffer them, then call `check_area_state` one time for the schedule. Merge when the run finishes.
 - A delivery can come two times. Make the handler idempotent: store the `webhook-id` header.
 - With `run_area_and_wait`, `webhook_url` only adds events. The call still blocks.
 

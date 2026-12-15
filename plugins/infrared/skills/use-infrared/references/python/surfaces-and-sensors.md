@@ -1,5 +1,10 @@
 # Python: values on facades, roofs and your own points
 
+## Contents
+
+- [Facades and roofs](#facades-and-roofs) · [Sensor points](#your-own-sensor-points) · [Terrain](#terrain-and-context-shade)
+- [Limits](#limits)
+
 By default the values sit on a 1 m ground grid. You can move the sensors:
 
 | You set | Sensors land on | Comes back as |
@@ -9,7 +14,7 @@ By default the values sit on a 1 m ground grid. You can move the sensors:
 | `sensor_points` | exactly the points you give | `{"output": [...]}`, one value per point |
 
 Only four analyses take facade and point sensors: solar radiation, sky view factor,
-direct sun hours and daylight availability. UTCI, TCS and wind do not.
+direct sun hours and daylight availability.
 You cannot use `analysis_surfaces` and `sensor_points` in one request.
 
 Docs: [Facade and roof runs](https://infrared.city/docs/sdk/1.0/sdk.md) (chapters "Facade and roof runs" and
@@ -59,12 +64,12 @@ for building_id, agg in result.aggregates["buildings"].items():
 ```
 
 A surface at exactly 0.0 is real data (a party wall, a light well). It is not a gap.
-A cell with no value is NaN. Never fill NaN with zero.
+A cell with no value is NaN. Keep NaN separate from valid zeros.
 Large faces at 0 can also come from overlapping solids: [../geometry-pitfalls.md](../geometry-pitfalls.md).
 
 ### Draw it fast: render buffers
 
-Do not build one mesh per cell. The render buffers are a few flat arrays that deck.gl,
+One mesh per cell slows drawing. The render buffers are a few flat arrays that deck.gl,
 three.js or raw WebGL read directly.
 
 ```python
@@ -73,7 +78,7 @@ print(buffers.values.dtype, buffers.values.shape, buffers.value_min, buffers.val
 ```
 
 The buffers hold the outline triangles, the frames, one value per cell, and one validity bit
-per cell. Test the validity bit. Do not test the value: a cell with no value holds 0.
+per cell. Test the validity bit. Zero can mean a missing cell or a real value.
 Use one colour scale for roofs and facades. Save a layout once per geometry to draw later:
 see `FacadeLayout` and `attach_values` in the guide chapter "Draw facade and roof results fast".
 
@@ -95,7 +100,7 @@ print(out["output"])                               # one value per point, same o
 
 ## Terrain and context shade
 
-Terrain goes in `ground_geometry`, never in `buildings`. The ground grid then drapes onto it.
+Use `ground_geometry` for terrain. The ground grid then drapes onto it.
 Without `ground_geometry`, the ground is a flat plane at z = 0, with no error.
 `context_geometry` holds far objects that only cast shade. In 1.0 it reaches 128 m past a tile.
 An object inside the analysed tile goes in as a building, not as context: in SDK 1.3 the tile and

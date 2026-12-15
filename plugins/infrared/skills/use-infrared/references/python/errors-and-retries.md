@@ -1,5 +1,11 @@
 # Python: errors, retries and cost safety
 
+## Contents
+
+- [SDK checks](#what-the-sdk-does-for-you) · [Catch errors](#catch-errors-at-the-right-layer) · [Exceptions](#exceptions)
+- [HTTP codes](#http-codes-you-can-meet) · [Warnings](#warnings) · [Resume a run](#retry-a-partial-run)
+- [Cost](#cost-rules)
+
 Failures come in three layers: a bad input (before any job), a transport problem (HTTP), and a job
 that fails on the server. Catch each layer where your retry rule fits.
 
@@ -11,10 +17,8 @@ Docs: [Cost and retry](https://infrared.city/docs/sdk/1.0/sdk.md) (chapter "Cost
 
 - **Bad input fails before you pay.** A request is checked when you build it (pydantic).
   A polygon is checked at `preview_area` and at the run.
-- **No double bill.** Each job has an idempotency key. If a submit gets no answer, the SDK sends
-  the same key again. A send that never left the machine is retried calmly before failing with its
-  cause. The server returns the job it already has. A job that failed on the server is refunded
-  automatically (as a separate ledger row) and retried as a new job.
+- **Lost reply.** The SDK retries the submission with the same key so the server can
+  return the existing job. Retrying a failed tile creates a new job.
 - **One retry round.** `run_area_and_wait(..., retries=1)` sends the failed tiles again one time.
   Use `retries=0` to turn it off.
 - **No map with holes.** If a tile still fails, the call raises `AreaRunError`.
@@ -90,9 +94,9 @@ except JobFailedError as exc:
 | `AreaRunError` | A tile failed after the retry (`failed_tiles`, `failed_jobs`) | Read the tile errors, fix, run again |
 | `AreaTimeoutError` | `area_timeout` passed (`area_state`) | Raise the timeout, or use `run_area` and check later |
 | `PartsRunError` | An interior run in parts failed (`schedule`) | `run_and_wait(request, retry_from=exc.schedule)` |
-| `JobFailedError` | One job failed on the server (`job_id`, `error_message`) | Read the message. Do not retry blind |
+| `JobFailedError` | One job failed on the server (`job_id`, `error_message`) | Read the message before you retry |
 | `JobSubmitError` | Submit failed (`status_code`, `retry_after`) | See the HTTP table |
-| `AmbiguousSubmitResponseError` | The submit answer was unclear | The SDK never resends it: check `uncertain_submissions` |
+| `AmbiguousSubmitResponseError` | The submit answer was unclear | Check `uncertain_submissions` |
 | `ResultsDownloadError` | A download failed | Usually network. Try once or twice more |
 | `WeatherServiceError` | Weather catalog failed (`retry_after`) | The SDK already retried 3 times |
 | `EpwParseError`, `WeatherModelInputsError` | Bad EPW, or the weather cannot feed the model | Use an hourly EPW with 8760 rows |
@@ -105,7 +109,7 @@ Base class of all job errors: `InfraredJobError`. The big-payload errors are not
 
 | Code | Cause | Action |
 |---|---|---|
-| 401, 403 | Bad or missing key | Fix `INFRARED_API_KEY`. Never loop |
+| 401, 403 | Bad or missing key | Fix `INFRARED_API_KEY` before retrying |
 | 402 | No credits | The SDK stops sending tiles. Tiles sent before may still run and bill. Add credits, then retry |
 | 413 | Request over 64 MiB | Weld meshes, simplify, or cut the area |
 | 422 | The server refused the input | Read the message (below) |
@@ -135,8 +139,7 @@ bill once. (Note: `retry_from` on schedules saved by older SDKs is refused with 
 ```python
 schedule = client.run_area(request, polygon, buildings=buildings,
                            on_accepted=lambda job_id, tile: print("accepted", tile))
-# ... wait for the jobs, for example with client.run_area_and_wait on the same request,
-# or check client.check_area_state(schedule) from time to time ...
+# Check the existing jobs with client.check_area_state(schedule).
 # schedule = client.run_area(request, polygon, buildings=buildings, retry_from=schedule)
 # result = client.merge_area_jobs(schedule)
 ```
@@ -144,13 +147,13 @@ schedule = client.run_area(request, polygon, buildings=buildings,
 If you interrupt a run (Ctrl-C), the exception has a `partial_schedule`. Pass it as `retry_from`.
 In TypeScript, `AreaTimeoutError` and `AreaRunAbortedError` carry `partialSchedule`. In .NET, use
 `AreaSchedule.ToJson` / `FromJson`.
-A tile whose submit outcome is unknown sits in `uncertain_submissions`. The SDK never resends it.
+A tile whose submit outcome is unknown sits in `uncertain_submissions`. Check its status before a new submission.
 
 ## Cost rules
 
-- Preview first, with the same `payload=` as the run. Price from `would_bill_jobs`.
+- Preview first, with the same `payload=` as the run. Check the price as well as `would_bill_jobs`.
 - One job is one tile for one analysis (one batch for facades, one part for daylight factor).
-- There is no result store you can read. The server keeps the jobs of a run for a short time (see [saved-city](../saved-city.md), "Price, cache and repeats"). A repeat inside that time is not billed. After it, the same run bills again.
+- Check [job retention and repeat billing](../saved-city.md#price-cache-and-repeats).
 - Several analyses on the same grid family share the geometry uploads.
   That saves time. It does not change the job count.
-- Do not send a run again after a crash before you check what the first one did.
+- After a crash, check the accepted jobs before you start another run.

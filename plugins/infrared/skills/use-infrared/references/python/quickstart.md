@@ -11,10 +11,10 @@ This page shows the shape of the code. For each call, the docs page has the full
 ```bash
 pip install infrared-sdk                 # Python 3.9 or later
 pip install "infrared-sdk[geodata]"      # only to read public buildings, trees and ground
-export INFRARED_API_KEY=...              # the client reads this variable
+export INFRARED_API_KEY=...              # the client reads this; never put the key in code, a repo or a log
 ```
 
-Never write the key in code or in a repository.
+Load the key from your environment so that you can share the script safely.
 
 ## One run, end to end
 
@@ -45,7 +45,7 @@ client = InfraredClient()
 request = SvfModelRequest(analysis_type=AnalysesName.sky_view_factors)
 
 # 5. Preview first. It is free: it sends no job (1.3 reads the price list over the network).
-preview = client.preview_area(polygon, payload=request)
+preview = client.preview_area(polygon, payload=request, buildings=buildings)
 print(preview.would_bill_jobs, preview.estimated_cost_tokens)
 
 # 6. Run. The SDK tiles the area, uploads, polls and merges for you.
@@ -76,11 +76,10 @@ Use a fixed colour scale per analysis, so two runs stay comparable. See
 
 ## Rules that save you a run
 
-- Always read results with `physical_grid()`. Never read `merged_grid` directly:
-  its stored type changes with the analysis.
-- Use `result.bounds` to place the picture on a map. Do not compute the extent yourself.
-- Call `preview_area` with the same `payload=` as the run. Price from `would_bill_jobs`.
-- A failed tile never gives a map with holes. The call raises `AreaRunError`.
+- Use `physical_grid()` for values. The stored type of `merged_grid` varies by analysis.
+- Place the image with `result.bounds`. The grid can extend past the polygon.
+- Preview the same inputs and check the price as well as the job count.
+- If a tile still fails after retries, the call raises `AreaRunError`.
   See [errors-and-retries.md](errors-and-retries.md).
 - To run several analyses on one geometry, pass a list as the first argument.
   You get a list of results in the same order.
@@ -89,9 +88,9 @@ Use a fixed colour scale per analysis, so two runs stay comparable. See
 
 | You want | Read |
 |---|---|
-| Your buildings, trees and ground | [own-data.md](own-data.md) |
+| Your buildings, trees and ground | [Model inputs and footprint extrusion](../byo-inputs.md#extrude-a-footprint-in-python) |
 | Weather, UTCI, solar radiation, a year or winter window | [weather-and-time.md](weather-and-time.md) |
 | Values on facades, roofs or your own points | [surfaces-and-sensors.md](surfaces-and-sensors.md) |
 | Rooms: daylight factor, energy balance | [interior.md](interior.md) |
 | Errors, retries, no credits | [errors-and-retries.md](errors-and-retries.md) |
-| Each analysis: parameters and how to read it | [../analyses/](../analyses/01-wind-speed.md) |
+| Each analysis: parameters and how to read it | [Analysis guide](../analyses-at-a-glance.md) |

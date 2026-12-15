@@ -34,4 +34,4 @@ hourly room model, and its results are not comparable with the monthly 1.0 resul
 ## Rules
 
 - Keep one building whole. A single storey sent alone loses heat through its slabs.
-- Screening grade, not a bill. The guide chapter on energy balance lists every name, unit and default.
+- Use the result to compare designs. The older monthly method in the public guide uses different inputs.

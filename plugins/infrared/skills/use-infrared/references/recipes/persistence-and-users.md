@@ -1,8 +1,14 @@
-# Recipe: many users, stored runs, no double bills
+# Give users access to stored runs
 
-Use this page when more than one person uses your app. It adds four things to a working
-app: sign-in, a run limit per user, stored results, and a cache, so that the same inputs
-are never billed twice.
+## Contents
+
+- [Setup](#the-rules) · [Tables](#the-tables) · [Cache key](#the-cache-key)
+- [Start a run](#start-a-run-check-reserve-run-store) · [Browser](#the-browser-app-proxy-version) · [Storage](#storage-pick-one-path)
+- [Sign-in](#sign-in) · [Payments](#payments-optional) · [Pitfalls](#pitfalls)
+- [Checks](#check-before-you-call-it-done)
+
+Add sign-in, a run limit per user and stored results. When the same user
+submits the same inputs again, the app can return a saved run.
 
 Start from one of the two app shapes. This page adds storage and users to both.
 
@@ -19,12 +25,10 @@ Guide chapter "Serve many users": <https://infrared.city/docs/sdk/1.0/sdk.md>.
    *your* app; the proxy or the service adds the key.
 2. **Check the user before every billed call.** The proxy or `POST /runs` checks the sign-in
    and the user's quota. Preview is free: allow it more often.
-3. **Cache by input hash.** The server keeps jobs only for a short time (see [saved-city](../saved-city.md), "Price, cache and repeats"). After that the same run is billed again.
-   Hash every input, and return the stored run for a known hash.
-4. **Store the result, not the job.** Job results expire on the server. Save the merged
-   result in your own storage when the run is done.
-5. **Charge from the preview.** Reserve `would_bill_jobs` credits before the run. Give them
-   back if the run fails.
+3. **Cache by input hash.** Include all inputs and check access before returning a stored run.
+4. **Save the merged result.** See [server job retention](../saved-city.md#price-cache-and-repeats).
+5. **Check the price with preview.** This example uses one app credit per job.
+   Infrared prices vary by analysis. Refund app credits if the run fails.
 
 ## The tables
 
@@ -99,8 +103,7 @@ def input_hash(request, polygon: dict, buildings=None, vegetation=None,
   the polygon and the analysis, and store the fetched buildings with the run.
 - Round coordinates to a fixed precision before you hash, if your front end can send
   `16.3710000001` for the same point.
-- A failed run must not block a retry: delete its row, or allow a new row when the old one
-  has `status = "failed"`.
+- Allow a new attempt after a failed run. Check the original job IDs first.
 
 ## Start a run: check, reserve, run, store
 
@@ -205,10 +208,10 @@ class S3Blobs:
 
 ## Sign-in
 
-Use a provider. Do not write password code for a demo.
+Use a sign-in provider to handle passwords.
 
 - **Supabase:** magic link from the front end; verify the JWT in your API with the project's
-  JWKS (`PyJWT` with `PyJWKClient`). Never trust a `user_id` sent by the browser.
+  JWKS (`PyJWT` with `PyJWKClient`). Read `user_id` from the verified token.
 - **Clerk, Auth0, Auth.js:** the same shape: verify the token on each request, then read
   the user id from it.
 - **One-machine demo:** one shared password in an environment variable is enough.
@@ -231,7 +234,7 @@ make the handler idempotent with a unique key on the payment id.
 - Charging per tile in your UI but per job in the ledger: always use `would_bill_jobs`.
 - A retry loop around `run_area_and_wait`: the SDK already retries. A second loop can pay twice.
 - In-place edits of a JSON column are not seen by SQLAlchemy. Assign a new value, or use `MutableDict`.
-- Error text from the SDK can hold details that users must not see. Log it; send a short message.
+- SDK errors can contain private details. Remove them from logs and show a short message.
 
 ## Check before you call it done
 

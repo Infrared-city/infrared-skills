@@ -18,7 +18,7 @@ Each text starts with a code, then a colon.
 | `INSTALLATIONS_WIND_NOT_MODELLED` | UTCI or TCS with sails, meshes or screens: the pieces change the radiation, not the wind. The wind is the weather-file wind. Normal; say it in the report. |
 | `ROOF_MATERIAL_ADVANCED_ONLY` | `roof-material` was sent with `physics` = `standard`. It was ignored. Use `advanced` (default in 1.3), or remove it. |
 | `PHYSICS_TIER_RETIRED` | A retired `physics` value ran as `standard`. |
-| `TREE_SIZE_DEFAULTED` | A tree had no `height` or `crownDiameter`; defaulted to 6 m / 4 m before any job. |
+| `TREE_SIZE_DEFAULTED` | In 1.3 a tree had no `height` or `crownDiameter`; defaulted to 6 m / 4 m before any job. |
 | `INSTALLATIONS_NOT_SUPPORTED`, `LAYER_NOT_SUPPORTED` | Layer or installation group not supported by the target model (dropped before run). |
 | `MATERIAL_FIELD_UNKNOWN`, `MATERIAL_INVALID`, `MATERIAL_KEY_MISSPELT`, `MATERIAL_PRESET_MISSING`, `MATERIAL_ROOF_PRESET_ON_FACADE` | SDK pre-submit material gate warnings (model-dependent warnings carry a `<model>: ` prefix). |
 
@@ -39,7 +39,7 @@ For thermal comfort the server checks the weather at accept. It refuses, and doe
 - all air temperature values, or all humidity values, are null;
 - the `utci-output` value is unknown.
 
-Do not retry the same input. Fix the series (use `from_weatherfile_payload` with the same `TimePeriod`).
+Fix the series before you retry (use `from_weatherfile_payload` with the same `TimePeriod`).
 
 ## Installations
 
@@ -54,13 +54,13 @@ give no sensors. Wind drops them with a warning.
 
 ## Physics tiers (SDK 1.3 preview)
 
-`physics` defaults to **`advanced`** (roof material and ground afterglow after sunset, same price as `standard`). Pass `physics=None` to opt out to `standard`, or `physics="advanced-wind"` to add local wind (higher cost, 12-hour UTC cache bucket). `advanced-moist` is the old name of `standard`. `v1` and `detail` are retired: they run as `standard` with `PHYSICS_TIER_RETIRED`.
+`physics` defaults to **`advanced`** (roof material and ground afterglow after sunset, same price as `standard`). Pass `physics=None` to opt out to `standard`, or `physics="advanced-wind"` to add local wind (about 5x the price per job, check the price preview). `advanced-moist` is the old name of `standard`. `v1` and `detail` are retired: they run as `standard` with `PHYSICS_TIER_RETIRED`.
 
 ## Silent traps (check before reporting)
 
 - A `light-paint` facade in UTCI: only the cooler wall counts; reflected sun on people is not modelled.
 - `physics="advanced"` in a daytime window: almost the same grid as `standard` (its gain is evening/night afterglow and roof materials).
 - An irrigated lawn on top of an asphalt layer that covers the same area: the lawn can be lost. Cut the asphalt around the lawn.
-- Repeat billing window: ~24 h for most models, **12 h UTC (`00:00–12:00` / `12:00–24:00`)** for PWC and `advanced-wind` thermal runs.
+- Check [job retention and repeat billing](saved-city.md#price-cache-and-repeats).
 - Swapped lat/lon: out-of-range latitudes raise `PolygonValidationError` before any job; in-range swaps emit `NO_BUILDINGS_AT_PLACE`. Still verify `result.bounds`.
 - Air temperature in Fahrenheit: the run works; UTCI hours are clamped with `UTCI_INPUT_OUT_OF_RANGE`. Use degrees C.

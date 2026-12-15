@@ -1,5 +1,12 @@
 # Making results look good on geometry
 
+## Contents
+
+- [Decode values](#0-read-values-with-the-helper) · [Scale](#1-auto-scaling-to-the-grids-own-minmax) · [Masks](#2-masked-cells-rendered-as-zero)
+- [Facade colours](#3-giving-facades-their-own-scale) · [Rendering options](#4-picking-a-rendering-route-and-paying-for-the-wrong-one) · [Classes](#5-a-continuous-colormap-on-categorical-output)
+- [Colour maps](#6-rainbow-colormaps-and-the-wrong-kind-of-scale) · [North and bounds](#7-north-down-and-hand-derived-extents) · [SDK images](#8-the-shortcut-let-the-sdk-draw-it)
+- [Terrain](#9-drawing-a-terrain-draped-grid-in-3d) · [Checks](#checklist-before-you-ship-a-render)
+
 Read this before your first render. Every trap below produces a picture that *looks* like a
 result: plausible enough to screenshot, wrong enough to mislead. None of them are model problems.
 
@@ -7,7 +14,7 @@ The Infrared platform renders the same results. This page shows what it does dif
 Grid rules: [../interpretation/grid-conventions.md](../interpretation/grid-conventions.md).
 The cookbook notebooks use `cookbook/notebooks/ir_plot.py`; the TypeScript apps use the same rules.
 
-## 0. Read values with the helper, never the raw array
+## 0. Read values with the helper
 
 The stored type of a result can differ by analysis and can change. A raw read gives wrong
 numbers or raw bits. Always decode with the helper first:
@@ -18,7 +25,7 @@ numbers or raw bits. Always decode with the helper first:
 | Facades and roofs | `result.columns.physical_values()`, `result.columns.render_buffers()` | `surfaceRenderBuffers(columns)` |
 | Legend range | `legend_range(result)`, `shared_legend_range([...])`, `registry_fixed_range(type)` | `legendRange`, `sharedLegendRange`, `registryFixedRange` |
 
-Decode one time and cache the array. Do not decode on each mouse move.
+Decode once. Reuse the array when the pointer moves.
 
 ---
 
@@ -57,7 +64,7 @@ plt.colorbar(label=unit)
 ```
 
 Wind has an **open** top bound: values above the top take the last colour, and the legend
-says "> 20". Clamp out-of-range values to the end colours. Never leave them without colour.
+says "> 20". Clamp out-of-range values to the end colours. A blank cell suggests missing data.
 Pedestrian wind comfort is categorical: see section 5.
 
 **Exception: difference plots.** Deltas go negative. See section 6.
@@ -116,7 +123,7 @@ vmin, vmax = result.min_legend, result.max_legend      # one scale for the whole
 ```
 
 A facade-only rescale is allowed as a deliberate and labelled exception ("facades only, 5th to 95th
-percentile"). Never silent.
+percentile").
 
 ---
 
@@ -187,8 +194,7 @@ valid = grid[~np.isnan(grid)]
 class_e_share = (valid == 4).mean()          # NOT np.nanmean(grid == 4)
 ```
 
-Draw wind comfort as discrete classes: one colour per class, a stepped legend, never a
-gradient. Wind speed is continuous and gets a gradient.
+Give each wind comfort class one colour and use a stepped legend. Wind speed is continuous and gets a gradient.
 
 ---
 
@@ -304,7 +310,7 @@ footprints (§2 covers masked cells).
 ## Checklist before you ship a render
 
 - [ ] Colour bounds come from a fixed per-analysis domain or a shared range for runs that you compare
-- [ ] Masked cells are `NaN` and transparent — never `0`
+- [ ] Masked cells are `NaN` and transparent. Valid zeros keep their colour.
 - [ ] Roofs and facades on one scale; any exception is labelled on the image
 - [ ] `emit_cell_tris=True` only for the building or export that needs exact cells
 - [ ] Categorical analyses get a discrete colormap + a class legend, and no averaged indices

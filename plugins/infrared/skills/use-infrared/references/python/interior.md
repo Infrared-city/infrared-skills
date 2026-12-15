@@ -1,5 +1,10 @@
 # Python: rooms (daylight factor and energy balance)
 
+## Contents
+
+- [Nested entities](#the-one-trap-nested-entities) · [Daylight factor](#daylight-factor-a-room) · [Large floors](#large-floors-run-in-parts)
+- [Energy balance](#energy-balance-sdk-13)
+
 Two models for rooms. Both are Beta. One building: `client.analyses.run_and_wait(request)`.
 SDK 1.3 also runs both on an area with `run_area_and_wait` (see "Energy balance" below).
 
@@ -114,4 +119,4 @@ The result is the energy **need** (kWh), not delivered energy: no boiler, heat p
 efficiency applies. Your own rooms: `analytical_model=` (for example `read_gbxml("office.xml")`).
 Settings: `energy_settings=EnergySettings(construction_preset=..., use_preset=...)`;
 `list_energy_presets()` lists the presets. `preview_area` gives a rough price; `exact=True` the exact one.
-The guide chapter on energy balance lists all names and defaults.
+See [hourly energy balance](../analyses/12-interior-energy-balance.md) for the 1.3 inputs.

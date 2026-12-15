@@ -1,5 +1,10 @@
 # Showing facade and roof results on your own model
 
+## Contents
+
+- [Columns](#the-result-columns) · [Render buffers](#route-1-render-buffers-default-for-a-viewer) · [Textures](#route-2-textures-per-surface-bim-tools-engines)
+- [Outlines](#exact-outlines) · [Orientation](#orientation) · [Display](#display)
+
 How to draw the result of an `analysis_surfaces` run on the geometry you sent: in a web viewer,
 a BIM tool or a game engine. Request fields: [analyses/09-facade-terrain.md](analyses/09-facade-terrain.md).
 Call code: [python/surfaces-and-sensors.md](python/surfaces-and-sensors.md).
@@ -33,7 +38,7 @@ for deck.gl, three.js or WebGL: outline triangles in cell units, `frames`, `dims
 cell, one validity bit for each cell, an `anchor` for the model transform, and `valueMin` and `valueMax`.
 The shader finds the cell from the outline point. No mesh for each cell.
 
-- Test the **validity bit**. A cell with no value holds 0 and a clear bit. Values are never NaN there.
+- Test the **validity bit**. A cell with no value holds 0 and a clear bit. A NaN test misses these cells.
 - Draw both faces of every frame.
 - Keep one run to one site so the corners stay accurate.
 - Save the layout (frames and outline) once for each geometry (`FacadeLayout.to_bytes`) and the values
@@ -90,7 +95,7 @@ normal /= np.linalg.norm(normal)
 print(bearing(normal), "deg")
 ```
 
-A facade has `|n_z| <= 0.5`. Do not sort facade from roof by `v_axis[2]` alone.
+A facade has `|n_z| <= 0.5`. The value of `v_axis[2]` alone can give the wrong class.
 Check the normals with a sun-hours run in summer: the area-weighted mean should fall in the order that you expect for the facing (south highest, north lowest in the northern hemisphere).
 
 ## Display

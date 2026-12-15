@@ -1,13 +1,18 @@
 # Grid conventions (the one home for helper and grid rules)
 
-Every area analysis returns an `AreaResult`. The same rules hold for wind, solar and thermal.
+## Contents
+
+- [Decode values](#always-read-through-the-helper) · [Cell values](#what-each-cell-means) · [Grid](#the-grid)
+- [Plot bounds](#plot-bounds-fix-them-for-each-analysis) · [Compare scenarios](#compare-scenarios) · [GeoTIFF](#export-to-geotiff)
+
+Ground grid runs return an `AreaResult`. The same rules hold for wind, solar and thermal.
 
 ## Always read through the helper
 
 The server stores each result in a compact type. The raw array keeps that type. The stored type can
 differ by analysis and by run, and it is not the real value (it can be scaled or half-float bits).
 
-Do not read `merged_grid` for values. Always read with `physical_grid()`, `has_value()` and
+Decode the stored data with `physical_grid()`, `has_value()` and
 `render_buffers()`. In TypeScript, use `areaGridValuesF32`. The helpers give real values.
 
 | | Python | TypeScript |
@@ -50,8 +55,8 @@ Per-analysis classes: [wind-results.md](wind-results.md), [solar-results.md](sol
 | Extent | `result.bounds` = (west, south, east, north) of the real grid |
 
 The grid is padded north and east when the polygon is not a multiple of the tile step.
-Always place an overlay with `result.bounds`. Do not rebuild the extent from tile counts.
-Do not crop the image to the polygon: the NaN cells give the overlay its true shape.
+Place the full overlay with `result.bounds`. Keep the NaN cells around the polygon.
+Cropping the image can shift it relative to the map.
 
 Mask NaN before every statistic:
 
@@ -91,7 +96,7 @@ improved = (delta < 0).sum() / np.isfinite(delta).sum()           # when lower i
 
 - Same polygon, same weather file and `TimePeriod`, same analysis parameters.
 - Change only the layer that the redesign touches.
-- Plot the delta with a diverging map centred on zero. Do not use the legend range for a delta.
+- Plot the delta with a diverging map centred on zero. Give the delta its own range.
 
 ## Export to GeoTIFF
 

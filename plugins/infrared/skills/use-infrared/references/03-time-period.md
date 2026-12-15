@@ -33,7 +33,7 @@ range. So direct sun hours sums over days x hours.
 
 A window across the new year is **one** `TimePeriod`: `start_month=12 ... end_month=2` keeps
 December, January and February (990 hours at 08 to 18 h). The values come in file order:
-January first. Do not split it. A full-year window is normal for pedestrian wind comfort.
+January first. Keep the winter window together. A full-year window is normal for pedestrian wind comfort.
 
 ## Which analyses use it
 
@@ -44,7 +44,7 @@ January first. Do not split it. A full-year window is normal for pedestrian wind
 | solar radiation | yes | direct and diffuse radiation |
 | UTCI, TCS | yes (dark hours allowed) | 7 columns |
 | pedestrian wind comfort | yes (to cut the weather) | wind speed and direction lists |
-| energy balance (interior) | no (one year) | 2 or 4 series |
+| [Energy balance](analyses/12-interior-energy-balance.md) (1.3) | Full year | Hourly weather for the year and the site location |
 
 ## Pitfalls
 
@@ -59,4 +59,4 @@ January first. Do not split it. A full-year window is normal for pedestrian wind
 - `TimePeriod` is frozen. Build a new one to change it.
 - Impossible dates (31 April, 30 February) raise at construction. A window across the new year is valid.
   29 February is accepted.
-- A gap in your EPW inside the window is an error before you pay. The SDK never fills a gap.
+- A gap in your EPW inside the window is an error before you pay. Supply the missing readings before the run.

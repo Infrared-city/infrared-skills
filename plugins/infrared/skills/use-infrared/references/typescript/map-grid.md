@@ -1,5 +1,10 @@
 # Map app: ground grid on MapLibre + deck.gl
 
+## Contents
+
+- [Setup](#setup-in-the-browser) · [Preview and run](#preview-then-run) · [Draw the grid](#draw-the-grid-with-bitmaplayer)
+- [Legend](#legend-and-units) · [Other analyses](#other-analyses)
+
 Runnable app: [cookbook/apps/map-grid](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/map-grid)
 (Vite + TypeScript, no framework). Copy it, then change the analysis and the area.
 API detail: [Results and legend](https://infrared.city/docs/sdk/1.0/api/typescript/results-and-legend/),
@@ -33,11 +38,12 @@ const client = new InfraredClient({
 
 ```ts
 const polygon = { type: "Polygon", coordinates: [ring] };     // ring: [lon, lat][] , closed
-const p = await client.previewArea(polygon, { analysisType: "sky-view-factors" }); // free, no job (reads price list)
+// SDK 1.3. Use your meshes if available. This example fetches public buildings.
+const buildings = await client.buildings.getBuildingsInArea(polygon, { analysisType: "sky-view-factors" });
+const p = await client.previewArea(polygon, { payload: { analysisType: "sky-view-factors" }, buildings, exact: true });
 status(`${p.tileCount} tile(s), about ${p.estimatedCostTokens} tokens`);           // show before Run
 
-// On Run. Own meshes first; public buildings are the fallback.
-const buildings = await client.buildings.getBuildingsInArea(polygon, { analysisType: "sky-view-factors" });
+// Continue when the user selects Run.
 const result = (await client.runAreaAndWait({ analysisType: "sky-view-factors" }, polygon, {
   buildings,
   maxTokens: Math.ceil((p.estimatedCostTokens ?? 0) * 1.2),
@@ -48,7 +54,7 @@ const result = (await client.runAreaAndWait({ analysisType: "sky-view-factors" }
 In SDK 1.3, pass `maxTokens` to cap spend (`maxTilesOverride` is deprecated; on SDK 1.0, runs over 100
 tiles require `maxTilesOverride`). Pass `exact: true` to `previewArea` for an exact plan.
 
-## Grid → image → BitmapLayer
+## Draw the grid with BitmapLayer
 
 ```ts
 const [rows, cols] = result.gridShape;
@@ -70,7 +76,7 @@ new BitmapLayer({
 });
 ```
 
-- Use the flat `[w, s, e, n]` bounds. Do not pass four corners.
+- Pass the bounds as a flat `[w, s, e, n]` array.
 - Check alignment: the NaN holes must sit on the basemap's buildings.
 - `colour` is your own ramp between the legend bounds (the app has a viridis
   table in `src/ramp.ts`). The SDK has no value-to-colour function.
@@ -101,5 +107,5 @@ while (!(await client.checkAreaState(schedule)).isComplete) await new Promise((r
 const result = await client.mergeAreaJobs(schedule, { strategy: "directional_blend", windDirectionDeg: input.windDirection });
 ```
 
-`mergeAreaJobs` throws when a tile failed: you never get a map with holes. Weather analyses also need `weatherData`,
+`mergeAreaJobs` raises an error if a tile failed. Weather analyses also need `weatherData`,
 `latitude`, `longitude` and `dateFilters` (see [facades-3d.md](facades-3d.md)).

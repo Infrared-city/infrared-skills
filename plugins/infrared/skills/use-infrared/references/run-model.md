@@ -10,7 +10,7 @@ comes back. Every example on the design pages uses the same shape.
 ```bash
 pip install infrared-sdk                       # Python 3.9+
 npm install @infrared-city/infrared-sdk        # TypeScript, Node 18+
-export INFRARED_API_KEY=...                    # never in code, never in a repo, never in a log
+export INFRARED_API_KEY=...                    # load from your secret store
 ```
 
 The default base URL is **production**: `https://api.infrared.city/v2`. It bills your account.
@@ -25,7 +25,7 @@ client = InfraredClient(base_url=os.environ["MY_BASE_URL"])    # or: export INFR
 const client = new InfraredClient({ apiKey: process.env.INFRARED_API_KEY, baseUrl: process.env.MY_BASE_URL });
 ```
 
-- Use the exact URL you were given. Do not add or remove a path such as `/v2`. A wrong URL gives
+- Keep the supplied URL, including its path. A wrong URL gives
   an HTTP 404 or "does not advertise binary transport"; the error names the URL that failed.
 - Before the first run, print the base URL of the client and say it to the user. A run on the
   wrong environment can drop or refuse inputs, for example installations.
@@ -42,26 +42,19 @@ result = client.run_area_and_wait(request, polygon, buildings=..., vegetation=..
 | The request (payload) | `analysis_type`, weather and `time_period`, `physics`, `analysis_surfaces`, `ground_geometry`, `context_geometry`, comfort materials | Fields of the request object |
 | The call | `polygon` (lon/lat), `buildings`, `vegetation`, `ground_materials`, `installations` | Arguments of `run_area_and_wait` (TS options object) |
 
-**`installations` in SDK 1.3:** pass as `installations=` on `run_area` / `run_area_and_wait` (TS `{ installations }`), via `layers={"installations": ...}`, **or** on the request payload — never both at once.
+**`installations` in SDK 1.3:** pass as `installations=` on `run_area` / `run_area_and_wait` (TS `{ installations }`), via `layers={"installations": ...}`, **or** on the request payload. Choose one place.
 
 What the SDK does for you:
 
 1. It cuts the polygon into 512 m tiles and skips empty tiles.
-2. It uploads the geometry one time and sends one job for each tile and analysis.
-   **One job = one tile x one analysis = one billed job.**
+2. For a ground grid, it submits a job for each tile and analysis. Wind tiles overlap.
+   Facade jobs cover [batches of buildings](throughput-and-limits.md).
 3. It polls, downloads and merges. A failed tile is sent again one time; a tile that still fails
-   raises `AreaRunError` (never a map with holes). Server-failed jobs are refunded automatically.
+   raises `AreaRunError`. Server-failed jobs are refunded automatically.
 
-**Cache.** The server keeps results for ~24 hours for most models, and within the current **12-hour
-UTC window (`00:00–12:00` / `12:00–24:00`)** for PWC and `advanced-wind` thermal runs. The same
-request body within that window is a cache hit (no charge, same numbers). To test a change, change
-the body.
-
-**Preview first.** `client.preview_area(polygon, payload=request, buildings=buildings)` (TypeScript:
-`await client.previewArea(...)`) sends no job, reads the public price list over HTTP, and validates
-your inputs. It returns a fast rough estimate by default; pass `exact=True` (`exact: true`) for the
-exact plan (`would_bill_jobs` and `estimated_cost_tokens`). Always pass `payload=`: without it the
-preview prices a wind run.
+**Preview first.** Pass the same payload and layers as the run. Without the payload,
+Python can price a wind grid. See [preview by version](throughput-and-limits.md#check-the-price)
+and [when a repeat costs money](saved-city.md#price-cache-and-repeats).
 
 ## 3. What comes back
 
@@ -74,8 +67,7 @@ preview prices a wind run.
 
 - The grid covers the whole tile, not only your polygon. A small site is a 512 x 512 grid that
   is mostly NaN. NaN = no value (outside the site, or no sensor).
-- Place the grid with `result.bounds` = `(west, south, east, north)` in degrees. Do not compute
-  the extent yourself.
+- Place the grid with `result.bounds` = `(west, south, east, north)` in degrees. The grid can extend past the polygon.
 - Ground cells under buildings can be NaN or 0. Mask them before a mean or a minimum.
 - **Crop to a polygon** (the court, the street) before you report a number. The helper
   `cell_mask(result, polygon)` is in [recipes/compare-and-derive](recipes/compare-and-derive.md).

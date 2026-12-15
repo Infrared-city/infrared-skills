@@ -1,138 +1,53 @@
-# Building fast apps on the SDK
+# Keep an Infrared app responsive
 
-Patterns for an app that serves many users and feels instant. They come from a production
-platform built on the SDK. Link, do not copy: the exact calls are in the docs.
+Measure where the wait occurs. A slow upload, a frozen map and a long
+merge have different remedies. For a small first app, choose a
+[cookbook example](recipes/hackathon-tools.md).
 
-- Guide chapters "Where it runs", "Serve many users" and "Cost and retry":
-  <https://infrared.city/docs/sdk/1.0/sdk.md>
-- Python backend app recipe: [recipes/python-fastapi-app.md](recipes/python-fastapi-app.md)
-- TypeScript: [typescript/quickstart.md](typescript/quickstart.md),
-  [typescript/map-grid.md](typescript/map-grid.md), [typescript/facades-3d.md](typescript/facades-3d.md),
-  [typescript/cloudflare-proxy.md](typescript/cloudflare-proxy.md)
+## Before a run
 
-## 1. One client, one worker, one core
+Show a saved example on first load. Label the site, analysis and period.
+Opening a page then starts no simulation. Replace the sample when the
+user runs their own site.
 
-Make the client once. Start the Rust core once. Do not make a new client for each click.
+Use the same geometry, analysis and settings for preview and run.
+Without the payload, Python can price a wind grid. Preview each analysis
+and check the [price and limits](throughput-and-limits.md).
 
-```ts
-// TypeScript, Node: once per process
-await initializeCore();                       // a second call is safe: the SDK ignores it
-export const client = new InfraredClient({ apiKey: process.env.INFRARED_API_KEY });
-```
+## During a run
 
-In a browser, run the SDK in one Web Worker for each signed-in session (`serveSdkWorker`,
-`createWorkerClient`). The worker does the heavy work. The page stays free.
-End the worker at sign-out and when the user changes. One worker for each identity.
-In Python, keep one `InfraredClient` for each process.
+| Symptom | What happened | What works |
+|---|---|---|
+| Every click uploads the site | Each client starts with an empty upload cache | Reuse one client per process or signed-in session. |
+| A reload uploads unchanged geometry | The browser replaced the worker | Give the client a persistent `geometryUrlStore` in IndexedDB. Clear it at sign-out. |
+| The map freezes during planning | An async call still runs CPU work on the page | Use one [Web Worker](typescript/threads-and-workers.md). |
+| Status checks get HTTP 429 | Several loops poll the same account | Let the SDK batch status checks and wait before retrying. |
+| Memory peaks during a merge | Several large results arrive together | Queue large runs and limit concurrent merges. |
+| A worker stops after submission | A paid job may still be running | Check accepted IDs and the [saved schedule](python/errors-and-retries.md) before a new submission. |
 
-```python
-# Python: module level, not inside a request handler
-client = InfraredClient()
-```
+Group analyses that use the same grid in one call. They can share an
+upload. Each analysis still has its own jobs. See the difference between
+[upload reuse and repeat billing](saved-city.md#price-cache-and-repeats).
 
-A second client holds the geometry again and uses more memory.
+For a server app, the [FastAPI example](recipes/python-fastapi-app.md)
+runs the SDK in a background thread. In a browser, a
+[same-origin proxy](typescript/cloudflare-proxy.md) can check sign-in
+and quota and add the API key. Protect stored geometry URLs as carefully
+as the model files they open.
 
-## 2. Keep the geometry upload links (and clear them at sign-out)
+## After a run
 
-The SDK uploads the geometry of each tile once and reuses the link for every analysis on that tile.
-In Python the links stay in the process memory for about 24 hours.
-In a browser, a reload makes a new worker, which would upload again.
-Give the client a persistent `geometryUrlStore` (IndexedDB) so the same geometry skips the upload,
-also after a reload.
-
-```ts
-const geometryUrlStore = {
-  async get(key: string) { return await idbGet(key); },          // { url, expiresAt } or undefined
-  async set(key: string, url: string, expiresAt: number) { await idbPut(key, { url, expiresAt }); },
-};
-serveSdkWorker({ geometryUrlStore });
-```
-
-The links are read links to your users' geometry. They are secrets. **Delete the store at sign-out.**
-An entry lasts 23 hours. A refused link is uploaded again by the SDK.
-
-## 3. Let the SDK poll
-
-Do not write a poll loop. `runAreaAndWait` (`run_area_and_wait`) asks for the status of up to
-50 jobs in one request, starts at 0.5 s, then every 1 s, and after 10 s every 2 s. It backs off on
-429 and 5xx. A loop of your own sends more requests and costs more. In a worker split
-(`runArea` in the worker, `mergeAreaJobs` after), poll with a plain client on the page.
-
-## 4. Preview before you run
-
-Preview is free: it sends no job and uses no token (1.3 reads the price list over the network). Show the user the tiles, the jobs and the cost first.
-
-```python
-preview = client.preview_area(polygon, payload=request, buildings=buildings)
-print(preview.would_bill_jobs, preview.estimated_cost_tokens)     # price from would_bill_jobs
-```
-
-```ts
-const plan = await client.previewAreaBatches(input, polygon, { buildings });
-console.log(plan.plannedJobCount);          // same input and layers as the run
-```
-
-Preview one analysis at a time and add the results. Always pass the analysis, or the preview
-prices the wind grid.
-
-## 5. Several analyses on one geometry
-
-Pass a list of requests in one call. Analyses of one grid family share the geometry upload.
-That saves time. The job count stays the same.
-
-```python
-sky, solar = client.run_area_and_wait([svf_request, solar_request], polygon, buildings=buildings)
-```
-
-## 6. Helpers, then the colour scale
-
-Never decode the stored type yourself. Always use the helper, then map values to colours with one fixed scale for each analysis.
+Decode once. A mouse move only needs a lookup in the decoded data.
+Group nearby point reads into one request.
 
 | Result | Python | TypeScript |
 |---|---|---|
-| Ground grid | `result.physical_grid()` | `areaGridValuesF32(result)` |
-| Facades and roofs | `result.columns.render_buffers()` | `surfaceRenderBuffers(columns)` |
-| Legend | `result.min_legend`, `legend_range(...)` | `result.minLegend`, `legendRange(...)` |
+| Ground | `result.physical_grid()` | `areaGridValuesF32(result)` |
+| Surfaces | `result.columns.render_buffers()` | `surfaceRenderBuffers(columns)` |
 
-Cache decoded buffers. Do not decode on each mouse move. Colour rules:
-[recipes/rendering-results-well.md](recipes/rendering-results-well.md).
-
-## 7. Baked samples for an instant first paint
-
-At build time, run the SDK once for a sample site and save the result as a static file.
-On page open, load the file. The user sees a map at once and pays no job.
-Use the same call that the live run uses, so a baked file proves the live path works.
-When the user presses Run, the live result replaces the baked one.
-
-```python
-# bake.py: run in CI or by hand, then ship the file with the app
-import numpy as np
-result = client.run_area_and_wait(request, sample_polygon, buildings=sample_buildings)
-np.savez_compressed("public/samples/svf.npz", grid=result.physical_grid(), bounds=result.bounds)
-```
-
-## 8. Batch reads
-
-Merge many small reads into one. A pin, hover or sample read for 50 points is one request, not 50.
-Read geometry and values in parallel, and read ahead the numbers that the user will ask for next.
-
-## 9. Bounded retries, then fail loud
-
-Retry a transfer a few times with backoff, then show the error. The SDK already retries
-transport errors and sends failed tiles again once (`retries=1`). Do not wrap it in a second
-retry loop. Do not send a run again after a worker crash before you check whether a job exists:
-a paid job can be running. See [python/errors-and-retries.md](python/errors-and-retries.md).
-
-## 10. Protect the key with a proxy
-
-Never send the API key to a browser. Put a small proxy on your own origin. It checks that the user
-is signed in, can count a quota, adds `X-Api-Key`, and forwards to the API. It also relays the
-storage links for upload and download. Recipe: [typescript/cloudflare-proxy.md](typescript/cloudflare-proxy.md).
-
-## 11. Clean up
-
-- Drop schedules that you will not merge: `client.forget_schedule(schedule)`
-  (`client.jobs.captures.forgetSchedule`).
-- At exit: `client.close()` (Python), `client.jobs.captures.free()` (TypeScript).
-- A merge of a very large site uses much memory for a short time. Run one or two merges at a time.
-- On Node 22 or later, `initializeCore({ threads: 4 })` speeds up big merges. Not in a browser.
+Keep a [fixed scale](recipes/rendering-results-well.md) for each analysis.
+Save the merged result if users will return to it. Release unused
+schedules with `client.forget_schedule(schedule)` in Python or
+`client.jobs.captures.forgetSchedule` in TypeScript.
+Close the Python client at shutdown. End the browser worker when the
+user changes.

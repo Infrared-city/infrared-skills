@@ -8,12 +8,11 @@ put PV?" or "which floors need air-con first?". Each step links to the page with
    data)? Which period (a hot afternoon, a summer, a year)? Which costs, if they want a cost
    table?
 2. **Plan the variants.** One baseline and one change per variant. Write them as a dict:
-   name -> request fields and layers. Do not mix two changes in one variant if the user
-   wants to know the effect of each.
+   name -> request fields and layers. This helps isolate the effect of each change.
 3. **Build the inputs** with the examples in [design-variants](design-variants.md).
-   Pass `installations=` on the call (or on the request, not both). Ground layers do not overlap. Trees have a height.
-4. **Preview** each request: `client.preview_area(polygon, payload=request, buildings=..., exact=True)`.
-   Tell the user the job count before a large batch, and set `max_tokens`.
+   Pass `installations=` on the call (or on the request, not both). Check for ground overlaps and missing tree sizes.
+4. **Preview** each request with the same payload and layers. Check cost and job count.
+   In 1.3 use `exact=True` and set `max_tokens` for the run.
 5. **Run** the baseline and the variants. Same polygon, same weather, same time.
 6. **Check the warnings** of every result ([warnings-and-refusals](warnings-and-refusals.md)).
    A warning that an input was removed means the variant did not test what you planned.
@@ -29,8 +28,8 @@ put PV?" or "which floors need air-con first?". Each step links to the page with
    - every warning that changed an input;
    - costs are the user's numbers.
 
-Do not:
-- run the same request twice to "confirm" (a cache hit gives the same numbers);
-- offer light paint or cool pavement as afternoon cooling (they reflect sun onto people);
-- report a single best cell as the effect of a measure;
-- use `physics="advanced"` to improve a daytime result (it changes almost nothing by day).
+For an independent check, inspect the inputs and the map. A
+[repeat](saved-city.md#price-cache-and-repeats) can return the original result.
+Report the effect over the area. A single cell can hide warmer spots.
+Light surfaces can reflect sun onto people. Check the time of day too.
+The main effect of advanced thermal physics appears after sunset.

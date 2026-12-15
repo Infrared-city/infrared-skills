@@ -1,5 +1,10 @@
 # Recipes: compare variants and derive values (client side)
 
+## Contents
+
+- [Grid differences](#1-a-vs-b-delta-grid-polygon-mean-heat-stress-area) · [Cooling and cost](#2-cost-and-cooling-table-for-variants) · [PV potential](#3-pv-potential-per-building-roofs-and-facades)
+- [Cooling priority](#4-air-con-priority-where-the-sun-loads-the-envelope-most) · [Report](#report-with-honest-caveats)
+
 The SDK gives the simulation results. Derived values (A vs B, PV potential, air-con priority,
 cost per kelvin) are simple arithmetic on those results, in your app or your agent. These
 recipes extend the examples in
@@ -83,9 +88,9 @@ Output of the run (baseline = the site with a watered lawn, no installations):
 
 - Costs are inputs from the user, not from Infrared. Say so in the report.
 - Each variant is one run (one job per tile). Preview the job count first.
-- A design agent loop (prototype, Vienna MuseumsQuartier courtyard, 500 x 500 m): try a size,
-  read the measured rate (for example -0.84 K per 1000 m2 of canopy), resize, run again. Two
-  rounds were enough to meet a -1 K and a -2 K goal.
+- To test a canopy size, change its area and run the same analysis again.
+  Check the price with preview before each run. Measure the effect on this site
+  before choosing the next size.
 
 ## 3. PV potential per building (roofs and facades)
 

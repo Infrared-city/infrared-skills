@@ -1,8 +1,14 @@
 # Coordinates: frames, CRS and reprojection
 
+## Contents
+
+- [Frames](#the-frames) · [Position errors](#my-geometry-is-in-the-wrong-place) · [SDK checks](#what-the-sdk-checks)
+- [Reprojection](#getting-to-wgs84) · [Preflight](#preflight-before-a-run) · [GeoTIFF](#export-a-result-as-geotiff)
+- [Pitfalls](#pitfalls)
+
 The SDK takes **WGS84 longitude/latitude in degrees, `[lon, lat]`** (GeoJSON, RFC 7946).
-It does not reproject and it does not check plausibility. Coordinates in another CRS, or in
-`[lat, lon]` order, run without an error on the wrong part of the planet.
+Convert projected coordinates first. A latitude outside the valid range fails,
+but swapped values inside the range can put the site in the wrong country.
 
 Use this page for real GIS or CAD data (Shapefile, GeoPackage, GeoTIFF, Rhino, IFC). Guide chapter "Coordinates": <https://infrared.city/docs/sdk/1.0/sdk.md>.
 
@@ -16,7 +22,7 @@ Use this page for real GIS or CAD data (Shapefile, GeoPackage, GeoTIFF, Rhino, I
 
 - **Trees and ground materials stay in lon/lat** while the buildings next to them are in metres.
   Metre values in `vegetation` put every tree near (0, 0) degrees, in the sea off West Africa.
-- `run_area*` moves the run-frame geometry into each tile for you. You never write that step.
+- `run_area*` moves the run-frame geometry into each tile for you. Keep your vertices in the run frame.
 - Own sensor points and interior geometry use their own local frame. See
   [python/surfaces-and-sensors.md](python/surfaces-and-sensors.md) and [python/interior.md](python/interior.md).
 
@@ -67,22 +73,28 @@ It does not move your geometry. Results come back in the same frame. So:
 
 Buildings south or west of the corner have negative x or y. Public buildings come from a
 margin around the polygon, so many are negative. They cast shade into your site.
-Do not filter them out: the result gets brighter and still looks plausible.
+Keep them. Removing these neighbours can make the site look too bright.
 
 ### Height and terrain
 
 `z` is metres up and relative. The SDK uses no vertical datum. Only the agreement between
 your terrain and your buildings counts. Public buildings carry a height, not a ground elevation.
 
-**Always set `terrain_alignment` yourself.** Do not rely on the default.
+For solar and thermal analyses, give the terrain as `ground_geometry`.
+The ground stays flat at z = 0 without it.
 
-| Analysis | Values | Use |
-|---|---|---|
-| SVF, solar radiation, direct sun hours, daylight availability, UTCI, TCS | `"as-is"`, `"auto-align"`, `"assume-aligned"` | `"auto-align"`: buildings at z = 0 on a real terrain. `"as-is"`: your model already sits on its terrain. `"assume-aligned"`: a mismatch must fail (422). |
-| Wind speed, pedestrian wind comfort | `"to-ground"`, `"as-is"` | `"to-ground"` when the scene sits on terrain. Wind takes no `ground_geometry`, and it reads the mesh z as the height above ground. |
+- SDK 1.0 uses `as-is` by default. For buildings at z = 0, set
+  `terrain_alignment="auto-align"` to place them on your terrain.
+- In SDK 1.3, leaving the field unset places z = 0 scenes on the terrain.
+  Buildings already on the terrain stay in place. Check mixed scenes for
+  `TERRAIN_ALIGNMENT_UNCLEAR`.
+- Use `as-is` to keep heights without a check, `auto-align` to place solids,
+  or `assume-aligned` to reject a mismatch. These modes affect solids.
+  The sensor grid follows the terrain in all three modes.
 
-No mode moves the sensor grid. Without `ground_geometry` the ground is a flat plane at z = 0.
-Details: [analyses/11-terrain-and-context.md](analyses/11-terrain-and-context.md).
+Wind and pedestrian wind comfort take no terrain. In 1.3 they ignore
+`terrain_alignment` and move raised buildings to z = 0.
+See [terrain and context](analyses/11-terrain-and-context.md).
 
 ### Surface UV frames (results)
 
@@ -102,7 +114,7 @@ Nothing below raises an error. Work down the table.
 | Trees or ground materials far from the site | Metre values given where lon/lat is expected |
 | Grid and surfaces a constant few metres off the buildings | Polygon corner is not your `(0, 0)`. See the frame rule. |
 | Site too bright; far blocks cast no shade | Negative-coordinate buildings filtered out, or (SDK 1.0) an occluder more than 128 m past the tile |
-| Buildings float above or sink into terrain | Terrain in absolute heights, buildings at z = 0, no `terrain_alignment` |
+| Buildings float above or sink into terrain | Check the shared height reference and the alignment mode for your SDK version |
 | Overlay squashed toward the south-west | Placed with the polygon bounds, not `result.bounds` |
 | Exported GeoTIFF upside down | Row 0 of the grid is south; row 0 of a GeoTIFF is north: `np.flipud` |
 
@@ -238,10 +250,8 @@ For a metric raster, reproject the file (`gdalwarp -t_srs EPSG:326xx`).
 - MultiPolygon: the SDK takes one Polygon. Dissolve it or take the largest part.
 - `POLYGON Z`: drop the z with `shapely.force_2d`.
 - Buffers or snapping in metres: do them in the UTM zone of the site, then go back to WGS84.
-  Never put UTM values into an SDK call.
 - Polygons over the antimeridian or above 70 degrees latitude: not supported.
-- More than 100 non-empty tiles: refused until you pass `max_tiles_override`. Check the
-  price first ([throughput-and-limits.md](throughput-and-limits.md)).
+- For large sites, check the [price and limits for your SDK version](throughput-and-limits.md).
 
 ## See also
 

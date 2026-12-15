@@ -1,110 +1,90 @@
 # Bring your own buildings, trees and ground
 
-Your own model is the main input. Ask first what the user has: BIM, Rhino, IFC, GeoJSON footprints,
-a proposed landscape. Use public data only when there is nothing else, and say so.
-Code: [python/own-data.md](python/own-data.md). To put files into the platform, see
-[platform-byo-upload.md](platform-byo-upload.md).
+## Contents
 
-## Shapes
+- [Coordinates](#match-the-coordinates) · [Extrude footprints](#extrude-a-footprint-in-python) · [CAD and BIM](#buildings-from-cad-or-bim)
+- [Trees](#trees) · [Ground materials](#ground-materials) · [Terrain](#terrain-and-installations)
+- [Public data](#mix-your-model-with-public-data)
 
-```python
-result = client.run_area_and_wait(
-    request, polygon,
-    buildings=my_buildings,        # {id: {"coordinates": [x, y, z, ...], "indices": [i, j, k, ...]}}
-    vegetation=my_trees,           # {id: GeoJSON Point Feature}
-    ground_materials=my_layers,    # {material: GeoJSON FeatureCollection}
-    installations=my_canopies,     # optional two-sided meshes (SDK 1.3: call arg or on request, not both)
-)
-```
+Start with the model you want to test. Use public layers to fill gaps.
+For files you upload in the browser, follow the [platform guide](platform-byo-upload.md).
 
-**Default rule:** pass every available input layer (`buildings`, `vegetation`, `ground_materials`,
-`ground_geometry`, `installations`). `None` or `{}` sends nothing for that layer. For UTCI and TCS a
-run with no `ground_materials` and no `vegetation` gives flat one-colour maps: pass both.
+## Match the coordinates
 
-### Buildings and facade / roof materials
+| Input | Shape | Coordinates |
+|---|---|---|
+| `polygon` | One GeoJSON Polygon with one closed ring | WGS84 `[lon, lat]` |
+| `buildings` | One mesh per ID with flat `coordinates` and triangle `indices` | Metres from the south-west corner of the polygon bounds |
+| `vegetation` | One GeoJSON Point Feature per ID | WGS84 `[lon, lat]` |
+| `ground_materials` | One GeoJSON FeatureCollection per material | WGS84 `[lon, lat]` |
 
-- Metres. Origin = south-west corner of the polygon bounding box. x east, y north, z up.
-- Flat lists: `[x0, y0, z0, x1, ...]`, not `[[x, y, z], ...]`. Each entry needs `coordinates` and `indices`.
-  The service drops a mesh without `indices` without any error.
-- Each building is one closed solid with a bottom face. Open meshes give wrong shade.
-- Public data: `client.buildings.get_area(polygon)` returns an `AreaBuildings` object that records its
-  frame. Pass the **object**, not `.buildings`. A bare map is read as "in the frame of the run polygon".
-  If you fetch for polygon A and run polygon B with the bare map, the city moves by the distance between
-  the two corners.
-- A DotBim file has the same fields ([dotbim](https://github.com/paireks/dotbim)).
-- **Facade and roof materials (SDK 1.3):** a building entry can carry `"material"` and `"roof-material"`
-  (Python `DotBimMesh.material` / `roof_material`), e.g. `{"version": 1, "preset": "brick"}` with optional
-  kebab-case overrides `rho-solar` (0–1), `emissivity` (0–1), and `pv-efficiency` (0–0.4). A field beats
-  the preset. `glass` is an opaque diffuse equivalent (not a curtain-wall model). Unknown or invalid
-  values fall back to `default` with a warning (`result.warnings`).
+A swapped axis or a model in centimetres can still produce a plausible
+map. Draw the layers together. Check x east, y north and z up.
+[Reproject GIS data](geospatial-crs.md) before you make the meshes.
+Local mesh coordinates need to stay below 100,000 m in magnitude.
 
-### Trees
+## Extrude a footprint in Python
 
-- `{id: Feature}` with a Point in lon/lat. Properties: `genus`, `height` (m), `crownDiameter` (m).
-- An unknown `genus` is a broadleaf. A tree with no size defaults to 6 m and 4 m (emitting `TREE_SIZE_DEFAULTED`
-  in SDK 1.3). Trees outside `[-180, 180] x [-90, 90]` are refused before any job.
-  Crown keys are the **diameter**, not the radius. A radius makes every tree half as wide.
-  Other property names (`crown_radius`, `treeHeight`) are ignored. The SDK warns when a size-like key
-  holds a number but is not read.
-- Leaf-off: north of 23.5 N, trees are bare from November to March. This changes the three sun
-  analyses. SVF always uses leaf-on. Set `"transmissivity-leaf-off"` (0 to 1) in the properties of
-  one tree to change it.
-
-### Ground materials
-
-- One FeatureCollection in lon/lat for each material: `asphalt`, `concrete`, `soil`, `vegetation`, `water`.
-  An unknown name raises. A UUID key is refused.
-- UTCI, TCS and solar radiation read them. Solar radiation uses the ground reflectance of each
-  material (0.2 without one).
-- **Per-feature overrides (SDK 1.3):** a feature can carry `albedo` (0–1), `dt-max` (0–50 K),
-  `irrigated: true`, or `soil-moisture` in its properties (beating the layer default). `ground_albedo`
-  on the request sets one value for the whole run. Invalid values warn (`result.warnings`) without failing.
-- Make layers mutually exclusive. If two overlap, the model picks the top one and a tie can turn
-  a lake into asphalt. Fetched layers come pre-cleaned. When you override, replace one key:
-  `{**area_g.layers, "vegetation": my_park}`.
-
-## Which layers each analysis reads
-
-| Analysis | Buildings | Trees | Ground materials | Terrain (`ground_geometry`) | Installations |
-|---|---|---|---|---|---|
-| wind speed, pedestrian wind comfort | required | optional | no effect | no effect (moved to z = 0) | dropped with warning |
-| sky view factor | required | optional | no effect | optional | shades |
-| daylight availability, direct sun hours | required | optional | optional (reflectance) | optional | shades |
-| solar radiation | required | recommended | optional (reflectance) | optional | shades + `pv_yield` |
-| UTCI, TCS | required | recommended | recommended | recommended | shades |
-
-## Fetched buildings: know the source
-
-With no `buildings`, you can fetch public ones (`[geodata]` extra). A few cities come from curated
-survey data with measured heights. Elsewhere the source is Overture footprints, and heights are partly
-inferred. The response never says which source you got. Two cities compared this way compare two
-data classes. Pass your own buildings when you have them.
-
-## Mixed
+This helper takes one closed polygon without holes and a positive height
+in metres. It needs Shapely 2.1 or later. For holes or a collection of
+footprints, see the [cookbook helper](../../../../../cookbook/apps/python-fastapi/geometry.py).
 
 ```python
-area_b = client.buildings.get_area(polygon)            # neighbours, public
-my_layers = {**client.ground_materials.get_area(polygon).layers, "vegetation": my_park}
-result = client.run_area_and_wait(request, polygon, buildings=area_b,
-                                  vegetation=client.vegetation.get_area(polygon).features,
-                                  ground_materials=my_layers)
+import math
+import shapely
+from shapely.geometry import Polygon
+from shapely.geometry.polygon import orient
+
+# Use the south-west corner of the run polygon bounds for every footprint.
+lon0, lat0 = 16.371, 48.208
+
+def to_metres(lon: float, lat: float) -> tuple[float, float]:
+    scale = math.pi * 6_371_000 / 180
+    return (lon - lon0) * scale * math.cos(math.radians(lat0)), (lat - lat0) * scale
+
+def extrude(footprint: dict, height: float, base_z: float = 0.0) -> dict:
+    """Closed solid from a GeoJSON Polygon (lon/lat) and a height in metres."""
+    if footprint["type"] != "Polygon" or len(footprint["coordinates"]) != 1:
+        raise ValueError("Use a single polygon without holes")
+    points = footprint["coordinates"][0]
+    if len(points) < 4 or points[0] != points[-1] or height <= 0:
+        raise ValueError("Check the closed ring and height")
+    ring = [to_metres(*point[:2]) for point in points[:-1]]
+    poly = orient(Polygon(ring), 1.0)                       # counter-clockwise
+    if not poly.is_valid or poly.is_empty or len(set(ring)) != len(ring):
+        raise ValueError("Check the footprint for crossings and repeated points")
+    ring = list(poly.exterior.coords)[:-1]
+    slot = {p: i for i, p in enumerate(ring)}               # vertex -> index
+    n = len(ring)
+    coords = [c for z in (base_z, base_z + height) for x, y in ring for c in (x, y, z)]
+    idx = []
+    # Roof and floor: triangles that cover the footprint (also if concave).
+    for tri in shapely.constrained_delaunay_triangles(poly).geoms:
+        a, b, c = [slot[p] for p in list(tri.exterior.coords)[:3]]
+        (xa, ya), (xb, yb), (xc, yc) = ring[a], ring[b], ring[c]
+        if (xb - xa) * (yc - ya) - (xc - xa) * (yb - ya) < 0:   # make it counter-clockwise
+            b, c = c, b
+        idx += [n + a, n + b, n + c]                        # roof, faces up
+        idx += [a, c, b]                                    # floor, faces down
+    # Walls: two triangles per edge, faces out.
+    for i in range(n):
+        j = (i + 1) % n
+        idx += [i, j, n + j, i, n + j, n + i]
+    return {"coordinates": coords, "indices": idx}
+
+footprint = {"type": "Polygon", "coordinates": [[
+    [16.372, 48.209], [16.373, 48.209], [16.373, 48.210],
+    [16.372, 48.210], [16.372, 48.209]]]}
+buildings = {"block-a": extrude(footprint, 24.0)}
 ```
 
-## Terrain, context and installations
+## Buildings from CAD or BIM
 
-- `ground_geometry` (terrain) and `context_geometry` (far shade) go on the request, in the building
-  frame. Never put terrain in `buildings`. See [analyses/11-terrain-and-context.md](analyses/11-terrain-and-context.md).
-- **`installations` (SDK 1.3):** thin two-sided meshes (shade sails, canopies, PV panels, green screens,
-  fins, louvres) in the building frame with optional `material`. Pass as `installations=` on
-  `run_area` / `run_area_and_wait` (TS `{ installations }`), via `layers={"installations": ...}`, OR on
-  the request payload (not both). They cast shade in sun, light, SVF and UTCI (every tier) and get no
-  sensors; `pv` pieces add `result.pv_yield` on solar-radiation runs. Wind drops them with a warning.
-  See [design-variants.md](design-variants.md).
-
-## Meshes from OBJ, glTF and BIM: weld first
-
-Exporters write triangle soup: three vertices for each triangle, nothing shared. Round to
-1 cm, then weld: the upload gets smaller. A request over 64 MiB is refused (413).
+Give each building its own closed mesh with a bottom face. Check that
+the coordinates and indices are flat lists. Overlapping copies of the
+same building can give [zero values on facades](geometry-pitfalls.md).
+For OBJ and glTF, round coordinates before calling `clean_mesh` to
+join nearly equal vertices. The example uses centimetre precision. Clean each building separately.
 
 ```python
 import numpy as np
@@ -119,20 +99,74 @@ mesh = {"coordinates": cleaned.coordinates.tolist(),
 print(cleaned.report)
 ```
 
-Clean each building alone: two touching objects must stay apart.
+- **Facade and roof materials (SDK 1.3):** a building entry can carry `"material"` and `"roof-material"`
+  (Python `DotBimMesh.material` / `roof_material`), e.g. `{"version": 1, "preset": "brick"}` with optional
+  kebab-case overrides `rho-solar` (0–1), `emissivity` (0–1), and `pv-efficiency` (0–0.4). A field beats
+  the preset. `glass` is an opaque diffuse equivalent (not a curtain-wall model). Unknown or invalid
+  values fall back to `default` with a warning (`result.warnings`).
 
-## Dense or photogrammetric models
+## Trees
 
-The batch estimator for facades is `area / grid_size^2`. On finely triangulated meshes, each small
-facet rounds up to one cell, so the estimate is too low and the run is refused (422).
-Halve `max_sensors_per_job`, or raise `surface_grid_size`.
+- `{id: Feature}` with a Point in lon/lat. Properties: `genus`, `height` (m), `crownDiameter` (m).
+- An unknown `genus` is a broadleaf. Missing sizes default to 6 m height and 4 m crown diameter.
+  SDK 1.3 reports `TREE_SIZE_DEFAULTED`. Trees outside `[-180, 180] x [-90, 90]` are refused before any job.
+  Crown keys are the **diameter**, not the radius. A radius makes every tree half as wide.
+  Other property names (`crown_radius`, `treeHeight`) are ignored. SDK 1.3 warns when a size-like key
+  holds a number but is not read.
+- Leaf-off: north of 23.5 N, trees are bare from November to March. This changes the three sun
+  analyses. SVF always uses leaf-on. Set `"transmissivity-leaf-off"` (0 to 1) in the properties of
+  one tree to change it.
 
-## Pitfalls
+## Ground materials
 
-- `[lat, lon]` instead of `[lon, lat]`. The SDK catches it only when the latitude is above 90.
-- Y-up models, centimetres, an origin at the polygon centre: all silent. Look at the model in a viewer first.
-- One polygon only: a `Polygon`, not a `MultiPolygon`, one ring, no holes.
-- Coordinates must stay below 100,000 m. UTM values are refused.
-- Overlapping solids (a coarse block and its detailed mesh, a cap, a pedestal) give facades at 0:
-  [geometry-pitfalls.md](geometry-pitfalls.md).
-- Large ground sets work. Pass the real layers. Never drop them to save size: you lose the materials.
+- One FeatureCollection in lon/lat for each material: `asphalt`, `concrete`, `soil`, `vegetation`, `water`.
+  An unknown name raises. A UUID key is refused.
+- UTCI, TCS and solar radiation read them. Solar radiation uses the ground reflectance of each
+  material (0.2 without one).
+- **Per-feature overrides (SDK 1.3):** a feature can carry `albedo` (0–1), `dt-max` (0–50 K),
+  `irrigated: true`, or `soil-moisture` in its properties (beating the layer default). `ground_albedo`
+  on the request sets one value for the whole run. Invalid values warn (`result.warnings`) without failing.
+- Make layers mutually exclusive. If two overlap, the model picks the top one and a tie can turn
+  a lake into asphalt. Check the boundaries again if you replace a fetched layer.
+
+## Terrain and installations
+
+Use `ground_geometry` for the terrain surface and `context_geometry`
+for distant shade. Both use the building frame. Terrain in `buildings`
+can break the mesh. See [terrain alignment](analyses/11-terrain-and-context.md).
+
+For [UTCI](analyses/07-thermal-comfort-utci.md) and comfort statistics,
+include trees and ground materials. Without them the map can show
+little variation. In Python 1.0, add terrain fields to the request
+returned by `from_weatherfile_payload`. In 1.3 the base request accepts
+`ground_geometry` and `terrain_alignment`.
+
+In 1.3, pass thin, two-sided meshes such as sails and PV panels as
+`installations`. Choose one place for them, either the call, the
+layers or the request. They cast shade but have no sensors. PV pieces
+can add `pv_yield` to solar radiation. Wind drops installations with
+a warning and takes no terrain. See [analysis inputs](analyses-at-a-glance.md)
+and [design variants](design-variants.md).
+
+## Mix your model with public data
+
+With `infrared-sdk[geodata]`, you can fetch missing layers. Heights can
+come from surveys or estimates. Record that limitation. Pass the whole
+`AreaBuildings` object so the SDK keeps its origin. Combining bare maps
+works only if both use the same frame.
+
+```python
+area = client.buildings.get_area(polygon)
+trees = client.vegetation.get_area(polygon).features
+layers = client.ground_materials.get_area(polygon).layers
+ground = {**layers, "vegetation": my_park}
+plan = client.preview_area(polygon, payload=request, buildings=area,
+                           vegetation=trees, ground_materials=ground)
+```
+
+Check for overlaps after replacing a layer. Review the price and pass
+the same inputs to [the run](python/quickstart.md).
+
+On finely triangulated facades, each small facet can need a whole
+sensor cell. If the estimate is too low and the run fails with HTTP 422,
+lower `max_sensors_per_job` or increase `surface_grid_size`.

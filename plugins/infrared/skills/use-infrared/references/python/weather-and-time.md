@@ -1,5 +1,10 @@
 # Python: weather and time period
 
+## Contents
+
+- [Time period](#time-period) · [Weather source](#weather-source) · [Build a request](#weather-into-a-request)
+- [Wind](#wind) · [Run](#run-them)
+
 Thermal comfort, solar radiation and pedestrian wind comfort read weather.
 Direct sun hours and daylight availability need a time period and a location, but no weather array.
 Sky view factor and wind speed need neither.
@@ -24,7 +29,7 @@ summer_day = TimePeriod(start_month=7, start_day=15, start_hour=12,
 summer = TimePeriod(start_month=6, start_day=1, start_hour=8,
                     end_month=8, end_day=31, end_hour=18)
 
-# A winter window is ONE window: Dec, Jan and Feb. Do not split it.
+# A single winter window covers December, January and February.
 # The values come in file order (January first).
 winter = TimePeriod(start_month=12, start_day=1, start_hour=8,
                     end_month=2, end_day=28, end_hour=18)
