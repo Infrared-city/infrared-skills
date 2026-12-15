@@ -11,11 +11,11 @@ Choose an analysis name to open its guide.
 | [`direct-sun-hours`](analyses/04-direct-sun-hours.md) | Hours of direct sun (h) | `time_period`, location | `SolarModelRequest` |
 | [`daylight-availability`](analyses/03-daylight-availability.md) | Share of the window with enough daylight (%) | `time_period`, location | `SolarModelRequest` |
 | [`solar-radiation`](analyses/06-solar-radiation.md) | Solar energy on ground, facades, roofs (kWh/m²) and PV yield (kWh per panel) | direct + diffuse radiation, `time_period` | `SolarRadiationModelRequest.from_weatherfile_payload` |
-| [`thermal-comfort-index`](analyses/07-thermal-comfort-utci.md) | UTCI, felt temperature at 1.5 m (C), mean over the window | 7 weather columns, `time_period`, location | `UtciModelRequest.from_weatherfile_payload` |
+| [`thermal-comfort-index`](analyses/07-thermal-comfort-utci.md) | UTCI, felt temperature at 1.5 m (C), mean over the window | 7 hourly weather columns and rain, `time_period`, location | `UtciModelRequest.from_weatherfile_payload` |
 | [`thermal-comfort-statistics`](analyses/08-thermal-comfort-statistics.md) | % of the window in comfort, heat stress or cold stress | as UTCI, plus `subtype` | `TcsModelRequest.from_weatherfile_payload` |
-| [`daylight-factor`](analyses/10-interior-daylight-factor.md) (Beta) | Daylight in a room (%) | rooms, own sensor points | `DaylightFactorModelRequest` |
-| [`energy-balance`](analyses/12-interior-energy-balance.md) (beta) | Hourly room model for heating and cooling need (kWh per room) | One full year of hourly weather, location and rooms from building meshes or your own model | `EnergyBalanceModelRequest.from_weather` |
-| [`view-out`](analyses/13-view-out.md) (experimental) | View shares (%) and distance (m) | Facades and named targets or composition | `ViewOutModelRequest` |
+| [`daylight-factor`](analyses/10-interior-daylight-factor.md) (Beta) | Daylight in a room (%) | rooms, points or flat surfaces | `DaylightFactorModelRequest` |
+| [`energy-balance`](analyses/12-interior-energy-balance.md) (beta) | Hourly model. Heating and cooling need in kWh/m² per year by zone, kWh by building. Heat-wave room temperatures in °C | One full year of hourly weather, location and rooms from building meshes or your own model | `EnergyBalanceModelRequest.from_weather` |
+| [`view-out`](analyses/13-view-out.md) (experimental) | View shares (%) and, with composition, median view distance (m) | Facades and named targets or composition | `ViewOutModelRequest` |
 | [`wall-surface-temperature`](analyses/14-wall-surface-temperature.md) (experimental) | Wall groups and ground UTCI (°C) | Same weather as UTCI | `WallSurfaceTemperatureRequest.from_weatherfile_payload` |
 
 ## Which model reads which input

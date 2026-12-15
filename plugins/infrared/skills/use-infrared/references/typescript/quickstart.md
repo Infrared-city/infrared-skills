@@ -22,7 +22,7 @@ import {
   InfraredClient, initializeCore, areaGridValuesF32, legendRange, type AreaResult,
 } from "@infrared-city/infrared-sdk";
 
-// 1. Start the WASM core once per process (Node loads the packaged file).
+// 1. Start the SDK once in each thread.
 await initializeCore();
 
 // 2. One client per process. Keep the key on the server, never in a browser.
@@ -45,7 +45,7 @@ const preview = await client.previewArea(polygon, {
 });
 console.log(`${preview.tileCount} tile(s), about ${preview.estimatedCostTokens} tokens`);
 
-// 5. Run: tiles, upload, submit, poll and merge in one call.
+// 5. Run and read the merged result.
 const result = (await client.runAreaAndWait({ analysisType: "sky-view-factors" }, polygon, {
   buildings,
   onProgress: (s) => console.log(`${s.completedCount}/${s.totalCount} tiles done`),
@@ -64,15 +64,15 @@ Tested output (1 tile): `rows: 512, cols: 512`, `bounds` = the tile in degrees,
 
 ## Rules
 
-- **`initializeCore()` first.** Node loads the packaged WASM. In a browser pass a URL
+- **`initializeCore()` first.** Call it once in each thread. In a browser pass a URL
   (`initializeCore({ url })`), see [map-grid.md](map-grid.md).
 - Check `plannedJobCount` and `estimatedCostTokens` before you run.
-  A facade or roof run bills per building batch.
-- **Use the helpers.** f16 grids hold half-float bits. `areaGridValuesF32(result)` and
+  A facade or roof run can require several jobs.
+- **Use the helpers.** `areaGridValuesF32(result)` and
   `surfaceValuesF32(columns)` give real values, NaN = no value.
 - **Grid orientation.** `gridShape = [rows, cols]`, row 0 = south, `bounds = [w, s, e, n]`.
   Flip the rows for an image (north up).
-- **Do not poll yourself.** `runAreaAndWait` batches status calls and backs off.
+- Use `runAreaAndWait` to wait for the result.
   For long runs: `runArea` (returns a schedule) + `checkAreaState` + `mergeAreaJobs`.
 - **Own data first.** Pass your meshes as `buildings` (`{ id: { coordinates, indices } }`,
   flat arrays, metres, z up). Public `getBuildingsInArea(polygon)` is the fallback;

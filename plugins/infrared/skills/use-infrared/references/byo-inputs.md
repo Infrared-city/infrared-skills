@@ -133,8 +133,8 @@ print(cleaned.report)
 - **Per-feature overrides:** a feature can carry `albedo` (0–1), `dt-max` (0–50 K),
   `irrigated: true`, or `soil-moisture` in its properties (beating the layer default). `ground_albedo`
   on the request sets one value for the whole run. Invalid values warn (`result.warnings`) without failing.
-- Make layers mutually exclusive. If two overlap, the model picks the top one and a tie can turn
-  a lake into asphalt. Check the boundaries again if you replace a fetched layer.
+- Keep ground layers separate. An overlap can have no effect, with no warning.
+  Check the boundaries again if you replace a fetched layer.
 
 ## Terrain and installations
 

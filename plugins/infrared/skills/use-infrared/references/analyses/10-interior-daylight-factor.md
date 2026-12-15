@@ -68,11 +68,9 @@ or a room with no openings gives exactly 0, and that is the answer.
 
 ## Tiers and caps
 
-The SDK refuses a mix of `sensor_points` and `sensor_surfaces`: do not send two. The server dispatches in the order `sensor_points`, `sensor_surfaces`, `buildings`, `floors`.
-The caps (floors, sensors for each floor, occluder triangles) are in the
-[Analyses page](https://infrared.city/docs/sdk/python/). A server cap is
-enforced after the charge, so the SDK checks it locally before it submits. Use `preview_parts`
-to see parts and cost first.
+The SDK refuses a mix of `sensor_points` and `sensor_surfaces`.
+It can split or refuse oversized inputs. Check the warnings.
+Use `preview_parts` to see parts and cost first.
 
 ## Reading the result
 

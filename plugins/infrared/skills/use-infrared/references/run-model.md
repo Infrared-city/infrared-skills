@@ -22,7 +22,7 @@ const client = new InfraredClient({ apiKey: process.env.INFRARED_API_KEY, baseUr
 ```
 
 - Keep the supplied URL, including its path. A wrong URL gives
-  an HTTP 404 or "does not advertise binary transport"; the error names the URL that failed.
+  an error such as HTTP 404. Check the URL in the message.
 - Check the endpoint and its key before the first run. A different endpoint
   can drop or refuse inputs. Keep credentials out of URLs and logs.
 
@@ -42,10 +42,10 @@ result = client.run_area_and_wait(request, polygon, buildings=..., vegetation=..
 What the SDK does for you:
 
 1. It cuts the polygon into 512 m tiles and skips empty tiles.
-2. For a ground grid, it submits a job for each tile and analysis. Wind tiles overlap.
-   Facade jobs cover [batches of buildings](throughput-and-limits.md).
-3. It polls, downloads and merges. A failed tile is sent again one time; a tile that still fails
-   raises `AreaRunError`. Server-failed jobs are refunded automatically.
+2. For a ground grid, it submits a job for each tile and analysis.
+   Facade runs can need [more jobs](throughput-and-limits.md).
+3. It joins the results. A tile that still fails after a retry raises
+   `AreaRunError`. Infrared refunds jobs that fail in the service.
 
 **Preview first.** Pass the same payload and layers as the run. Without the payload,
 Python can price a wind grid. See [price check](throughput-and-limits.md#check-the-price)
@@ -69,15 +69,7 @@ and [when a repeat costs money](saved-city.md#price-cache-and-repeats).
 - Two runs on the same polygon give the same grid: compare cell by cell. Check that
   `result_a.bounds == result_b.bounds`.
 
-## 4. Time and cost hints
-
-Typical wall time for one tile:
-
-| Run | Wall time |
-|---|---|
-| UTCI, 5 hours, 4 buildings, trees, ground, 9 installations | 1.5 to 5.5 s |
-| Sky view factor, ground | 1.4 s |
-| Solar radiation, one year, ground + facades + roofs | 1.6 to 2.3 s |
+## 4. Cost
 
 The price comes from the job count (`would_bill_jobs`). A larger polygon gives more tiles, so
 more jobs. Facade runs can split into more jobs: preview with

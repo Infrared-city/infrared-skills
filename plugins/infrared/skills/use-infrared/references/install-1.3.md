@@ -33,15 +33,16 @@ npm install @infrared-city/infrared-sdk@1.3.0-next.4
 npm ls @infrared-city/infrared-sdk
 ```
 
-Check for `@infrared-city/infrared-sdk@1.3.0-next.4`. For public building
-data, also run `npm install hyparquet hyparquet-compressors`.
+Check for `@infrared-city/infrared-sdk@1.3.0-next.4`. If you read Parquet data
+(public buildings), also install the optional peers `hyparquet` and
+`hyparquet-compressors`.
 
 ## Before the first job
 
 Get a key from the [platform](https://platform.infrared.city/dashboard?tab=subscription).
 Load `INFRARED_API_KEY` from the environment in your script or backend.
 Keep it out of browser code and logs. Anyone with the key can spend tokens.
-The default endpoint bills your account. Set `INFRARED_BASE_URL` only
+Set `INFRARED_BASE_URL` only
 if Infrared gave you a different endpoint.
 
 Start with [Python](python/quickstart.md) or [TypeScript](typescript/quickstart.md).

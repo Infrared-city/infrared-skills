@@ -27,8 +27,8 @@ also work outside Rhino with NumPy.
 
 ## Read the result
 
-For ground, use `result.physical_grid(np.float32)`. The stored type
-depends on the analysis. NaN marks missing data. Row zero is south.
+For ground, use `result.physical_grid(np.float32)`. NaN marks missing
+data. Row zero is south.
 Place the grid with `result.bounds`. Use a class legend for pedestrian
 wind comfort. Its numeric legend limits can be `None`.
 

@@ -16,22 +16,14 @@ preview, **Run**, the result as a `BitmapLayer`, a legend with units, progress t
 ## Setup in the browser
 
 ```ts
-import coreUrl from "@infrared-city/infrared-sdk/core.wasm?url";   // Vite: WASM as a URL
-import { InfraredClient, initializeCore } from "@infrared-city/infrared-sdk";
-import { relayUrl } from "./proxy";   // from cookbook/apps/cloudflare-proxy/src/proxy.ts
+import coreUrl from "@infrared-city/infrared-sdk/core.wasm?url";
+import { initializeCore } from "@infrared-city/infrared-sdk";
 
-await initializeCore({ url: new URL(coreUrl, location.href) });       // once, before any SDK call
-const client = new InfraredClient({
-  baseUrl: `${location.origin}/api/ir`,  // your proxy adds the API key
-  auth: async () => ({}),                // no credential in the browser
-  fetch: (input, init) => fetch(input instanceof Request ? input : relayUrl(String(input)), init),
-});
+await initializeCore({ url: new URL(coreUrl, location.href) });
 ```
 
-- The key stays in the proxy. In dev, the Vite server is the proxy (`vite.config.ts`
-  in the app). In production, a Worker: [cloudflare-proxy.md](cloudflare-proxy.md).
-- The custom `fetch` sends the presigned result download through the proxy relay.
-  Without it the browser blocks the download (no CORS on the results bucket).
+- Use the `client` setup from the cookbook map app. The
+  [proxy](cloudflare-proxy.md) adds the API key on the server.
 - Vite: `optimizeDeps.exclude: ["@infrared-city/infrared-sdk"]` and `build.target: "es2022"`.
 
 ## Preview, then run
@@ -93,18 +85,9 @@ Pedestrian wind comfort is classes: use `result.legend`, not a ramp. See
 
 ## Other analyses
 
-Change `analysisType`. Wind models use a 256 m tile grid with overlap, so the same area
-has more tiles: preview again.
+Change `analysisType`. Wind analyses plan more jobs for the same area.
+Preview again with the same `payload` and buildings as the run.
+Use `runAreaAndWait` for the wind map.
 
-Wind speed: always merge with the directional blend. The default merge crops each
-tile at its centre and leaves visible seams in a wind field:
-
-```ts
-const input = { analysisType: "wind-speed", windSpeed: 5, windDirection: 270 } as const;
-const schedule = await client.runArea(input, polygon, { buildings });
-while (!(await client.checkAreaState(schedule)).isComplete) await new Promise((r) => setTimeout(r, 1000));
-const result = await client.mergeAreaJobs(schedule, { strategy: "directional_blend", windDirectionDeg: input.windDirection });
-```
-
-`mergeAreaJobs` raises an error if a tile failed. Weather analyses also need `weatherData`,
+Weather analyses also need `weatherData`,
 `latitude`, `longitude` and `dateFilters` (see [facades-3d.md](facades-3d.md)).

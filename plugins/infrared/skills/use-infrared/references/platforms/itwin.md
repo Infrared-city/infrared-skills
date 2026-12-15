@@ -26,10 +26,9 @@ site data around the model → translator → one run → result converter
 
 ## Hard facts
 
-In the Studio builds we used, the renderer blocked WebAssembly and
-`eval`. We moved the SDK to a Node worker in the backend. A geometry
-step still froze Studio for 13 seconds. The backend main thread also
-served the UI.
+In the Studio builds we used, the SDK did not start in the renderer.
+We used a Node worker in the backend. Geometry conversion still froze
+Studio because the backend main thread also served the UI.
 
 - **Never block the backend main thread.** One slow handler can freeze
   the window. Keep synchronous work below about 20 ms. Use an event-loop
@@ -38,9 +37,8 @@ served the UI.
   Call `await initializeCore()` once in each SDK worker before its first call.
 - **Check the endpoint.** The default is production. Accept a different
   `INFRARED_BASE_URL` only if Infrared supplied it. A mistake can cost money.
-- **Check memory per tile before you ask for a price.** The WebAssembly
-  kernel has a limit of about 4 GiB. A worker can run out of memory after
-  you pay. Refuse tiles over your [budget](itwin-tiles-and-frame.md#check-memory-per-tile).
+- **Check the heaviest tile first.** A worker can run out of memory after
+  you pay. Simplify heavy installation meshes before you ask for a price.
 - **Check the layer, window and keys.** Use an allow-list for each TypeScript
   payload. The SDK can silently drop unknown top-level keys and use a
   default. The analysis payload uses a flat `timePeriod` (`startMonth`,
@@ -83,16 +81,15 @@ served the UI.
   and checking them on the model saved a wasted indoor run.
 
 See [the frame and tile guide](itwin-tiles-and-frame.md) for the element
-query, coordinate conversion and tile decoders.
+query, coordinate conversion and result placement.
 
 ## Drawing results
 
 - **Ground** results drape on the terrain as an image or tiles. Check the
   orientation on a known building. Grid row 0 is south. XYZ tiles
   count from the north.
-- **Facades and roofs** come from the [saved city](../saved-city.md) as meshopt-compressed tiles. Decoding them
-  in the backend and writing plain GLB lets the renderer show them under
-  the content security policy. Attach them as a reality model.
+- **Facades and roofs** come from the [saved city](../saved-city.md).
+  Check that the renderer supports the tiles. Attach them as a reality model.
 - **View depth.** The viewport fits its depth range to the iModel's
   project extents and ignores decorations, so terrain and context drawn
   as decorations can clip. Widening the session's project extents (and

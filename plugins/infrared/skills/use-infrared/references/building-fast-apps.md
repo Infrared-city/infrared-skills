@@ -18,16 +18,15 @@ and check the [price and limits](throughput-and-limits.md).
 
 | Symptom | What happened | What works |
 |---|---|---|
-| Every click uploads the site | Each client starts with an empty upload cache | Reuse one client per process or signed-in session. |
+| Every click uploads the site | The app creates a client for each click | Reuse one client per process or signed-in session. |
 | A reload uploads unchanged geometry | The browser replaced the worker | Give the client a persistent `geometryUrlStore` in IndexedDB. Clear it at sign-out. |
-| The map freezes during planning | An async call still runs CPU work on the page | Use one [Web Worker](typescript/threads-and-workers.md). |
-| Status checks get HTTP 429 | Several loops poll the same account | Let the SDK batch status checks and wait before retrying. |
+| The map freezes during planning | An async call can still block the page | Use one [Web Worker](typescript/threads-and-workers.md). |
+| Status checks get HTTP 429 | Too many calls | Queue runs and let the SDK check progress. |
 | Memory peaks during a merge | Several large results arrive together | Queue large runs and limit concurrent merges. |
 | A worker stops after submission | A paid job may still be running | Check accepted IDs and the [saved schedule](python/errors-and-retries.md) before a new submission. |
 
-Group analyses that use the same grid in one call. They can share an
-upload. Each analysis still has its own jobs. See the difference between
-[upload reuse and repeat billing](saved-city.md#price-cache-and-repeats).
+Preview each analysis. Check [repeat billing](saved-city.md#price-cache-and-repeats)
+before you start a run again.
 
 For a server app, the [FastAPI example](recipes/python-fastapi-app.md)
 runs the SDK in a background thread. In a browser, a

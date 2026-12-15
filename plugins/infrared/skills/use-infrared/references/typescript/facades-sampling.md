@@ -14,7 +14,7 @@ Drawing the result: [facades-3d.md](facades-3d.md).
 - A surface id is `"<building id>/<n>"`. The building id is the part before the
   last `/`. Get the id with `surfaceId(columns, row)`.
 - `surfaceValuesF32(columns)` gives the physical values (NaN = no value). Make it
-  once and keep it. Never read `columns.values` yourself.
+  once and keep it. Raw `columns.values` can give plausible wrong numbers.
 - Positions use the run frame: metres from the polygon's south-west corner,
   x east, y north, z up. `origin` of a surface is the centre of its cell (0, 0).
 
@@ -59,7 +59,6 @@ const perSurface = surfaceStats(columns, "surface");
 ```
 
 - One pass over the typed arrays, then one sort by group and value. No object per cell.
-  A result with 217,000 cells takes about 0.2 s in Node.
 - `mean` and `p90` are area-weighted. Cells with no value do not count.
 - By default every cell counts in full. Then `area` and `mean` equal the SDK's
   own `columns.area`, `columns.mean` and `columns.aggregates.buildings`.

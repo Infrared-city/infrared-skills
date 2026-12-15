@@ -15,8 +15,12 @@ request = WindModelRequest(
     wind_speed=4.5,         # float, m/s, > 0 and <= 30. Do not round an EPW mean.
     wind_direction=270,     # whole degrees (int), wind FROM this bearing (270 = from the west)
 )
-# The SDK blends overlapping tiles along wind_direction.
-result = client.run_area_and_wait(request, polygon, buildings=buildings, vegetation=trees)
+plan = client.preview_area(polygon, payload=request, buildings=buildings, vegetation=trees, exact=True)
+print(plan.would_bill_jobs, plan.estimated_cost_tokens)
+if plan.estimated_cost_tokens is None or plan.estimated_cost_tokens > budget:
+    raise ValueError("Check the wind plan and budget")
+result = client.run_area_and_wait(request, polygon, buildings=buildings,
+                                  vegetation=trees, max_tokens=budget)
 speed = result.physical_grid()          # m/s, NaN = no value
 ```
 
@@ -34,8 +38,7 @@ buildings for wind and ignores `terrain_alignment`.
 
 ## Tiles
 
-Wind tiles are 512 m wide and start 256 m apart. The area run and
-`merge_area_jobs` (`mergeAreaJobs`) blend overlaps along `wind_direction`.
+Wind tiles are 512 m wide but step 256 m, so a wind analysis plans about four times the jobs of a solar or thermal analysis on the same area. Preview with `payload=`.
 
 ## Pitfalls
 

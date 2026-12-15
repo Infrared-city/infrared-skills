@@ -26,15 +26,12 @@ Read [geospatial-crs](geospatial-crs.md) before a job, [grid-conventions](interp
 
 ## Area runs and results
 
-The SDK cuts the area into tiles (512 m for most analyses; wind and
-pedestrian wind comfort step more finely, so they make more jobs), uploads
-the geometry once, sends the jobs, polls, and merges. A failed tile raises,
-so you never get a map with holes; server-failed jobs are refunded. When a
-repeat run is billed again and when it is reused is explained in
-[saved-city](saved-city.md).
+The SDK cuts the area into 512 m tiles and joins the results.
+Wind tiles are 512 m wide but step 256 m, so a wind analysis plans about four times the jobs of a solar or thermal analysis on the same area. Preview with `payload=`.
+Check [repeat billing](saved-city.md#price-cache-and-repeats) before you run again.
 
-- **Never read the raw array.** Its stored type changes per analysis
-  and gives plausible wrong numbers. Use `result.physical_grid()` in Python
+- **Never read the raw array.** It can give plausible wrong numbers.
+  Use `result.physical_grid()` in Python
   or `areaGridValuesF32(result)` in TypeScript. NaN means no value.
   A facade at 0.0 is a real value. Ground cells under buildings can be 0.0,
   so mask them with the footprints before a mean or a minimum.
@@ -64,9 +61,9 @@ repeat run is billed again and when it is reused is explained in
 - A flat 100 % comfort statistic says nothing about the place ([08](analyses/08-thermal-comfort-statistics.md)).
 - `preview_area` without `payload=` prices the wind grid, not your analysis.
 
-**These are billed and then fail, or surprise you later:**
-- A thermal or solar request without weather is billed and then fails.
-  Python's `from_weatherfile_payload` avoids it.
+**Check before you run**
+- Supply weather for thermal and solar radiation requests. Use
+  `from_weatherfile_payload` in Python to check the time window.
 - Check the [saved variant](saved-city.md) before you repeat an edit.
   You can move a building twice.
 - Interior entities must be nested (rooms inside buildings).

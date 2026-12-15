@@ -72,7 +72,7 @@ buildings["north"]["roof-material"] = {"version": 1, "preset": "green-roof-exten
 ```
 
 - Facade presets: `default`, `masonry`, `brick`, `concrete`, `light-paint`, `dark-paint`,
-  `metal`, `wood`, `glass`, `green-climbing`, `green-modular`, `green-living-wall`, `pv`,
+  `metal`, `wood`, `glass`, `glass-reflective`, `green-climbing`, `green-modular`, `green-living-wall`, `pv`,
   `shade-sail-light`, `shade-sail-dark`, `shade-mesh`. Roof-only presets: `light-roof`,
   `green-roof-extensive`, `green-roof-intensive`.
 - Fields (kebab-case, also in TypeScript): `rho-solar`, `emissivity`, `transmittance`
@@ -132,8 +132,8 @@ ground = {
 ## 4. Installations: sail, PV canopy, green layer, louvres
 
 Installations are thin, two-sided pieces: `{id: {coordinates, indices, material}}` in metres,
-the frame of the buildings. They shade; they get no sensors. Give **both faces** (the second
-triangle pair below). With terrain and `terrain_alignment` unset, roof pieces move
+the frame of the buildings. They give shade. PV installations receive sensors on
+both sides. The example gives both faces. With terrain and `terrain_alignment` unset, roof pieces move
 with their building and ground pieces seat on the terrain.
 
 ```python
@@ -177,18 +177,17 @@ print(result.warnings)                                          # e.g. INSTALLAT
 | PV canopy | `pv`, `pv-efficiency` 0 to 0.4 | Opaque shade; `pv_yield` in solar radiation |
 | Green layer in front of a facade | `green-climbing`, `green-modular`, `green-living-wall` | Shade on the wall and the street |
 | Louvres, fins | `metal`, `wood`, `concrete` (opaque) | Shade |
-| Glass canopy | `glass` + `transmittance` | **Coming**, see below |
+| Glass canopy | `glass` + `transmittance` | Check light transmission below |
 
 Result in this example (courtyard 60 x 50 m, against the same site without installations):
 mean UTCI -1.0 K, best cell -4.9 K, area above 32 C from 650 m2 to 200 m2. The server warns
 `INSTALLATIONS_WIND_NOT_MODELLED`: the wind under a sail is the wind of the weather file.
 
-### Glass canopy (coming)
+### Glass canopy
 
-The glass presets for installations (`glass`, `glass-reflective`) wait for a server deploy.
-The server accepts `glass` with `transmittance` today (run on 2026-10-20), but the values can
-change. Say "preliminary" when you report a glass result. `glass-reflective` is not a preset
-yet: it becomes `default`, with `MATERIAL_PRESET_UNKNOWN`.
+The default `transmittance` is 0.60 for `glass` and 0.20 for
+`glass-reflective`. Check the effect for your analysis before you use
+the result. See the [materials guide](https://infrared.city/docs/sdk/#materials).
 
 ```python
 glass = {"glass-canopy": flat(45, 60, 65, 75, 4, {"version": 1, "preset": "glass", "transmittance": 0.6})}
@@ -199,6 +198,7 @@ request = utci_request(installations={**installations, **glass})
 
 Use `SolarRadiationModelBaseRequest` — it accepts `analysis_surfaces`,
 `surface_grid_size`, `ground_geometry`, and `installations` directly.
+Set `budget` to the approved number of tokens.
 
 ```python
 from infrared_sdk.analyses.types import SolarRadiationModelBaseRequest, SolarRadiationModelRequest
@@ -212,15 +212,24 @@ solar = SolarRadiationModelRequest.from_weatherfile_payload(
         surface_grid_size=2.0,
     ),
     location=Location(latitude=lat0, longitude=lon0), time_period=year, weather_data=year_rows)
-solar_result = client.run_area_and_wait(
-    solar, polygon, buildings=buildings, installations={"pv-canopy": installations["pv-canopy"]}
-)
-for pid, e in solar_result.pv_yield["entries"].items():   # one entry per "pv" piece
-    print(pid, e["front"]["mean-irradiation"], "kWh/m2 on top,", e["yield-kwh"], "kWh (front + back)")
+layers = dict(buildings=buildings, installations={"pv-canopy": installations["pv-canopy"]})
+plan = client.preview_area(polygon, payload=solar, exact=True, **layers)
+print(plan.would_bill_jobs, plan.estimated_cost_tokens)
+if plan.estimated_cost_tokens is None or plan.estimated_cost_tokens > budget:
+    raise ValueError("Check the canopy plan and budget")
+solar_result = client.run_area_and_wait(solar, polygon, max_tokens=budget, **layers)
+print(solar_result.warnings)
+pv = solar_result.pv_yield
+if pv is None or pv.get("entries-omitted") or "pv-canopy" not in pv["entries"]:
+    raise ValueError("Incomplete panel yield")
+entry = pv["entries"]["pv-canopy"]
+print(entry["front"]["yield-kwh"], "kWh DC for a one-sided canopy")
 ```
 
-`yield-kwh` adds the front and the back (bifacial). It is gross: no inverter or temperature
-loss. For net energy use the PV recipe in [recipes/compare-and-derive](recipes/compare-and-derive.md).
+For bifacial modules, `yield-kwh` adds front and back. Apply inverter,
+cable and temperature losses to the simulated DC yield to estimate net
+energy. The [roof recipe](recipes/compare-and-derive.md) estimates roof
+potential from irradiation. Do not apply panel efficiency twice.
 
 ## 6. The same in TypeScript
 

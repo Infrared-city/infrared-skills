@@ -23,8 +23,8 @@ You can read values in your code, draw a map or keep a city for later edits.
 ## Install SDK 1.3
 
 Use the test releases below. Follow the [installation steps](install-1.3.md)
-for credentials and version checks. For an existing application, check
-the [breaking changes table](migrating-to-1.3.md) before you reuse saved work.
+for credentials and version checks. Read the
+[1.3 migration guide](migrating-to-1.3.md) before you reuse saved work.
 
 ```bash
 python -m pip install --pre -i https://test.pypi.org/simple/ \
@@ -46,7 +46,7 @@ and the [Python](python/quickstart.md) or [TypeScript](typescript/quickstart.md)
 
 Use the ID as `analysis_type` in Python or `analysisType` in TypeScript.
 The guide marks two models as beta and two as experimental. These can
-change in a minor release. The other rows are marked stable here.
+change in a minor release. The guide labels only these four. This page lists the other eight as Stable.
 
 | ID | Question | Output | Where | Status |
 |---|---|---|---|---|
@@ -59,8 +59,8 @@ change in a minor release. The other rows are marked stable here.
 | [`thermal-comfort-index`](analyses/07-thermal-comfort-utci.md) | How hot does it feel outside? | UTCI in °C, optional class hours | Ground | Stable |
 | [`thermal-comfort-statistics`](analyses/08-thermal-comfort-statistics.md) | How often is it comfortable, hot or cold? | Share of time in % | Ground | Stable |
 | [`daylight-factor`](analyses/10-interior-daylight-factor.md) | How much daylight reaches a room under an overcast sky? | Daylight factor in % | Rooms, points, flat surfaces | Beta |
-| [`energy-balance`](analyses/12-interior-energy-balance.md) | What heating and cooling do rooms need? How hot do they get in a heat wave? | Hourly model, energy need in kWh, intensity in kWh/m² per year or heat-wave temperatures in °C | Rooms, zones, buildings | Beta |
-| [`view-out`](analyses/13-view-out.md) | Which facades see a park or landmark? | Shares of view in % and median distance in m | Facades | Experimental |
+| [`energy-balance`](analyses/12-interior-energy-balance.md) | What heating and cooling do rooms need? How hot do they get in a heat wave? | Hourly model. Heating and cooling need in kWh/m² per year for each zone. The buildings table gives kWh per building. Heat waves give room temperatures in °C. | Zones (rooms and buildings are inputs) | Beta |
+| [`view-out`](analyses/13-view-out.md) | Which facades see a park or landmark? | Shares of view in % for each area and landmark. With `outputs=["composition"]`, also the median view distance in m. | Facades | Experimental |
 | [`wall-surface-temperature`](analyses/14-wall-surface-temperature.md) | Which outside walls stay hot? | Wall temperatures and ground UTCI in °C | Wall groups, ground | Experimental |
 
 For a wind study, use one speed and direction to see flow around
@@ -79,7 +79,8 @@ and the [request classes](analyses-at-a-glance.md).
 
 Draw the GeoJSON outline in `[longitude, latitude]`. Use metres east,
 north and up from the south-west corner of its bounds for meshes.
-Give each building a unique ID. Keep the same IDs for design edits.
+Give each building a unique ID. Edits address each item by its ID,
+so keep the same IDs for design edits.
 If you lack a model, inspect the public buildings and trees before use.
 
 Overlay the outline, footprints, trees and terrain. A misplaced tree
@@ -89,12 +90,13 @@ on the terrain and keeps a scene that already sits on it. Inspect
 `TERRAIN_ALIGNMENT_UNCLEAR` if the scene mixes both.
 
 Use `auto-align` to place solids, `assume-aligned` to check placement,
-or `as-is` to keep supplied heights. Wind uses heights above ground
+or `as-is` to keep supplied heights. `assume-aligned` refuses a building
+that is wholly below the terrain. Wind uses heights above ground
 and ignores `terrain_alignment`.
 
 Keep nearby buildings in `buildings`. With `far_context="height"`,
-tall buildings can cast shade from up to 2,500 m away. Ground maps need
-terrain for these copies. Supply distant hills as `context_geometry`.
+tall buildings can cast shade from a distance. Include terrain for
+distant shade on ground maps. Supply distant hills as `context_geometry`.
 Its default reach is 600 m. Check `CONTEXT_IN_DETAIL_ZONE` if nearby
 objects disappear from the shade calculation.
 
@@ -110,7 +112,7 @@ See [Inputs](https://infrared.city/docs/sdk/#your-inputs),
 - For solar radiation, get direct and diffuse radiation. For thermal
   comfort and wall temperature, use the complete thermal weather inputs.
   Include trees and ground materials.
-- Select a station from the location catalogue or supply an EPW file.
+- Select a station from the public catalog or supply an EPW file.
   Record the station or file, site, dates and local standard time.
   The window includes the start and end hours. Check that the selected rows cover the window.
 - In Python, use `from_weatherfile_payload` for the base request and
@@ -125,25 +127,27 @@ and [The same city under another climate](https://infrared.city/docs/sdk/#the-sa
 ## Set materials and physics
 
 Give the building a facade material and, if needed, a separate roof
-material. Use ground polygons for paving, soil and grass. Check the
-order where they overlap. Give trees a height and crown diameter.
+material. Use ground polygons for paving, soil and grass. Ground layers must
+not overlap. An overlap can have no effect, with no warning. Give trees a height and crown diameter.
 
 Use `installations` for shade sails, screens or panels. Set the material
 and its light transmission. For [PV yield](https://infrared.city/docs/sdk/#pv-yield),
 use the `pv` preset and one ID per panel or array. Read `pv_yield`
-(`pvYield`) by ID. Use the front yield for a one-sided panel.
+(`pvYield`) by ID. `yield-kwh` is front + back. Use the front yield for a one-sided panel.
 
 Choose a physics tier for UTCI, thermal comfort statistics or wall
 surface temperature.
 
 | Tier | When to use it |
 |---|---|
-| `standard` | Study daytime conditions with a simpler treatment of heat storage. |
+| `standard` | The simpler level. With no roof material and one ground material, `advanced` gives the same values. |
 | `advanced` | The default. Include roof material and heat that walls and ground release after sunset. |
-| `advanced-wind` | Include the local wind field around buildings and trees. Check the price and the wind window. |
+| `advanced-wind` | The advanced level with local wind fields for UTCI. It costs more per tile. |
 
 Rain and initial soil moisture affect cooling. UTCI and thermal comfort
 statistics can also use 36 hours of weather before the selected window.
+The model does not use this history if the window spans more than one
+calendar month.
 For a map that shows the same stress class everywhere, examine UTCI
 class hours with `utci_output="histogram"`.
 
@@ -157,8 +161,9 @@ room can correctly give zero. Choose the grid height or give your own
 points. Read the sensor values and the summary for each room.
 
 For energy, give a location and a complete hourly weather year. The
-model uses air temperature and direct normal, diffuse horizontal and
-global horizontal radiation. Choose the room geometry and operation.
+model needs air temperature and global horizontal radiation. Give direct
+normal and diffuse horizontal radiation too. The request accepts them
+as optional. Choose the room geometry and operation.
 
 - Use `storeys` zoning for one zone per storey or `perimeter-core` to
   separate perimeter rooms from the core. Set the storey height and
@@ -166,17 +171,18 @@ global horizontal radiation. Choose the room geometry and operation.
 - For a detailed model, supply rooms or import gbXML with `read_gbxml`
   (`readGbxml`). Inspect the import warnings for missing properties.
 - List construction and use presets with `list_energy_presets()`
-  (`listEnergyPresets()`). Select a construction class and a use such as
-  `office@2`. Explicit values override presets. Check building overrides.
+  (`listEnergyPresets()`). Select a construction preset (such as
+  `at/pre-1919@1`) and a use preset (such as `office@2`). Explicit values override presets. Check building overrides.
 
 The hourly model gives monthly and annual heating and cooling need.
-Use the floor area to interpret intensity. Equipment efficiency affects
-what the building will consume.
+Use the floor area to interpret intensity. Internal gains from people,
+lighting and equipment (W/m² of floor, `energy_settings.occupancy.internal_gains`)
+change the heating and cooling need.
 
 For overheating, select `heat_wave` (`heatWave`). The default uses the
 hottest seven days. You can specify up to 31 days. Try night ventilation,
 shading or room cooling. Read hourly profiles, peaks, hot nights and
-comfort indicators. Annual energy values are empty in this mode.
+comfort indicators. In this mode the annual zone and building values are NaN.
 
 See [Interior](https://infrared.city/docs/sdk/#interior-beta),
 [energy settings](https://infrared.city/docs/sdk/#energy-settings-table)
@@ -187,18 +193,20 @@ and [gbXML](https://infrared.city/docs/sdk/#gbxml).
 Use `client.preview_area` or `await client.previewArea(...)` with the payload,
 polygon and layers you intend to run. The fast price is an estimate.
 Use `exact=True` or `exact: true` for the planned job count. This
-starts no simulation. Check warnings and the price source.
+starts no simulation. Check the plan warnings.
 
-A ground tile, a facade batch and an indoor daylight part are different
-units of work. More sensors can add jobs without changing the site.
-Set `max_tokens` or `maxTokens` within budget. The cap applies to
-planned first sends. An analysis over the cap sends no jobs, but earlier
-analyses in a list may already have started. Allow for retries.
+More sensors can add jobs without changing the site.
+`max_tokens` (`maxTokens`) caps what a run may cost. A run whose price
+is over the cap sends nothing and raises an error with the price.
+For a list, earlier analyses can already have started.
+In a saved city, the SDK reports jobs past the cap in `not_sent` with
+`MAX_TOKENS_REACHED`. The cap excludes automatic retries.
 
 Use `run_area_and_wait` or `runAreaAndWait` to submit, wait and merge.
-An identical job that the server still holds can be free for 24 hours.
-Pedestrian wind comfort and `advanced-wind` also depend on a 12-hour
-UTC window. Check the ledger for the bill.
+An identical repeat can be free for up to 24 hours. For pedestrian wind comfort
+and for thermal comfort or wall temperature with `physics="advanced-wind"`,
+the repeat is free only in the same 12-hour UTC window (00:00–12:00 or
+12:00–24:00). In a later window you pay for wind again. Check the ledger.
 
 See [Tiling and runs](https://infrared.city/docs/sdk/#run) and
 [Cost and retry](https://infrared.city/docs/sdk/#cost-and-retry).
@@ -210,8 +218,9 @@ is south. Flip the rows for a north-up image. Place it with the result
 bounds. Preserve missing cells. Check units, limits and the legend.
 
 For a surface run, use `result.columns` in Python and the returned
-columns in TypeScript. Use render buffers to draw the faces. Keep the
-layout at merge time if you plan to reopen the result elsewhere.
+columns in TypeScript. Use render buffers to draw the faces. Save the
+layout with the columns if you plan to reopen the result elsewhere.
+The columns hold no outline.
 
 Export a ground map as GeoTIFF for GIS. For a city viewer, follow the
 links to the ground tiles, 3D tiles and terrain. Compare designs on
@@ -241,7 +250,8 @@ See [The saved city](https://infrared.city/docs/sdk/#the-saved-city),
 
 For a custom viewer, follow the variant pointer to the root. Select
 layers by their facts. Draw continuous ramps and class legends separately.
-Decode tile values before you display a number.
+Read each layer's legend and use the SDK's readers for
+[ground values](platforms/itwin-tiles-and-frame.md#read-ground-values).
 
 Use `client.storage` for read links or a hosted page. Choose a short
 link for temporary access. Rotate or revoke long links as needed.
@@ -254,15 +264,16 @@ See [Build your own viewer](https://infrared.city/docs/sdk/#own-viewer),
 
 ## Check warnings and resume
 
-Read `result.warnings` even when the run succeeds. A missing building,
-a distant weather station or a local wind fallback can change the answer.
+Read `result.warnings` even when the run succeeds. A weather file
+far from the site or a local wind fallback (`WEATHER_FILE_FAR_FROM_SITE`,
+`LOCAL_WIND_DIRECTION_MISSING`, `LOCAL_WIND_UNAVAILABLE`) can change the answer.
 Check the site and inputs before you interpret the map.
 
 For an interrupted area run, keep the partial schedule and original
 outline. Resume one payload with `retry_from` (`retryFrom`). The SDK
-keeps matching jobs, repeats an uncertain submission with the same key
-and sends failed, changed or missing tiles as new jobs. Check accepted
-jobs before you start a fresh run. For a saved edit, [repair gaps](saved-city.md#recover-a-save)
+keeps matching jobs and sends failed or changed tiles as new jobs.
+Use `on_accepted(job_id, tile_key)` to record accepted jobs. Check them
+before you start a fresh run. For a saved edit, [repair gaps](saved-city.md#recover-a-save)
 instead of applying the same move twice.
 
 See [Warning codes](https://infrared.city/docs/sdk/#warning-codes) and
@@ -272,7 +283,7 @@ See [Warning codes](https://infrared.city/docs/sdk/#warning-codes) and
 
 Python 3.9 or later supports notebooks, servers and Rhino. Keep simulation
 work off the host UI thread. In Node.js 18 or later, call
-`await initializeCore()` once. Node 22 or later supports a thread pool.
+`await initializeCore()` once in each thread (main thread and each Web Worker). Node 22 or later supports a thread pool.
 In a browser, put large runs in a Web Worker and keep the API key in
 a server proxy.
 

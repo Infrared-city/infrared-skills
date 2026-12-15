@@ -9,11 +9,8 @@ Ground grid runs return an `AreaResult`. The same rules hold for wind, solar and
 
 ## Always read through the helper
 
-The server stores each result in a compact type. The raw array keeps that type. The stored type can
-differ by analysis and by run, and it is not the real value (it can be scaled or half-float bits).
-
-Decode the stored data with `physical_grid()`, `has_value()` and
-`render_buffers()`. In TypeScript, use `areaGridValuesF32`. The helpers give real values.
+Use the SDK's readers. Never read the raw array as physical values.
+It can give plausible wrong results.
 
 | | Python | TypeScript |
 |---|---|---|
@@ -54,7 +51,7 @@ Per-analysis classes: [wind-results.md](wind-results.md), [solar-results.md](sol
 | North up | `origin="lower"` in matplotlib, unflipped in Plotly |
 | Extent | `result.bounds` = (west, south, east, north) of the real grid |
 
-The grid is padded north and east when the polygon is not a multiple of the tile step.
+The grid can extend north and east of the polygon.
 Place the full overlay with `result.bounds`. Keep the NaN cells around the polygon.
 Cropping the image can shift it relative to the map.
 

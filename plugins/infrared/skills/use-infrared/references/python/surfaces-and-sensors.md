@@ -44,8 +44,7 @@ request = SvfModelRequest(
     surface_grid_size=3.0,          # cell size in metres, minimum 0.25
 )
 
-# Pass payload= and buildings=. Without them the job count is too low,
-# because a big facade run splits into batches, and each batch is one billed job.
+# Pass payload= and buildings=. Without them the job count can be too low.
 preview = client.preview_area(polygon, payload=request, buildings=buildings, exact=True)
 print(preview.would_bill_jobs, "jobs,", preview.sensor_count, "sensors")
 
@@ -75,15 +74,15 @@ buffers = cols.render_buffers()
 print(buffers.values.dtype, buffers.values.shape, buffers.value_min, buffers.value_max)
 ```
 
-The buffers hold the outline triangles, the frames, one value per cell, and one validity bit
-per cell. Test the validity bit. Zero can mean a missing cell or a real value.
-Use one colour scale for roofs and facades. Save a layout once per geometry to draw later:
-see `FacadeLayout` and `attach_values` in the guide chapter "Draw facade and roof results fast".
+The buffers hold the outline triangles, the frames, one value per cell, and a validity mask.
+Check the mask because zero can be a real value.
+Use one colour scale for roofs and facades. To draw the result later,
+save the matching layout. See `FacadeLayout` and `attach_values` in the guide.
 
 ## Your own sensor points
 
 Own points run as one job and not as an area run. Send the geometry with the points.
-Coordinates are in the metre frame of your geometry. The cap is 300,000 points for each job.
+Coordinates are in the metre frame of your geometry. The SDK refuses very large lists.
 
 ```python
 request = SvfModelRequest(
@@ -138,10 +137,5 @@ A building mesh that comes from a BIM solid terrain: keep only the up-facing tri
 
 ## Limits
 
-| Limit | Value |
-|---|---|
-| Own sensor points in one job | 300,000 |
-| Facade sensors in one batch | Varies by analysis. Check the exact plan. |
-| Terrain triangles in one request | 500,000 |
-| Triangles in one tile scene (all layers) | 5,000,000 |
-| One request | 64 MiB |
+The SDK splits or refuses oversized input and warns you. Simplify
+meshes or raise `surface_grid_size`. Preview the new plan before you run.

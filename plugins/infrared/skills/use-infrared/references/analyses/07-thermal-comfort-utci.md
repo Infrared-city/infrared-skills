@@ -78,7 +78,10 @@ const utci = areaGridValuesF32(result as AreaResult);   // degrees C, NaN = no v
 ## Parameters
 
 - `Location` is required. Weather: picked by `from_weatherfile_payload`. The model calculates mean radiant temperature.
-- **Rain and soil moisture:** `from_weatherfile_payload` pulls rain (`mm/h`) and `soil_moisture_init` (wire `soil-moisture-init`, 336 h prior rain) from EPW and catalog weather; pass `include_precipitation=False` to disable both, or `precipitation=` to override. Missing pre-window hours emit a warning without failing the run.
+- For EPW and catalog weather, `from_weatherfile_payload` reads rain
+  (mm/h) and uses earlier rain for `soil_moisture_init`. Use
+  `include_precipitation=False` to disable both or `precipitation=`
+  to supply rain. Check the warnings for missing rain data.
 - Thermal controls for UTCI, TCS and experimental wall surface temperature include `wall_albedo`, `wall_absorptivity`, `canopy_transmissivity`,
   `ground_albedo` and `ground_dt_max`. Use 0 to 1 for the fractions
   and 0 to 50 for `ground_dt_max`. Other analyses refuse the thermal
@@ -87,17 +90,16 @@ const utci = areaGridValuesF32(result as AreaResult);   // degrees C, NaN = no v
   The SDK uses the building or tree entry first, then the
   request field, then the built-in value. See [building materials](../byo-inputs.md).
 - A winter window (Dec to Feb) is one `TimePeriod`.
-- For UTCI and TCS, fast mode is on by default for windows longer than
-  one week. Set `fast=False` for the full calculation.
+- For UTCI and TCS, set `fast=False` for the full calculation.
 - Weather history (optional): the SDK adds the 36 hours before the window, so walls are warm at the
   start of an evening window. It comes from the EPW file or the first catalog row. Keep that first row
-  when you cut the list. A gap can leave the run without history and without a warning.
+  when you cut the list. Windows across calendar months use no history. A gap can leave the run without history and without a warning.
 - Trees and ground materials change the result a lot. Pass them: a run with none is not a result.
 - The window may include dark hours. The `advanced` tier (default, pass `physics=None` to opt out to `standard`) models the ground and wall afterglow after
   sunset: asphalt and concrete stay warm for hours, soil and grass cool fast. The standard tier
-  keeps a wall afterglow of about 3 hours and a ground lag of about 43 minutes for all materials.
+  uses a simpler model for wall and ground cooling.
   Air temperature comes from the weather file.
-- The stored type of the grid can change. Always read it with `physical_grid()`.
+- Read grid values with `physical_grid()`.
 - No facade or point sensors here. Terrain (`ground_geometry`) works; `context_geometry` also works when `ground_geometry` is provided.
 - Warnings from server or SDK checks are collected in `result.warnings` ([../warnings-and-refusals.md](../warnings-and-refusals.md)).
 

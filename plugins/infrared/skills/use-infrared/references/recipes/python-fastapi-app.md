@@ -17,7 +17,7 @@ or direct sun hours.
 2. Send the same body to `POST /runs`. Keep the returned `run_id`.
    A response with `cached: true` can refer to a run still in progress.
 3. Read `GET /runs/{id}` until the status is `done` or `failed`.
-   Show `jobs_done` and `jobs_total` while the SDK polls the jobs.
+   Show `jobs_done` and `jobs_total` while the run is in progress.
 4. Open `/runs/{id}/result.png`. Check north and the building positions.
    Read `result.json` under the same run for the values and bounds.
    JSON row zero is south. The PNG already has north at the top.
@@ -44,7 +44,7 @@ needs the geodata extra. It fetches buildings at run time.
 client and limits concurrent runs. [store.py](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/python-fastapi/store.py)
 checks and reserves the input hash under one lock. Two clicks can share
 one run in the same process. This app cache is separate from
-[server job retention](../saved-city.md#price-cache-and-repeats).
+[repeat billing](../saved-city.md#price-cache-and-repeats).
 
 Add request builders in [analyses.py](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/python-fastapi/analyses.py).
 Use the same inputs for the price check, the run and the cache key.

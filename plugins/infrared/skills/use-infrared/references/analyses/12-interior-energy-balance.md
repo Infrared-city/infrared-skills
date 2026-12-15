@@ -1,8 +1,9 @@
 # Interior: energy balance (`energy-balance`)
 
-The heating and cooling energy **need** of each room (zone) of each building. Beta. It is not
-delivered energy: no boiler, heat pump or chiller efficiency applies. Call code:
-[../python/interior.md](../python/interior.md).
+The hourly model gives heating and cooling need in kWh/m² per year
+for each zone. The buildings table gives kWh per building. The result
+excludes boiler, heat pump and chiller efficiency. This model is in beta.
+See the [Python example](../python/interior.md).
 
 ## Inputs
 
@@ -10,7 +11,7 @@ delivered energy: no boiler, heat pump or chiller efficiency applies. Call code:
    `EnergyBalanceModelRequest.from_weather(parse_epw("site.epw"), latitude=..., longitude=...)` fills them.
    For 8784 hours, pass the leap year with `year=`. You can also use
    a full year of station records. In TypeScript, pass
-   `weather: client.weather.parseEpw(text)` or `weatherData` with `dateFilters`.
+   `weather: parseEpw(text)` or `weatherData` with `dateFilters`.
 2. Rooms: on an area the SDK makes them from each building mesh: `zoning={"mode": "storeys"}`
    (default) or `"perimeter-core"`. Your own rooms: `analytical_model=` (for example from
    `read_gbxml("office.xml", building="office")` for the matching area
@@ -48,7 +49,7 @@ defaults to 4.57 m and `min_core_width` to 3 m.
 
 - Area: `client.run_area_and_wait(eb, polygon, buildings=...)` gives an `EnergyAreaResult`
   (TypeScript: cast the result to `EnergyAreaResult`). `result.buildings()` gives one row for each building.
-- Saved city: `project.update(payloads=[eb], ...)`; `project.rooms("energy-balance")` reads it.
+- Saved city: `project.update(payloads=[eb], ...)`; select the layer by [period](../saved-city.md#read-and-export).
 - For the planned job count, use `preview_area` with `exact=True`.
 
 ## Rules
@@ -83,4 +84,52 @@ Read `EnergyAreaResult.heat_wave` in Python or `heatWave` in TypeScript.
 - `set_kelvin_hours_worst_7_days` measures SET above 30 °C over the worst week.
 
 The hourly profile is on by default. Set `hourly_profile=False` to skip
-it. Jobs with more than 500 rooms return no hourly profile.
+it. The annual zone and building values are NaN in heat-wave mode.
+The SDK omits hourly profiles when `rooms × hours × 7 > 25,000,000`
+across the run. Check `ENERGY_HEATWAVE_HOURLY_CAPPED`.
+
+### TypeScript example
+
+Start with the [TypeScript client and geometry](../typescript/quickstart.md),
+the text of a full-year EPW file and an approved `budget` in tokens.
+
+```ts
+import { parseEpw, type EnergyAreaResult } from "@infrared-city/infrared-sdk";
+
+const payload = {
+  analysisType: "energy-balance",
+  zoning: { mode: "storeys" },
+  weather: parseEpw(text),
+  dateFilters: { period: {
+    start: { month: 1, day: 1, hour: 0 },
+    end: { month: 12, day: 31, hour: 23 },
+  } },
+  heatWave: {
+    start: "07-29", end: "08-04",
+    solarShading: { type: "external-blind" },
+    nightVentilation: { mode: "cross" },
+  },
+} as const;
+const plan = await client.previewArea(polygon, { payload, buildings, exact: true });
+console.log(plan.plannedJobCount, plan.estimatedCostTokens);
+if (!Number.isFinite(plan.estimatedCostTokens) || plan.estimatedCostTokens > budget) {
+  throw new Error("Check the energy plan and budget");
+}
+const energy = await client.runAreaAndWait(payload, polygon, {
+  buildings, maxTokens: budget,
+}) as EnergyAreaResult;
+console.log(energy.warnings);
+const heatWave = energy.heatWave;
+if (!heatWave) throw new Error("No heat-wave result");
+const { hourly, hours } = heatWave;
+if (hourly === null) {
+  console.log("No hourly profile. Check the warnings and hourlyProfile.");
+} else {
+  const { operativeTemperature } = hourly;
+  heatWave.zoneIds.forEach((id, z) => {
+    for (let h = 0; h < hours; h++) {
+      console.log(id, h, operativeTemperature[z * hours + h]);
+    }
+  });
+}
+```

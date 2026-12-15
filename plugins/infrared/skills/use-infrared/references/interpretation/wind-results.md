@@ -15,7 +15,7 @@ Returns a 2-D grid (`physical_grid()`) of wind magnitude in **m/s** at pedestria
 
 Give `wind_speed` in m/s, above 0 and up to 30. Keep fractional speeds. Give `wind_direction` in whole degrees from 0 to 360.
 
-At 270°, the wind comes from the west. The SDK blends [overlapping tiles](../analyses/01-wind-speed.md). Keep missing cells separate from zero wind.
+At 270°, the wind comes from the west. Check the [wind direction](../analyses/01-wind-speed.md). Keep missing cells separate from zero wind.
 
 ## pedestrian-wind-comfort (PWC)
 

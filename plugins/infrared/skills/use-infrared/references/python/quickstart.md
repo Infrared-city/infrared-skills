@@ -44,7 +44,7 @@ request = SvfModelRequest(analysis_type=AnalysesName.sky_view_factors)
 preview = client.preview_area(polygon, payload=request, buildings=buildings, exact=True)
 print(preview.would_bill_jobs, preview.estimated_cost_tokens)
 
-# 6. Run. The SDK tiles the area, uploads, polls and merges for you.
+# 6. Run. The SDK returns the merged result.
 result = client.run_area_and_wait(request, polygon, buildings=buildings)
 
 # 7. Read values with the helper. NaN means "no value".
@@ -72,7 +72,7 @@ Use a fixed colour scale per analysis, so two runs stay comparable. See
 
 ## Rules that save you a run
 
-- Use `physical_grid()` for values. The stored type of `merged_grid` varies by analysis.
+- Use `physical_grid()` for values. Raw `merged_grid` can give plausible wrong values.
 - Place the image with `result.bounds`. The grid can extend past the polygon.
 - Preview the same inputs and check the price as well as the job count.
 - If a tile still fails after retries, the call raises `AreaRunError`.

@@ -55,9 +55,8 @@ if (safety) console.log(safety.classes, safety.thresholdsMs, safety.classCodes, 
 
 ## Blended wind fields
 
-Pedestrian wind comfort blends the directional wind fields across
-overlapping tiles before classifying comfort and safety, removing tile seams. If the server cannot
-return the wind fields or no hour has wind, it falls back to per-tile wind with a warning.
+Check the warnings if the wind fields are missing or all hours are calm.
+A fallback can change the comfort and safety maps.
 
 ## Parameters
 

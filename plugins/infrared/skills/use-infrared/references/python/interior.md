@@ -86,7 +86,7 @@ Without them the room reads too bright.
 
 ## Large floors run in parts
 
-The SDK counts sensors and packs floors into parts of about 300,000 points. Each part is one billed job.
+Check the number of parts and the cost with `preview_parts`.
 If one part fails, `PartsRunError` carries no result. Send only the failed parts again:
 
 ```python
@@ -112,8 +112,8 @@ energy = client.run_area_and_wait(eb, polygon, buildings=buildings, vegetation=t
 table = energy.buildings()        # an EnergyAreaResult: one row for each building
 ```
 
-The result is the energy **need** (kWh), not delivered energy: no boiler, heat pump or chiller
-efficiency applies. Your own rooms: `analytical_model=` (for example `read_gbxml("office.xml")`).
+The table gives energy **need** in kWh per building. Annual zone values
+use kWh/m² per year. Equipment efficiency does not apply. Your own rooms: `analytical_model=` (for example `read_gbxml("office.xml")`).
 Settings: `energy_settings=EnergySettings(construction_preset=..., use_preset=...)`;
 `list_energy_presets()` lists the presets. Use `preview_area` with `exact=True` for the full plan.
 See [hourly energy balance](../analyses/12-interior-energy-balance.md) for the inputs.

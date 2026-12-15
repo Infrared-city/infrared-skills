@@ -17,6 +17,8 @@ Codex CLI, Copilot, and Windsurf agents that read this file must also load SKILL
 
 ## For contributors editing this repo
 
+Read [CONTRIBUTING.md](CONTRIBUTING.md) first: how the skill is built, how to add a platform page, snippet, recipe or analysis, and the checks before a pull request.
+
 - Recipes live in `cookbook/notebooks/`, `cookbook/scripts/`, and `cookbook/apps/`. Read `INFRARED_API_KEY` from the environment. Never hardcode it.
 - Each reference under `plugins/infrared/skills/use-infrared/references/` is self-contained and short.
 - `SKILL.md` is the router (about 110 lines). Guidance reads as experience and reasons, not lists of prohibitions. Keep a firm "never" only where breaking it is severe or hard to undo (a frozen host UI, money spent, leaked keys, a plausible wrong result), and give the reason. Nothing project-specific. Put depth in `references/`.

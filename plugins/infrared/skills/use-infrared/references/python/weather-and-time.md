@@ -120,9 +120,6 @@ from infrared_sdk.models import extract_weather_fields
 # One speed and one direction. Use a float speed. Direction is a whole-degree int.
 wind = WindModelRequest(analysis_type=AnalysesName.wind_speed,
                         wind_speed=4.5, wind_direction=270)      # wind FROM the west
-# Run wind speed with the directional blend merge, not run_area_and_wait:
-# see ../analyses/01-wind-speed.md.
-
 # Pedestrian wind comfort: hourly speeds and directions of a full year.
 year_rows = client.weather.filter_weather_data(
     identifier=stations[0]["uuid"], time_period=year)
@@ -155,5 +152,4 @@ print("UTCI (C):", float(np.nanmin(res_utci.physical_grid())), float(np.nanmax(r
 print("Winter solar (kWh/m2):", float(np.nanmax(res_solar.physical_grid())))
 ```
 
-Wind tiles step 256 m, solar and thermal tiles step 512 m: the preview shows 4 wind jobs where a
-solar run has 1. Always give `payload=` to `preview_area`, or it prices the wind grid.
+Wind analyses plan more jobs for the same area. Preview with `payload=`.

@@ -18,11 +18,10 @@ temperature (computed inside the model), humidity and wind. The grid is one aggr
 | 0 to 9 | Slight cold stress |
 | below 0 | Moderate to extreme cold stress |
 
-Read values with `physical_grid()`. The stored type can differ, so do not read the raw array.
-A window may include dark hours. With `physics="advanced"` the model keeps the afterglow of each
-ground material and of the walls after sunset (asphalt and concrete for hours, soil and grass much
-shorter), and has no memory over several days. The standard tier has a wall afterglow of about
-3 hours and a ground lag of about 43 minutes for all materials.
+Read values with `physical_grid()`. A window may include dark hours.
+With `physics="advanced"`, the heat that walls and ground release after
+sunset depends on the material. Soil and grass cool faster than asphalt
+and concrete. The standard tier uses a simpler model for this effect.
 
 **Pitfalls**: surface material changes the value a lot (sunny asphalt against shaded grass: 10 to
 15 C three metres apart). Do not average across material classes. Trees and ground materials

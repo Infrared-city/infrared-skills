@@ -22,7 +22,7 @@ license: Apache-2.0
 
 See the [SDK 1.3 overview](references/sdk-1.3-overview.md) for all models and workflows.
 
-This skill is for SDK 1.3. For SDK 1.0 or 1.1 use the skill on the main branch of Infrared-city/infrared-skills (plugin 1.0.x); for 0.5.x use branch sdk-0.5.x.
+This skill is for SDK 1.3. For SDK 1.0 or 1.1 use the skill on branch sdk-1.0.x of Infrared-city/infrared-skills; for 0.5.x use branch sdk-0.5.x.
 
 Infrared City is a climate intelligence layer for the built environment.
 It lets developers and AI agents add climate simulation to their own tools.
@@ -34,8 +34,7 @@ single rooms.
   areas into tiles, sends the jobs and merges the results.
 - A [saved city](references/saved-city.md) keeps design variants. An edit
   runs the affected tiles again.
-- **Platform** at <https://platform.infrared.city>: upload and view
-  without code, and manage the API key and tokens.
+- Go to **Platform** at <https://platform.infrared.city> to get the API key and see your tokens.
 
 ## Simulations
 
@@ -49,9 +48,9 @@ single rooms.
 | `solar-radiation` | How much energy arrives? What is the PV yield? | kWh/m², kWh per panel | Ground, facades, roofs, panels | [06](references/analyses/06-solar-radiation.md) |
 | `thermal-comfort-index` | How does it feel outside (UTCI)? | °C | Ground | [07](references/analyses/07-thermal-comfort-utci.md) |
 | `thermal-comfort-statistics` | For how long is it comfortable, hot or cold? | % of time | Ground | [08](references/analyses/08-thermal-comfort-statistics.md) |
-| `daylight-factor` (beta) | Daylight in a room under an overcast sky | % | Rooms | [10](references/analyses/10-interior-daylight-factor.md) |
-| `energy-balance` (beta) | Heating and cooling need or hourly room temperatures in a heat wave | kWh, °C | Rooms | [12](references/analyses/12-interior-energy-balance.md) |
-| `view-out` (experimental) | What can you see from each facade? | %, m | Facades | [13](references/analyses/13-view-out.md) |
+| `daylight-factor` (beta) | Daylight in a room under an overcast sky | % | Rooms, points, flat surfaces | [10](references/analyses/10-interior-daylight-factor.md) |
+| `energy-balance` (beta) | Heating and cooling need or hourly room temperatures in a heat wave | kWh/m² per year (need), °C (heat-wave rooms) | Zones | [12](references/analyses/12-interior-energy-balance.md) |
+| `view-out` (experimental) | What can you see from each facade? | % of the view (median distance in m with composition) | Facades | [13](references/analyses/13-view-out.md) |
 | `wall-surface-temperature` (experimental) | How hot are the walls and how does the street feel? | °C | Walls, ground | [14](references/analyses/14-wall-surface-temperature.md) |
 
 Sensors on facades, roofs and terrain: [09](references/analyses/09-facade-terrain.md).
@@ -80,15 +79,19 @@ installations, rooms, heat-wave operations, weather and settings):
 - [ ] Keep INFRARED_API_KEY out of code, files, logs and the frontend.
 - [ ] Use [lon, lat] and meshes in metres, z up, from the SW corner of the bounds.
 - [ ] Draw the inputs together and check their positions.
-- [ ] Supply weather and a window for UTCI, wall temperature, comfort
-      statistics and solar radiation, hourly wind for PWC and a full year for energy balance.
-- [ ] For UTCI, supply trees and ground materials. The default is advanced.
-- [ ] Keep the sun hours window inside daylight hours.
+- [ ] For UTCI and comfort statistics, give hourly weather (7 columns and rain).
+      For wall temperature, use the UTCI inputs. For solar radiation, give
+      direct and diffuse radiation. For pedestrian wind comfort, give hourly
+      wind. For energy balance, give one full year of hourly weather.
+- [ ] For UTCI, give trees, roof and ground materials. They change the result.
+      The default physics level is advanced.
+- [ ] Keep sun hours inside daylight hours. Night hours count as sun.
+      The SDK refuses a window across midnight.
 - [ ] Name a variant for saved-city edits.
 - [ ] Call preview_area with payload= and the same layers, or project.price.
       Use exact=True for the plan. Set max_tokens within the budget.
 - [ ] Read grid values with physical_grid() or areaGridValuesF32.
-      Never read raw arrays. Their stored types can give plausible wrong values.
+      Never read raw arrays. They can give plausible wrong values.
 ```
 
 After the run: read `result.warnings`, check that the values are plausible

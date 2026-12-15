@@ -147,3 +147,7 @@ infrared-skills/
 ## License
 
 Apache-2.0. See [`LICENSE`](LICENSE).
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md): how the skill is built, how to add a platform page, snippet, recipe or analysis, and the checks before a pull request.

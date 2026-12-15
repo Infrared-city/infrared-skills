@@ -15,17 +15,13 @@ See [Cost and retry](https://infrared.city/docs/sdk/#cost-and-retry).
 
 - **Bad input fails before you pay.** A request is checked when you build it (pydantic).
   A polygon is checked at `preview_area` and at the run.
-- **Lost reply.** The SDK retries the submission with the same key so the server can
-  return the existing job. Retrying a failed tile creates a new job.
+- **Lost reply.** The SDK checks for an accepted job to avoid a second
+  charge. A manual retry of a failed tile can cost tokens.
 - **One retry round.** `run_area_and_wait(..., retries=1)` sends the failed tiles again one time.
   Use `retries=0` to turn it off.
 - **No map with holes.** If a tile still fails, the call raises `AreaRunError`.
-- **HTTP 429 and 5xx** are retried with backoff. `401` and `403` are not: fix the key.
-- **One run for a list.** A list run is one run: one request cap and one rate.
-- **Job rate limit:** an area run defaults to at most ~100 paid jobs per second per API key
-  (city runs have no such cap). Change it with `InfraredClient(max_requests_per_second=...)`
-  (TypeScript `maxRequestsPerSecond`, .NET `MaxRequestsPerSecond`; `0` = no limit).
-- **No poll loop needed.** The SDK polls up to 50 job ids in one request and paces itself.
+- The SDK retries HTTP 429 and 5xx errors. For 401 or 403, check your key.
+- Set `InfraredClient(max_requests_per_second=...)` to limit the rate.
 
 ## Catch errors at the right layer
 
@@ -109,17 +105,17 @@ Base class of all job errors: `InfraredJobError`. The big-payload errors are not
 |---|---|---|
 | 401, 403 | Bad or missing key | Fix `INFRARED_API_KEY` before retrying |
 | 402 | No credits | The SDK stops sending tiles. Tiles sent before may still run and bill. Add credits, then retry |
-| 413 | Request over 64 MiB | Weld meshes, simplify, or cut the area |
+| 413 | Request too large | Weld meshes, simplify, or cut the area |
 | 422 | The server refused the input | Read the message (below) |
-| 429, 5xx | Rate limit or server error | The SDK retries with backoff |
+| 429, 5xx | Rate limit or server error | The SDK retries |
 
 Common 422 and worker messages:
 
-| Message contains | Cause |
+| Problem | What to do |
 |---|---|
-| `analysis-surfaces would synthesize more than 262144 sensors` | Too many facade sensors. Raise `surface_grid_size`, or lower `max_sensors_per_job` |
+| Too many facade sensors | Raise `surface_grid_size` |
 | `not seated on the terrain` | `terrain_alignment="assume-aligned"` and the model sits off the terrain. Use `"auto-align"` |
-| `DNI length 0 != sun_vectors N`, `missing array '...'` | The weather arrays were left out. Build the request with `from_weatherfile_payload` |
+| Missing weather data | The weather arrays were left out. Build the request with `from_weatherfile_payload` |
 
 ## Warnings
 
@@ -150,8 +146,5 @@ A tile whose submit outcome is unknown sits in `uncertain_submissions`. Check it
 ## Cost rules
 
 - Preview first, with the same `payload=` as the run. Check the price as well as `would_bill_jobs`.
-- One job is one tile for one analysis (one batch for facades, one part for daylight factor).
-- Check [job retention and repeat billing](../saved-city.md#price-cache-and-repeats).
-- Several analyses on the same grid family share the geometry uploads.
-  That saves time. It does not change the job count.
+- Check [repeat billing](../saved-city.md#price-cache-and-repeats).
 - After a crash, check the accepted jobs before you start another run.

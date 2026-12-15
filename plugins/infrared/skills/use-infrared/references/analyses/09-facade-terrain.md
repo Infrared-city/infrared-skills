@@ -30,7 +30,7 @@ One mode for each request. Ground and facades are two requests.
 | `ground_materials` | Material polygons, lon/lat |
 
 The three mesh channels take `{id: {"coordinates": [...], "indices": [...]}}` in metres, with the
-origin at the south-west corner of the polygon bounding box. The SDK re-frames them for each tile.
+origin at the south-west corner of the polygon bounding box.
 
 "My design in its neighbourhood" is the cheap pattern: cost follows the surfaces that you ask for.
 Put the building you design and its near neighbours in `buildings`, and select your building with
@@ -41,16 +41,15 @@ goes in as a building, not as context (the SDK leaves out context there, warning
 
 - `surface_grid_size`: cell size in metres, default 2.0, minimum 0.25.
 - `surface_offset`: distance from the surface. Use a finite value of zero or more.
-- `sensor_points`: `[x, y, z]` in the metre frame, up to 300,000 for each job.
+- `sensor_points`: `[x, y, z]` in the metre frame. The SDK refuses very large lists.
   `sensor_normals`: one non-zero normal for each point (optional).
 - `analysis_surfaces` and `sensor_points` exclude each other.
 - Use `result.columns.render_buffers()` to draw the surfaces.
-- `max_sensors_per_job` lowers the sensors in one batch. On very fine meshes, lower it or raise
-  `surface_grid_size`: the estimate can under-count and the job is refused (422).
+- If the SDK refuses a large plan, raise `surface_grid_size` or simplify the mesh.
 
 ## Cost
 
-The SDK groups facade sensors into batches. Check the planned jobs for the analysis.
+Check the planned jobs for the analysis.
 A tile with no target building sends no job. Use `preview_area(..., payload=, buildings=)` and
 read `would_bill_jobs`.
 
@@ -72,5 +71,5 @@ read `would_bill_jobs`.
   Move it to `ground_geometry`.
 - Everything sits a few metres off: the polygon corner is not at (0, 0) ([../geospatial-crs.md](../geospatial-crs.md)).
 - `context_geometry` alone is refused. Put it beside terrain, facade sensors or own points.
-- 413 `REF_TOO_LARGE`: the request is over 64 MiB. Weld and simplify meshes ([../byo-inputs.md](../byo-inputs.md)).
-- A repeat can reuse a retained job. Check [repeat billing](../saved-city.md#price-cache-and-repeats).
+- 413 `REF_TOO_LARGE`: the request is too large. Weld and simplify meshes ([../byo-inputs.md](../byo-inputs.md)).
+- Check [repeat billing](../saved-city.md#price-cache-and-repeats).

@@ -34,7 +34,7 @@ const values = surfaceValuesF32(columns);                // kWh/m², NaN = no va
 const range = legendRange(values, "trimmed") ?? [buffers.valueMin, buffers.valueMax];
 ```
 
-- A facade run bills per building batch. Check the job count for your sensor spacing.
+- A facade run can require several jobs. Check the job count for your sensor spacing.
 - Sensors go on the target buildings of each tile the polygon touches, not only
   inside the polygon. A bigger `surfaceGridSize` means fewer sensors and fewer jobs.
 - Merge in the client that submitted the run: the outline lives in that client.
@@ -70,14 +70,12 @@ int j = clamp(int(floor(vCell.x)), 0, nu - 1);
 int i = clamp(int(floor(vCell.y)), 0, nv - 1);
 int k = cellStart + i * nu + j;                       // the cell under this pixel
 ivec2 p = ivec2(k % W, k / W);                        // 2D texture: W = 4096 texels per row
-if (texelFetch(uValid, p, 0).r > 0.5)                 // validity expanded to one byte per cell
+if (texelFetch(uValid, p, 0).r > 0.5)
   color = texture(uRamp, vec2((texelFetch(uValues, p, 0).r - lo) / (hi - lo), 0.5)).rgb;
 ```
 
-- `values` with `valueDtype === "f16"` is a `Uint16Array` of half-float bits. Upload it
-  as `DataTexture(data, W, H, RedFormat, HalfFloatType)`: no conversion. For `"f32"`
-  use `FloatType`.
-- A cell with no value has `values[k] = 0` and a clear validity bit. Test the bit because zero can be valid. The app expands the bits to bytes once (`R8` texture).
+- Use `surfaceValuesF32(columns)` for the values and `surfaceHasValue`
+  for the mask. Zero can be valid.
 - Declare `out vec4 fragColor;` in a GLSL3 shader (three.js has no `gl_FragColor` there).
 - Frame data as float attributes is exact up to 16.7 million cells per mesh.
 - Per-vertex colours are the wrong tool: an outline triangle spans many cells.
@@ -93,7 +91,7 @@ colours win on the same walls.
 
 Raycast the mesh. `hit.faceIndex` gives the 3 vertices; mix their `cell` attribute
 with `hit.barycoord` to get `(s, t)`, then `k` with the same rule as the shader.
-Show `values[k]` from `surfaceValuesF32` when the validity bit is set.
+Show `values[k]` from `surfaceValuesF32` when `surfaceHasValue` confirms the cell has a value.
 The app's `src/sample.ts` does this (`cellFromHit`, `cellInfo`). It also samples
 at your own points and gives statistics per building:
 [facades-sampling.md](facades-sampling.md).

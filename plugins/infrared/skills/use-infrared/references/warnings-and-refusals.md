@@ -17,7 +17,7 @@ Each text starts with a code, then a colon.
 | `INSTALLATION_DROPPED` | An installation has no effect and was dropped. |
 | `INSTALLATIONS_WIND_NOT_MODELLED` | UTCI or TCS with sails, meshes or screens: the pieces change the radiation, not the wind. The wind is the weather-file wind. Normal; say it in the report. |
 | `ROOF_MATERIAL_ADVANCED_ONLY` | `roof-material` was sent with `physics` = `standard`. It was ignored. Use `advanced` (default), or remove it. |
-| `LOCAL_WIND_UNAVAILABLE` | For `advanced-wind`, the job uses weather wind and bills as `advanced`. PWC falls back to wind in each tile at its usual price. |
+| `LOCAL_WIND_UNAVAILABLE` | For `advanced-wind`, the job uses weather wind and bills as `advanced`. The PWC fallback uses the usual PWC price. |
 | `PHYSICS_TIER_RETIRED` | A retired `physics` value ran as `standard`. |
 | `TREE_SIZE_DEFAULTED` | An invalid height or crown diameter fell back to 6 m or 4 m. Omitted values use the same defaults silently. |
 | `INSTALLATIONS_NOT_SUPPORTED`, `LAYER_NOT_SUPPORTED` | Layer or installation group not supported by the target model (dropped before run). |
@@ -44,8 +44,8 @@ Fix the series before you retry (use `from_weatherfile_payload` with the same `T
 
 ## Installations
 
-Thin pieces (green panels, fins, PV canopies) in `installations` shade the analysed surfaces. They
-give no sensors. Wind drops them with a warning.
+Thin pieces (green panels, fins, PV canopies) in `installations` shade the analysed surfaces. In a solar
+radiation run, PV installations receive sensors on both sides. Wind drops them with a warning.
 
 | Model | How installations act |
 |---|---|
@@ -62,6 +62,6 @@ Use `advanced` (default) for roof materials and heat after sunset. Choose `stand
 - A `light-paint` facade in UTCI: only the cooler wall counts; reflected sun on people is not modelled.
 - `physics="advanced"` in a daytime window: almost the same grid as `standard` (its gain is evening/night afterglow and roof materials).
 - An irrigated lawn on top of an asphalt layer that covers the same area: the lawn can be lost. Cut the asphalt around the lawn.
-- Check [job retention and repeat billing](saved-city.md#price-cache-and-repeats).
+- Check [repeat billing](saved-city.md#price-cache-and-repeats).
 - Swapped lat/lon: out-of-range latitudes raise `PolygonValidationError` before any job; in-range swaps emit `NO_BUILDINGS_AT_PLACE`. Still verify `result.bounds`.
 - Air temperature in Fahrenheit: the run works; UTCI hours are clamped with `UTCI_INPUT_OUT_OF_RANGE`. Use degrees C.

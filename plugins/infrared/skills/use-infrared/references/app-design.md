@@ -49,7 +49,7 @@ Pick only what a user story needs.
 | Live (forecast or replay) | What happens in the next hours? | Operators, events | Planning only |
 | Story or tour, report export | Show findings to others | Meetings, approvals | Daily tools |
 | Input check | Is the model placed, scaled and mapped right? | Before every paid run | — |
-| Provenance | Can I trust this number? (engine, weather file, assumptions) | Any verdict | Sketches |
+| Provenance | Can I trust this number? (analysis, weather file, assumptions) | Any verdict | Sketches |
 | Alerts, portfolio, cost and carbon | Thresholds; worst site; payback | Operators; owners of many sites; investment | One site, comfort only |
 | Agent commands | The same flows for an AI agent | Automation | Cheap if the UI already uses commands |
 
@@ -74,10 +74,8 @@ support screening and design comparison, not code-compliant assessment.
 | Pedestrian wind | `pedestrian-wind-comfort` (Lawson) over a year, or `wind-speed` per direction | Massing, screens | Comfort classes at entrances, corners | — |
 | Solar | `solar-radiation` on roofs and facades | Roof layout | kWh/m² per roof | — |
 
-For sums and shares, use the mean across the study area. For intensities,
-use the 90th percentile (p90). Check that the maps line up first. If
-the difference falls below the noise level (about 0.5 K for UTCI in
-our studies), report “no difference” and do not rank the options.
+Before you compare options, check that the maps line up. Use the same
+area, period, units and scale. Explain the uncertainty in the results.
 
 Grid sizes and dates in past projects were choices, not standards. Read
 each analysis page for the supported settings. Future weather (2050 and
@@ -143,7 +141,7 @@ Choose by primary user:
 
 Runs move `draft → priced → queued → running → done | failed | cancelled`.
 Derive "outdated" from pins (model version, design revision, profile,
-inputs); never store it. Choose pins carefully: too many mark everything
+inputs). Check it again when the user opens a run. Choose pins carefully: too many mark everything
 outdated, too few show stale results as current. Price all missing or
 outdated runs in one quote with one confirmation ("Run all"). Show
 missing, zero and failed differently.

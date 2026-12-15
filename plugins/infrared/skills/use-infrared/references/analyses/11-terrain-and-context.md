@@ -59,21 +59,15 @@ comfort. Room runs can also use distant shade for daylight and energy.
 Set `context_reach_m` on `run_area`, `preview_area` or `Project.update`
 (TypeScript `contextReachM`).
 
-- **Automatic far shade (`far_context="height"`, the default):** a far building in `buildings` shades
-  the tile through a low-detail copy, when it is tall enough for its distance (at most 2,500 m).
-  Only buildings get automatic copies. Ground maps need terrain for
-  these copies. Use `far_context="off"` to disable them.
-- **Custom `context_geometry`:** for a hill or a building that is not in `buildings`. It shades the
-  tile up to `context_reach_m` / `contextReachM`, default **600 m** (`None`/`null` sends all);
-  `context_buffer_m` defaults to **10 m**. A context mesh over about 50,000 triangles warns; the
-  per-tile cap is **250,000 triangles**.
+- Use `far_context="height"` (the default) for shade from tall buildings
+  in `buildings`. Include terrain for ground maps. Use `far_context="off"`
+  to turn off automatic far shade.
+- Supply distant hills or other buildings as `context_geometry`. The
+  default `context_reach_m` is 600 m. For area runs, `context_buffer_m`
+  defaults to 10 m. Simplify large meshes and check warnings.
 - **An object inside the analysed tile goes in as a building, not as context.** The tile and its
   margin (the detail zone) get no context, because context there would double the detailed buildings.
   The SDK leaves out the `context_geometry` triangles in that zone: they give no shade, and the run
   warns `CONTEXT_IN_DETAIL_ZONE`. Use terrain for a nearby hill and `context_geometry` for a distant hill.
 
-`terrain_context_margin_m` on `run_area` widens the terrain slice for valley and escarpment sites;
-the payload grows with the square of the reach.
-
-Advice: give far geometry as sparse, low-poly blocks and hills. Each mesh uploads once for every
-tile that holds it.
+For valley sites, check terrain coverage and `terrain_context_margin_m`.

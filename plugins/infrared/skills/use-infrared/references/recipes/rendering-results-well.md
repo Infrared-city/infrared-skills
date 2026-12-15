@@ -16,8 +16,7 @@ The cookbook notebooks use [`cookbook/notebooks/ir_plot.py`](https://github.com/
 
 ## 0. Read values with the helper
 
-The stored type of a result can differ by analysis and can change. A raw read gives wrong
-numbers or raw bits. Always decode with the helper first:
+Use the SDK's readers. Raw arrays can give plausible wrong values.
 
 | Result | Python | TypeScript |
 |---|---|---|
@@ -89,7 +88,7 @@ plt.imshow(np.ma.masked_invalid(result.physical_grid()), cmap=cmap,
 ```
 
 For facade results, `columns.physical_values()` already gives NaN for masked cells. Use `np.nanmean`.
-When drawing, skip the cell. Test the validity bit of the render buffers
+When drawing, skip the cell. Check the validity mask of the render buffers
 ([../surface-results-integration.md](../surface-results-integration.md)).
 
 ### The mirror image: real zeros treated as missing
@@ -234,9 +233,8 @@ Infrared grids are **row 0 = south, column 0 = west**. Different consumers disag
 | Canvas, deck.gl `BitmapLayer`, MapLibre image source | flip the rows of `areaGridValuesF32(result)`; image row 0 is north |
 
 For placement, use `result.bounds` (`[west, south, east, north]`, the same in TypeScript) — the SDK-computed extent
-of the *actual* merged grid. Reconstructing the extent from tile counts × step size drifts by
-up to a tile, because the merged grid is padded past the polygon when the sides aren't an
-integer multiple of the tile step. And **don't crop** the image to the polygon: `bounds`
+of the *actual* merged grid. The grid can extend beyond the polygon.
+Keep the full image when you use `result.bounds`. This field
 describes the full grid, so the image must match it cell-for-cell — the `NaN` cells outside
 the polygon give the overlay its true shape for free (§2).
 
@@ -260,8 +258,7 @@ cells are transparent. TypeScript: `renderGridPng(rows, { analysisType })`.
 
 ## 9. Drawing a terrain-draped grid in 3D
 
-A ground-grid run with `ground_geometry` is draped onto the terrain server-side, but the
-raster comes back with **no z**. To draw it on the relief, re-sample your own terrain at
+The grid result has **no z**, even with `ground_geometry`. To draw it on the relief, re-sample your own terrain at
 each sensor position: grid cell `(j, i)` is the sensor at `(corner_x + i, corner_y + j)`
 metres in the frame you submitted
 ([`../geospatial-crs.md#the-frame-rule`](../geospatial-crs.md#the-frame-rule)); draw the

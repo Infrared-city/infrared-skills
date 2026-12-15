@@ -7,7 +7,6 @@ can recognise in plan and a point whose height you know.
 
 - [Read the elements](#read-the-elements)
 - [Set the frame](#set-the-frame)
-- [Check memory per tile](#check-memory-per-tile)
 - [Read ground values](#read-ground-values)
 - [Place facades and roofs](#place-facades-and-roofs)
 
@@ -64,38 +63,16 @@ move them into the run frame. When we passed bare meshes without the
 origin, the buildings sat about 25 m off. Overlay the inputs on the
 iModel before you pay. Look for duplicate neighbours and floating roofs.
 
-## Check memory per tile
-
-Count triangles in the final meshes. For a first estimate on a 512 m
-thermal grid, assign each triangle to the tile of its centroid
-(`floor(x / 512)`, `floor(y / 512)`). We used this estimate per tile:
-
-```text
-GB = 0.5 + 0.032 * installation_triangles / 1000
-         + 0.005 * building_triangles / 1000
-```
-
-This estimate came from our models. A triangle can cross a tile edge.
-Allow room for neighbours, buffers and the rest of the worker below
-the 4 GiB limit. Check the heaviest tile before pricing. If it exceeds
-the budget, remove small fittings, simplify shells and count again.
+Simplify heavy installation meshes before you ask for a price.
+The SDK can refuse a tile that is too large.
 
 ## Read ground values
 
-Follow the [saved city links](../sharing-and-report-pages.md#build-your-own-viewer).
-Check the index `format` string and encoding before you decode. Stop if
-either is unknown. For `infrared-ground-tiles/1`, each index row gives
-`[z, x, y, file, offset, length]`. At the finest zoom, read `length`
-bytes from `files[file]` at `offset`. Decode the lossless WebP as bytes.
-
-| Encoding | Code | No data |
-|---|---|---|
-| `value_u16_webp` | `R * 256 + G` | 65535 |
-| `value_u8_webp` | `R` | 255 |
-
-Mask no data first. Use `value = lo + step * code` from `facts.values`.
-Check one known value for byte order. Sample the nearest pixel. Blending
-can create false values along edges.
+Use the SDK's readers. For an area run, use `physical_grid()` or
+`areaGridValuesF32`. For a [saved city](../sharing-and-report-pages.md#build-your-own-viewer),
+export the ground layer with `export_geotiff` or `exportGeoTiff`.
+Check the unit and legend of each layer. Keep missing cells separate
+from zero.
 
 XYZ tile rows start in the north. SDK grid row 0 is south. For a drape,
 keep the corners in SW, SE, NE, NW order and check the known building.
@@ -107,9 +84,8 @@ ground footprint. Exclude the fill plane from the mask.
 1. Start with the SDK tileset at `facts.tiles`. In Studio we kept only
    leaf contents. The parent tiles repeated the geometry with coarser
    textures, so the viewer drew the model several times.
-2. In a backend worker, decode meshopt, expand quantised positions and
-   UVs and write plain GLB for the renderer. Read each shared layout
-   once. Inlining a copy for every tile exhausted memory.
+2. Check that the renderer supports the exported GLB files. Load
+   each shared layout once. A copy for every tile exhausted memory.
 3. Colour the value texture with the layer legend. Use nearest sampling.
    For a pick, read the stored value. Display colours can blur.
 4. Read the root `height`. Use `base_m` if supplied. Otherwise add

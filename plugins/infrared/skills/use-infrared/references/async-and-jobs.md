@@ -3,10 +3,10 @@
 ## Contents
 
 - [Call options](#which-call) · [Progress](#the-blocking-call-with-progress) · [Resume a run](#run-ids-and-resume)
-- [Billing](#idempotency-what-is-billed) · [Webhooks](#webhooks)
+- [Billing](#what-is-billed) · [Webhooks](#webhooks)
 
-Most apps need only `run_area_and_wait` (`runAreaAndWait`). It tiles, uploads, submits,
-polls and merges. Read this page when a run must survive a restart, a deploy or a closed tab.
+Most apps need only `run_area_and_wait` (`runAreaAndWait`). It returns
+the merged result. Read this page when a run must survive a restart, a deploy or a closed tab.
 
 See [Cost and retry](https://infrared.city/docs/sdk/#cost-and-retry).
 
@@ -18,8 +18,7 @@ See [Cost and retry](https://infrared.city/docs/sdk/#cost-and-retry).
 | Run must survive a process restart | `run_area(...)`, save the schedule, then `check_area_state` and `merge_area_jobs` |
 | You want a push when a job ends | `webhook_url=` on either call, plus your own receiver |
 
-The SDK asks for the status of up to
-50 jobs in one request and backs off on 429 and 5xx. Your own loop only adds requests.
+Use `on_progress` for updates during a run.
 
 ## The blocking call, with progress
 
@@ -28,7 +27,7 @@ from infrared_sdk import InfraredClient, AreaRunError
 
 client = InfraredClient()                                   # one client per process
 
-def on_progress(state):                                     # AreaState, called while the SDK polls
+def on_progress(state):                                     # AreaState, progress callback
     print(f"{state.succeeded}/{state.total} jobs done")
 
 try:
@@ -52,14 +51,14 @@ import json
 from infrared_sdk import AreaSchedule
 
 # 1. Submit. on_accepted stores each job id at once, so a crash during the
-#    submit loses nothing. The SDK calls it from its submit threads.
+#    submit loses nothing.
 schedule = client.run_area(request, polygon, buildings=buildings,
                            on_accepted=lambda job_id, tile: db.add_job(run_key, job_id, tile))
 db.save_schedule(run_key, json.dumps(schedule.to_dict()))   # plain JSON
 
 # 2. Later, maybe in another process: load it and check it.
 schedule = AreaSchedule.from_dict(json.loads(db.load_schedule(run_key)))
-known: dict = {}                                            # finished jobs are not asked again
+known: dict = {}
 state = client.check_area_state(schedule, known=known)
 print(state.status, state.succeeded, state.failed, state.total)
 
@@ -73,14 +72,16 @@ elif state.is_complete:
 
 Rules:
 
-- **Same inputs on a retry.** `retry_from` checks the request, the weather, the buildings and
-  the other site inputs against the saved schedule. A different input raises `ValueError`.
+- **Keep the original outline.** Changing it can start a full run
+  (`RESUME_AREA_CHANGED`). With `retry_from`, edits can start new jobs
+  for changed tiles. A change to weather or settings can affect all tiles.
 - **One request per schedule.** `run_area([a, b], ...)` returns two schedules. Save and retry
   each one separately.
 - **`failed_submissions`** are tiles whose submit failed. `retry_from` sends them again.
-  **`uncertain_submissions`** can already have a job. The SDK does not send them again.
-- **Ctrl-C or a stopped thread** during the submit raises with `exc.partial_schedule`.
-  Give it to `retry_from=`. The SDK does not send again the tiles that the server accepted.
+  **`uncertain_submissions`** can already have a job. Resume with the saved
+  schedule before you consider a fresh submission.
+- **Ctrl-C or a stopped thread** during submission can give you
+  `exc.partial_schedule`. Pass it to `retry_from=` to resume the run.
 - **Facade and roof runs:** merge in the process that submitted. Another process gets the
   values, but `columns.render_buffers()` then needs the saved layout ("Serve many users" in the guide).
 - **A schedule that you will not merge:** call `client.forget_schedule(schedule)`.
@@ -90,10 +91,10 @@ Rules:
 TypeScript has the same steps: `runArea`, `checkAreaState`, `mergeAreaJobs`,
 `retryFrom`, `onAccepted`, and `areaScheduleToJSON` / `areaScheduleFromJSON` to save a schedule.
 
-## Idempotency: what is billed
+## What is billed
 
-- If a submission loses its reply, the SDK can send the same key again to find the accepted job.
-- A retry of a failed or refused job uses a new key and can incur a new charge.
+- If a submission loses its reply, the SDK checks for an accepted job.
+- A manual retry of a failed job can incur a new charge.
 - Check [repeat billing](saved-city.md#price-cache-and-repeats) and
   [save results in your app](recipes/persistence-and-users.md).
 - **HTTP 402 (no credits):** the SDK stops the submit and sets
@@ -128,13 +129,13 @@ async def infrared_hook(request: Request) -> dict:
     return {"ok": True}
 ```
 
-- One event for each job. A run of 3 analyses over 20 tiles sends 60 events in a short burst.
+- One event for each job.
   Buffer them, then call `check_area_state` one time for the schedule. Merge when the run finishes.
-- A delivery can come two times. Make the handler idempotent: store the `webhook-id` header.
+- A delivery can come two times. Check for duplicates with the `webhook-id` header.
 - With `run_area_and_wait`, `webhook_url` only adds events. The call still blocks.
 
 ## See also
 
 - [python/errors-and-retries.md](python/errors-and-retries.md): every error type.
-- [throughput-and-limits.md](throughput-and-limits.md): jobs per second and spending limits.
-- [building-fast-apps.md](building-fast-apps.md): one client, preview first, let the SDK poll.
+- [throughput-and-limits.md](throughput-and-limits.md): job count and spending limits.
+- [building-fast-apps.md](building-fast-apps.md): one client, preview first, check progress.

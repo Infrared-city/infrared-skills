@@ -35,10 +35,10 @@ default 2 m grid. The error is uniform, so it looks fine.
 
 `columns.render_buffers()` (TypeScript: `surfaceRenderBuffers(columns)`) gives a few flat arrays
 for deck.gl, three.js or WebGL: outline triangles in cell units, `frames`, `dims`, one value for each
-cell, one validity bit for each cell, an `anchor` for the model transform, and `valueMin` and `valueMax`.
+cell, a validity mask, an `anchor` for the model transform, and `valueMin` and `valueMax`.
 The shader finds the cell from the outline point. No mesh for each cell.
 
-- Test the **validity bit**. A cell with no value holds 0 and a clear bit. A NaN test misses these cells.
+- Check the **validity mask**. Zero can be a real value.
 - Draw both faces of every frame.
 - Keep one run to one site so the corners stay accurate.
 - Save the layout (frames and outline) once for each geometry (`FacadeLayout.to_bytes`) and the values

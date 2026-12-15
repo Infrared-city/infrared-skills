@@ -26,7 +26,7 @@ Guide chapter "Serve many users": <https://infrared.city/docs/sdk/sdk.md>.
 2. **Check the user before every billed call.** The proxy or `POST /runs` checks the sign-in
    and the user's quota. Preview is free: allow it more often.
 3. **Cache by input hash.** Include all inputs and check access before returning a stored run.
-4. **Save the merged result.** See [server job retention](../saved-city.md#price-cache-and-repeats).
+4. **Save the merged result.** See [repeat billing](../saved-city.md#price-cache-and-repeats).
 5. **Check the price with preview.** This example uses one app credit per job.
    Infrared prices vary by analysis. Refund app credits if the run fails.
 
@@ -159,12 +159,11 @@ Then use `physical_grid()`, `bounds` and the legend as for a live result.
 
 ## The browser app (proxy) version
 
-In the browser shape the SDK runs on the user's device, so the proxy is your only server.
+Use the [cookbook proxy](../typescript/cloudflare-proxy.md) for a browser app.
 
-- The Worker checks the session (your sign-in, or Supabase / Clerk / Auth.js JWT).
-- It counts billed calls per user in a database (Cloudflare D1, or KV for a simple counter).
-  A run of N tiles makes about 2 N POSTs (upload link and submit). Count the submits
-  (`POST .../async/...`), not every request.
+- Check the user's session and budget. Forward only the paths the SDK
+  calls and add the key on the server.
+- Record the jobs for each user in the app ledger.
 - Store results from the browser: send the decoded grid (`areaGridValuesF32(result)`) with
   `result.bounds` and the legend to your bucket through the Worker, keyed by the input hash.
   Before a run, ask the Worker for that hash first.

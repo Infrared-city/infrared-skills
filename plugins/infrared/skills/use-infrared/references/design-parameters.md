@@ -24,21 +24,30 @@ one. Material keys are kebab-case keys of a plain object in both SDKs
 Analyses: W wind speed, PWC pedestrian wind comfort, SH sun hours, DA
 daylight availability, SVF sky view, SR solar radiation, UTCI, TCS comfort
 statistics, WST wall surface temperature (experimental), DF daylight
-factor, EB energy balance.
+factor, EB energy balance, VO view-out (experimental).
 
 ## 1. Outdoor: geometry and materials
 
 | Change | Field | Moves | Notes |
 |---|---|---|---|
-| Massing: add, remove, raise a building | `buildings`: one mesh per building (`coordinates`, `indices`) | SH, DA, SVF, SR, UTCI, TCS, WST, W, PWC | Metres, one frame. Close the shells where you can: an open shell is accepted with the warning `BUILDING_SHELL_NOT_CLOSED`. DF and EB use their own rooms (sections 3, 4) |
+| Massing: add, remove, raise a building | `buildings`: one mesh per building (`coordinates`, `indices`) | SH, DA, SVF, SR, UTCI, TCS, WST, W, PWC, VO | Metres, one frame. Close your meshes. A building read from outlines with no closed shell gets the warning `BUILDING_SHELL_NOT_CLOSED`. DF and EB use their own rooms (sections 3, 4) |
 | Facade and roof material | per building `material`, `roof_material` (TS `roofMaterial`): `{"version": 1, "preset": ..., "rho-solar": ..., "emissivity": ...}` | UTCI, TCS, SR, WST, EB (wall and roof absorptance), DA on facade and roof sensors | `rho-solar` is solar reflectance 0–1 (absorptance = 1 − rho-solar); `emissivity` 0–1. An unknown preset becomes `default` with a warning. Roof material counts for UTCI and TCS only with `physics="advanced"` (the default) |
-| PV on a facade | material key `"pv-efficiency"` 0–0.4 | SR | Not typed by the SDK; check the release notes of your build |
-| Trees: add, remove, size | `vegetation` points with `genus`, `height`, `crownDiameter` (a diameter) | SH, DA, SVF, SR, UTCI, TCS, WST, DF; W only in area runs, as wind obstacles | Genus picks the tree model, not its size. A missing size silently becomes 6 m high, 4 m crown. A size of 0, negative or not a number becomes the same default with the warning `TREE_SIZE_DEFAULTED` |
+| PV on a facade | material key `"pv-efficiency"` 0–0.4 | SR | The SDK does not type this key of the material object. The service reads it. |
+| Trees: add, remove, size | `vegetation` points with `genus`, `height`, `crownDiameter` (a diameter) | SH, DA, SVF, SR, UTCI, TCS, WST, VO, DF; W only in area runs, as wind obstacles | Genus picks the tree model, not its size. A missing size silently becomes 6 m high, 4 m crown. A size of 0, negative or not a number becomes the same default with the warning `TREE_SIZE_DEFAULTED` |
 | Tree light | per tree `transmissivity` (0–1) | as trees | A per-tree `transmissivity` holds all year and overrides the automatic season (section 7) |
 | Ground surfaces | `ground_materials` by name: `asphalt`, `concrete`, `soil`, `vegetation`, `water` (unset ground is `concrete`); per feature `albedo` (0–1), `dt-max` (0–50 K), `irrigated`, `soil-moisture` | UTCI, TCS, SR, WST | When `irrigated` and `soil-moisture` are both set, `soil-moisture` wins |
 | Terrain | `ground_geometry`, `terrain_alignment` (`as-is`, `auto-align`, `assume-aligned`) | all but W, PWC | Unset: buildings that start at z = 0 are seated on the terrain with their roof parts and trees; buildings already on the terrain stay; a mixed scene warns `TERRAIN_ALIGNMENT_UNCLEAR` and runs as given |
-| Far shade | `context_geometry` (low-poly meshes); run options `context_reach_m` (600 m; TS `contextReachM`) and `far_context` (`"height"` default, or `"off"`) | SH, DA, SVF, SR, UTCI, TCS; DF and EB through room runs | Far copies are made of your `buildings` only. A hill or any other far mesh shades only when you pass it in `context_geometry` |
-| Global thermal controls | `wall_albedo`, `wall_absorptivity`, `canopy_transmissivity`, `ground_albedo` (0–1), `ground_dt_max` (0–50) | UTCI, TCS, WST | A quick what-if before you model materials per surface. Other analyses refuse these fields. `ground_albedo` also exists, with other meanings, in `energy_settings` and in DF |
+| Far shade | `context_geometry` (low-poly meshes); run options `context_reach_m` (600 m; TS `contextReachM`) and `far_context` (`"height"` default, or `"off"`) | SH, DA, SVF, SR, UTCI, TCS; DF and EB through room runs | Supply distant hills in `context_geometry` |
+| Global thermal controls | `wall_albedo`, `wall_absorptivity`, `canopy_transmissivity`, `ground_albedo` (0–1), `ground_dt_max` (0–50) | UTCI, TCS, WST | A quick what-if before you model materials per surface. Other analyses refuse these fields (`TypeError`). `ground_albedo` also exists, with other meanings, in `energy_settings` and in DF |
+
+### View-out
+
+Use [view-out](analyses/13-view-out.md) for facade cells. Set `outputs`
+to the measures you need. `"composition"` gives the parts of the view
+and median distance. For `"areas"` or `"landmarks"`, give the matching
+`areas` or `landmarks` layer with an ID for each target. Keep at most
+16 view targets per tile. Set `feature_reach_m` for distant targets
+and `context_reach_m` for buildings and hills that block the view.
 
 ## 2. Installations (canopies, sails, pergolas, PV)
 
@@ -47,12 +56,11 @@ mesh in `installations` (metres, building frame) with an optional
 `material`: `{"version": 1, "preset": ...}` plus `transmittance` 0–1 for
 sails and meshes (0 is opaque), or `pv-efficiency` 0–0.4 for panels.
 Installation presets include `shade-sail-light`, `shade-sail-dark`,
-`shade-mesh`, `pv`, `metal`, `wood`, `glass`, `green-climbing`. Roof-only
-presets such as `light-roof` give a warning on an installation.
+`shade-mesh`, `pv`, `metal`, `wood`, `glass`, `green-climbing`. A roof-only
+preset such as `light-roof` on a facade gives `MATERIAL_ROOF_PRESET_ON_FACADE`.
 
 - UTCI, TCS, SR, DA and SVF see installations as shade, and SH sees them
-  too. How `transmittance` acts in each analysis is decided on the
-  server; test it on your case before you quote a value.
+  too. Test `transmittance` on your case before you quote a value.
 - DF and EB read installations as occluders. Treat them as opaque unless
   you have tested a `transmittance`.
 - Wind drops installations with the warning `INSTALLATIONS_NOT_SUPPORTED`.
@@ -91,16 +99,15 @@ daylight-factor request has no typed TypeScript fields yet.
 | Zoning (area runs) | `zoning.mode` (`storeys` or `perimeter-core`), `zoning.storey_height`, `zoning.wwr` (per facing `n`, `e`, `s`, `w`), `zoning.perimeter_depth`, `zoning.min_core_width` | `storeys`, 3.0 m, 0.30, 4.57 m, 3.0 m |
 | Context | `context_geometry`, `installations`; trees and ground materials in area runs and saved cities only | A single energy job does not use trees or ground materials |
 
-Results: annual and monthly heating and cooling need per zone (kWh),
-floor area, and the same per building. This is energy need: no boiler,
-heat-pump or chiller efficiency is applied.
+Read annual heating and cooling need in kWh/m² per year for each zone.
+The buildings table gives kWh per building. The result excludes boiler,
+heat pump and chiller efficiency.
 
 ## 5. Rooms: heat-wave week (operations)
 
 `heat_wave=HeatWave(...)` runs an hourly room
 model for a window of up to 31 days (default: the hottest 7 days of the
-weather year; `warm_up_days` 7). The annual values are then empty. This
-is where operations live:
+weather year; `warm_up_days` 7). The annual values are then NaN.
 
 | Operation | Field | Defaults |
 |---|---|---|
@@ -109,7 +116,10 @@ is where operations live:
 | Room air conditioner | `cooling`: `type` (`portable-single-hose`, `portable-dual-hose`, `split`, `ideal`), `capacity` (W), `setpoint`, `schedule`, `rooms`, `eer`, `exhaust_flow` | portable-single-hose, 2600 W, 26 °C, every hour, every room |
 | Wall, roof, floor build-up | `layers.wall`, `layers.roof`, `layers.floor`: each 1–20 layers inside to outside, with `thickness` (m), `conductivity`, `density`, `specific_heat` | |
 | Occupant | `comfort`: `air_speed`, `clothing`, `metabolic_rate` | 0.1 m/s, 0.5 clo, 1.0 met |
-| Other | `hourly_profile`, `initial_mass_temperature`, `moisture_gains` | profile on (none above 500 rooms in one job) |
+| Other | `hourly_profile`, `initial_mass_temperature`, `moisture_gains` | profile on by default |
+
+The SDK omits hourly profiles when `rooms × hours × 7 > 25,000,000`
+across the run. Check `ENERGY_HEATWAVE_HOURLY_CAPPED`.
 
 Results per room (`EnergyAreaResult.heat_wave`, TS `heatWave`): peak air
 and operative temperature (with the hour of the window), peak SET, PET and
@@ -134,7 +144,7 @@ energy (`delivered_kwh`, `electricity_kwh`).
 | Comfort statistic | `subtype`: `thermal-comfort`, `heat-stress`, `cold-stress` | TCS | |
 | Facade and roof sensors | `analysis_surfaces` (`facades`, `roofs`, `all`), `surface_grid_size` (at least 0.25 m), `surface_offset` (distance from the surface, zero or more) | SH, DA, SVF, SR | Replaces the ground grid. UTCI, TCS and wind take no facade sensors |
 | Sun accuracy | `accuracy` (`standard` default, `precision`) | SH, DA | |
-| UTCI output | `utci_output="histogram"` (hours per heat-stress class per cell); `fast` | UTCI; `fast` also TCS | `fast` is on for windows over a week when unset; `false` gives the exact run |
+| UTCI output | `utci_output="histogram"` (hours per heat-stress class per cell); `fast` | UTCI; `fast` also TCS | Use `fast=False` for the full calculation |
 
 ## 7. What you cannot set
 
