@@ -105,6 +105,7 @@ and look at a picture of the result before you report numbers.
 | Plan an app for people: users, studies, design options, scenarios, results layout | [app-design](references/app-design.md) |
 | First script or notebook | [python/quickstart](references/python/quickstart.md), [typescript/quickstart](references/typescript/quickstart.md), [run-model](references/run-model.md) |
 | Your own buildings, trees, ground, terrain | [byo-inputs](references/byo-inputs.md), [shaping-data](references/shaping-data.md), [geospatial-crs](references/geospatial-crs.md), [geometry-pitfalls](references/geometry-pitfalls.md) |
+| Prepare a LiDAR point cloud for simulation | [LiDAR to site geometry](references/recipes/lidar.md) |
 | Weather, time windows, sensors | [03-time-period](references/03-time-period.md), [python/weather-and-time](references/python/weather-and-time.md), [python/surfaces-and-sensors](references/python/surfaces-and-sensors.md) |
 | Rooms: daylight, energy, overheating | [12](references/analyses/12-interior-energy-balance.md), [10](references/analyses/10-interior-daylight-factor.md), [python/interior](references/python/interior.md) |
 | Interpret results | [Wind](references/interpretation/wind-results.md), [solar and daylight](references/interpretation/solar-results.md), [thermal comfort](references/interpretation/thermal-results.md) |
