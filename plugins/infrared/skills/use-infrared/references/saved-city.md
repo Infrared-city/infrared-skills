@@ -19,9 +19,9 @@ For a new project, pass `city`, `buildings`, `trees` and `payloads` to
 
 ## Try a change
 
-Omitting the variant changes `live`. To keep the original, start a new
-variant from it. This example assumes that the existing city covers
-the tree location and has a sky view layer.
+Name the variant and its base so that you know which design to reopen.
+This example assumes the city covers the tree location and has a sky
+view layer.
 
 ```python
 park = [{"op": "add", "layer": "trees", "points": [[16.3725, 48.2095]],
@@ -37,6 +37,33 @@ TypeScript takes an options object with `exact: true` and `maxTokens`.
 Edit fields keep names such as `height_m`. Use `promote("park")` only
 when you want viewers to see the park as the new live design.
 
+## Rules that do not raise
+
+- With no `variant`, a first build or whole-city update writes `live`.
+  From Python 1.3.0rc4 and TypeScript 1.3.0-next.4, an unnamed edit
+  gets a new name (`VARIANT_AUTO_NAMED`).
+  Older builds could change `live` in place. Check the returned variant.
+- With no `variant`, `take_over` builds `live` if it is missing. Otherwise
+  the same builds create a new variant. Name `live` only to replace it.
+- Run one writer at a time per variant. Python and TypeScript share
+  `.ir-put-lock` for conditional folder writes in builds with shared
+  locking. Older builds can use different locks. No lock merges edits.
+  Even in the same second the last save can win. Check for
+  `VARIANT_REPLACED_OTHER_RUN`.
+- Only buildings get automatic far copies. Check distant trees and
+  installations separately if they should shade the site.
+- For view-out, supply the target layers you need. Use
+  `layers: { areas, landmarks }` for both. By default the run computes
+  only the targets you give. Request composition separately if needed.
+- Check the legend kind first. A class legend has no `stops`, so
+  `legend.stops[0]` fails.
+
+## Context options
+
+Saved-city `update` and `price` refuse
+`contextBufferM`. It belongs to area runs. Use `contextReachM` to set
+the [reach of distant shade](analyses/11-terrain-and-context.md).
+
 ## Price, cache and repeats
 
 The fast price is an estimate. It can miss saved results. Use the exact
@@ -48,11 +75,21 @@ some margin. A price above the cap stops submission.
 | A read of a saved layer | The project supplies the data without a simulation. |
 | An identical job | The server normally keeps the job for about 24 hours. While it keeps the job, a repeat is free. After expiry, the full charge applies. |
 | Pedestrian wind comfort or thermal `advanced-wind` | Reuse also requires the same 12-hour UTC window. A new window starts at midnight and noon UTC. |
-| A run from an older SDK | A change in the job key can cause a new charge. This includes the move from 1.0 to 1.3 and changes to thermal weather history. |
+| A run from an older SDK | A change in the job key can cause a new charge. This includes the move from 1.0 to 1.3 for the same inputs. |
+| UTCI or comfort statistics with new `weather_history` | If available, the SDK adds the previous 36 hours of weather to warm the walls. This can change night values and the job key. The first repeat of an older run without that history can cost money again. |
 
 A reused geometry upload saves transfer time. It does not cover the
 simulation charge. Save the merged result if you need it later.
 The service refunds jobs that fail on the server.
+
+Price again after **any** input change. We saw a small design edit
+expand the change box and reprice the whole city. A zero charge with
+zero of the planned tiles sent can mean the project kept earlier
+results. Check that the selected layer contains data.
+
+In our app, a run that had only been priced could not start after a
+restart. Check for accepted jobs first. If none started, get a fresh
+price and confirmation.
 
 ## Recover an update
 

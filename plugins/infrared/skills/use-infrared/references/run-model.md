@@ -27,9 +27,8 @@ const client = new InfraredClient({ apiKey: process.env.INFRARED_API_KEY, baseUr
 
 - Keep the supplied URL, including its path. A wrong URL gives
   an HTTP 404 or "does not advertise binary transport"; the error names the URL that failed.
-- Before the first run, print the base URL of the client and say it to the user. A run on the
-  wrong environment can drop or refuse inputs, for example installations.
-- Keys are per environment. Ask the user which key and which base URL to use.
+- Check the endpoint and its key before the first run. A different endpoint
+  can drop or refuse inputs. Keep credentials out of URLs and logs.
 
 ## 2. One run
 

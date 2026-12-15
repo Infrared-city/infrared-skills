@@ -102,7 +102,7 @@ except PartsRunError as exc:
 
 ## Energy balance (SDK 1.3)
 
-SDK 1.0 used a monthly method. The server refuses it now: update to 1.3 for energy.
+Use SDK 1.3 for energy. The hourly model refuses the monthly request from 1.0.0.
 The 1.3 model is hourly. It needs the location and one year of hourly weather. On an area, the SDK makes
 the rooms from each building mesh (`zoning={"mode": "storeys"}`, the default, or `"perimeter-core"`).
 

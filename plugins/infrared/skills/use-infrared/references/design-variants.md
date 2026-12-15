@@ -97,8 +97,8 @@ trees = {
 }
 ```
 
-- `genus` sets the crown shape; an unknown genus is a broadleaf tree. Missing `height` or
-  `crownDiameter` defaults to 6 m and 4 m with `TREE_SIZE_DEFAULTED` in SDK 1.3: always give both.
+- `genus` selects the tree model. Give `height` and `crownDiameter`
+  separately. Missing sizes default silently to 6 m and 4 m respectively.
 - A tree is a Point in `[lon, lat]`, not metres.
 
 ## 3. Ground materials, with irrigated grass
@@ -265,10 +265,10 @@ In SDK 1.3, `installations` can go in the options `{ buildings, installations }`
 
 | You set | What happens |
 |---|---|
-| `transmittance` for sun hours or SVF | Removed: every piece is opaque there |
+| `transmittance` for sun hours or SVF | Both read the shape. Check the effect of transmission separately. |
 | `roof-material` with `physics=None` (`standard`) | Ignored, `ROOF_MATERIAL_ADVANCED_ONLY` |
 | `physics="advanced"` in a daytime window | Almost no change at street level (default in 1.3; shines after sunset) |
-| A tree with no `height` / `crownDiameter` | Defaults to 6 m / 4 m with `TREE_SIZE_DEFAULTED` in SDK 1.3 |
+| A tree with no `height` / `crownDiameter` | Silent defaults of 6 m / 4 m. An invalid size gives `TREE_SIZE_DEFAULTED` |
 | Lawn on top of an asphalt layer | Can be ignored, no warning |
 | `light-paint` facade | Cooler wall only; no reflected-sun penalty, no warning |
 | Any `installations` for wind or PWC | Dropped with warning (`INSTALLATIONS_NOT_SUPPORTED`) |

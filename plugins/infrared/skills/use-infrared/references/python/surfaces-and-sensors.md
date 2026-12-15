@@ -14,7 +14,8 @@ By default the values sit on a 1 m ground grid. You can move the sensors:
 | `sensor_points` | exactly the points you give | `{"output": [...]}`, one value per point |
 
 Only four analyses take facade and point sensors: solar radiation, sky view factor,
-direct sun hours and daylight availability.
+direct sun hours and daylight availability. UTCI, thermal comfort
+statistics (TCS) and wind take no facade or point sensors.
 You cannot use `analysis_surfaces` and `sensor_points` in one request.
 
 Docs: [Facade and roof runs](https://infrared.city/docs/sdk/1.0/sdk.md) (chapters "Facade and roof runs" and

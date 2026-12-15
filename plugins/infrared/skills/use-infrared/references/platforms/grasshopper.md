@@ -27,7 +27,7 @@ folder for each Rhino Python version. This example is for macOS.
 ```
 
 On Windows use the `python.exe` in the Rhino `py39-rh8` folder.
-Copy [grasshopper_component.py](../../../../../../cookbook/snippets/grasshopper_component.py)
+Copy [grasshopper_component.py](snippets/grasshopper_component.py)
 to your script path. For a shared install, call its `load_sdk()` before
 other SDK imports in each component. Restart Rhino after an upgrade if
 an open component already loaded the SDK.
@@ -62,7 +62,7 @@ Include nearby objects that shade the windows.
 ## Keep the canvas responsive
 
 A direct wait blocks the canvas. A worker that edits the document can
-crash Rhino. The [component example](../../../../../../cookbook/snippets/grasshopper_component.py)
+crash Rhino. The [component example](snippets/grasshopper_component.py)
 splits the work. Supply three functions.
 
 | Function | Thread | Work |

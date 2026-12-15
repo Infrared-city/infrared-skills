@@ -1,8 +1,8 @@
 # Take a Rhino model into Infrared and draw the result
 
 Follow the [setup guide](grasshopper.md) first. Use the
-[mesh and conduit helpers](../../../../../../cookbook/snippets/grasshopper_mesh.py)
-in Rhino. The [texture and statistics helpers](../../../../../../cookbook/snippets/grasshopper_texture.py)
+[mesh and conduit helpers](snippets/grasshopper_mesh.py)
+in Rhino. The [texture and statistics helpers](snippets/grasshopper_texture.py)
 also work outside Rhino with NumPy.
 
 ## Check the model

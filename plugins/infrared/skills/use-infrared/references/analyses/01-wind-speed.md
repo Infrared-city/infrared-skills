@@ -25,10 +25,10 @@ speed = result.physical_grid()          # m/s, NaN = no value
 | Field | Type | Note |
 |---|---|---|
 | `wind_speed` | float | `> 0` and `<= 30` m/s (0 or > 30 is refused in 1.3). Rounding 3.9 to 3 shifts every cell by -23 % |
-| `wind_direction` | int | Meteorological: 0 = from north, 90 = from east. Values outside 0-360 wrap. A fraction is refused |
+| `wind_direction` | int | Meteorological: 0 = from north, 90 = from east. Use whole degrees from 0 to 360. The SDK refuses fractions |
 | `latitude`, `longitude` | optional | Ignored by wind |
 
-Wind takes buildings and trees (`vegetation`). It has no `ground_geometry`, no `context_geometry`, no `installations` (dropped with a warning) and no facade sensors. In SDK 1.3, `terrain_alignment` has no effect on wind: raised buildings move to z = 0 automatically (`WIND_GEOMETRY_MOVED_TO_GROUND`).
+In area runs, trees (`vegetation`) act as obstacles. Wind takes no terrain, facade or point sensors. The SDK drops `installations` with a warning. In SDK 1.3, `terrain_alignment` has no effect on wind: raised buildings move to z = 0 automatically (`WIND_GEOMETRY_MOVED_TO_GROUND`).
 
 ## Tiles
 

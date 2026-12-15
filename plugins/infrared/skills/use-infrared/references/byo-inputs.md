@@ -27,7 +27,7 @@ Local mesh coordinates need to stay below 100,000 m in magnitude.
 
 This helper takes one closed polygon without holes and a positive height
 in metres. It needs Shapely 2.1 or later. For holes or a collection of
-footprints, see the [cookbook helper](../../../../../cookbook/apps/python-fastapi/geometry.py).
+footprints, see the [cookbook helper](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/python-fastapi/geometry.py).
 
 ```python
 import math
@@ -80,7 +80,8 @@ buildings = {"block-a": extrude(footprint, 24.0)}
 
 ## Buildings from CAD or BIM
 
-Give each building its own closed mesh with a bottom face. Check that
+Give each building its own closed mesh with a bottom face. The wire key
+is `geometries`. An open shell can pass with `BUILDING_SHELL_NOT_CLOSED`. Check that
 the coordinates and indices are flat lists. Overlapping copies of the
 same building can give [zero values on facades](geometry-pitfalls.md).
 For OBJ and glTF, round coordinates before calling `clean_mesh` to
@@ -99,31 +100,37 @@ mesh = {"coordinates": cleaned.coordinates.tolist(),
 print(cleaned.report)
 ```
 
-- **Facade and roof materials (SDK 1.3):** a building entry can carry `"material"` and `"roof-material"`
+- **Facade and roof materials** (available in Python 1.1.4rc13 and later): a building entry can carry `"material"` and `"roof-material"`
   (Python `DotBimMesh.material` / `roof_material`), e.g. `{"version": 1, "preset": "brick"}` with optional
-  kebab-case overrides `rho-solar` (0–1), `emissivity` (0–1), and `pv-efficiency` (0–0.4). A field beats
-  the preset. `glass` is an opaque diffuse equivalent (not a curtain-wall model). Unknown or invalid
-  values fall back to `default` with a warning (`result.warnings`).
+  kebab-case overrides `rho-solar` (0–1), `emissivity` (0–1), and
+  `pv-efficiency` (0–0.4). Check support for facade PV in your build.
+  Material keys are untyped. A field overrides the preset. Solar
+  absorptivity is `1 - rho-solar`. The model treats `glass` as an opaque
+  diffuse surface. Check `result.warnings` for invalid fields and unknown
+  presets.
 
 ## Trees
 
 - `{id: Feature}` with a Point in lon/lat. Properties: `genus`, `height` (m), `crownDiameter` (m).
-- An unknown `genus` is a broadleaf. Missing sizes default to 6 m height and 4 m crown diameter.
-  SDK 1.3 reports `TREE_SIZE_DEFAULTED`. Trees outside `[-180, 180] x [-90, 90]` are refused before any job.
+- `genus` selects a tree model. Give the size separately. A missing
+  height or crown diameter silently defaults to 6 m or 4 m respectively.
+  A zero, negative, null or NaN size uses the default and gives
+  `TREE_SIZE_DEFAULTED`. Trees outside `[-180, 180] x [-90, 90]` are refused before any job.
   Crown keys are the **diameter**, not the radius. A radius makes every tree half as wide.
   Other property names (`crown_radius`, `treeHeight`) are ignored. SDK 1.3 warns when a size-like key
   holds a number but is not read.
 - Leaf-off: north of 23.5 N, trees are bare from November to March. This changes the three sun
   analyses. SVF always uses leaf-on. Set `"transmissivity-leaf-off"` (0 to 1) in the properties of
-  one tree to change it.
+  one tree when you supply it. Layer edits cannot change that property.
 
 ## Ground materials
 
 - One FeatureCollection in lon/lat for each material: `asphalt`, `concrete`, `soil`, `vegetation`, `water`.
   An unknown name raises. A UUID key is refused.
-- UTCI, TCS and solar radiation read them. Solar radiation uses the ground reflectance of each
-  material (0.2 without one).
-- **Per-feature overrides (SDK 1.3):** a feature can carry `albedo` (0–1), `dt-max` (0–50 K),
+- UTCI, TCS, solar radiation and experimental wall surface temperature read them. Unspecified
+  ground defaults to concrete. Solar radiation uses the ground reflectance
+  of each material (0.2 without one).
+- **Per-feature overrides:** a feature can carry `albedo` (0–1), `dt-max` (0–50 K),
   `irrigated: true`, or `soil-moisture` in its properties (beating the layer default). `ground_albedo`
   on the request sets one value for the whole run. Invalid values warn (`result.warnings`) without failing.
 - Make layers mutually exclusive. If two overlap, the model picks the top one and a tie can turn
@@ -143,7 +150,8 @@ returned by `from_weatherfile_payload`. In 1.3 the base request accepts
 
 In 1.3, pass thin, two-sided meshes such as sails and PV panels as
 `installations`. Choose one place for them, either the call, the
-layers or the request. They cast shade but have no sensors. PV pieces
+layers or the request. The SDK refuses duplicates. Installations cast
+shade but have no sensors. PV pieces
 can add `pv_yield` to solar radiation. Wind drops installations with
 a warning and takes no terrain. See [analysis inputs](analyses-at-a-glance.md)
 and [design variants](design-variants.md).

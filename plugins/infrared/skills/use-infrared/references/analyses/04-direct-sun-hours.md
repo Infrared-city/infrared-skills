@@ -20,7 +20,7 @@ hours = result.physical_grid()
 
 ## What the number is
 
-The sum runs over months x days x hours of your window (a cascade), not over a continuous range.
+The default `accuracy` is `standard`. The sum includes the selected hours of each day in the date span. Count the start and end hours.
 June, days 1 to 30, 11:00 to 14:00 sums about 120 hours on open ground. It is astronomical:
 clouds are not subtracted.
 

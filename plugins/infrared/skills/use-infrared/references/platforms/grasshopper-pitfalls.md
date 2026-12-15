@@ -7,6 +7,16 @@ Show the site, buildings and result together before you report values.
 **Never block Rhino's UI thread.** A run can take minutes; one blocking
 wait freezes Rhino for the whole run. Wait on a worker and draw on the UI thread.
 
+## Before you run
+
+- Install the SDK with Rhino's own `pip`. On an ARM Mac we saw `uv`
+  select x86_64 wheels that Rhino could not load.
+- Clean each building separately. After `clean_mesh`, set
+  `mesh_cleaning="off"` on the surface request to avoid a second pass.
+  Check the facade outline. If it disappears, leave cleaning on.
+- Read `result.columns.render_buffers()` before `client.close()`. Keep
+  the buffers for drawing so the preview can run after the client closes.
+
 ## The component
 
 | Symptom | Likely cause | What helps |

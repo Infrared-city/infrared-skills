@@ -60,11 +60,22 @@ use `revoke_share` with the old ID and check for `revoked`.
 
 1. Start at `project.json`. Follow the variant pointer to the root,
    then the layer links to the tiles. File names change with content.
-2. Select by `kind` and `facts`. Check the index format, `facts.tiles`,
-   unit and [legend](saved-city.md#the-legend-ramp-or-classes).
-   Show missing cells as unavailable. Zero can be a valid result.
-3. Ground uses map tiles. Facades and roofs use compressed 3D Tiles 1.1.
-   If a host cannot decode meshopt, decode on the server or export
-   plain GLB files with `export_surfaces`. See [BIM hosts](platforms/itwin.md).
-4. Check byte-range requests. For cross-origin storage, allow `GET`
+2. Select one layer by `kind` and `facts` across all parts. Check the
+   analysis, period, unit and [legend](saved-city.md#the-legend-ramp-or-classes).
+   If `facts.tiles` is missing, show the reason. Keep links inside the store.
+3. For ground, check the index `format` string (`infrared-ground-tiles/1`)
+   and `encoding`. Stop on an unknown format or encoding. At the finest
+   zoom, read each tile's byte range and decode the lossless WebP.
+4. For `value_u16_webp`, use `code = R * 256 + G` (no data = 65535).
+   For `value_u8_webp`, use `code = R` (no data = 255). Mask missing cells
+   first. Use `value = lo + step * code` with `lo` and `step` from
+   `facts.values`. Zero can be valid. Sample the nearest pixel so that
+   interpolation cannot change a value or class.
+5. For facades and roofs, follow the 3D Tiles 1.1 links. If the viewer
+   needs plain GLB, decode meshopt and expand quantised coordinates in
+   the backend. Even `export_surfaces` writes compressed GLB. Keep leaf
+   contents only where parents repeat the geometry. Load each shared
+   layout once. Use the root height to align the tiles with the model.
+   See [the iTwin example](platforms/itwin-tiles-and-frame.md#place-facades-and-roofs).
+6. Check byte-range requests. For cross-origin storage, allow `GET`
    and `HEAD` and the `Range` request header.

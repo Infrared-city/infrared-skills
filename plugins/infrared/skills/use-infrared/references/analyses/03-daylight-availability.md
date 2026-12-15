@@ -19,7 +19,7 @@ result = client.run_area_and_wait(request, polygon, buildings=buildings)
 daylight = result.physical_grid()             # see the unit note below
 ```
 
-`SolarModelRequest` is shared with direct sun hours. Only `analysis_type` differs.
+`SolarModelRequest` is shared with direct sun hours. Only `analysis_type` differs. The default `accuracy` is `standard`.
 
 ## Unit
 

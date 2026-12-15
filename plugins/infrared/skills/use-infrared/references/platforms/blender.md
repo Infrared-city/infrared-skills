@@ -1,6 +1,6 @@
 # Blender: facade and roof results on your 3D model
 
-Scripts in `cookbook/scripts/blender/`: `export_buffers.py` (SDK side), `blender_facade_results.py`
+Scripts in [`cookbook/scripts/blender/`](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/scripts/blender/): `export_buffers.py` (SDK side), `blender_facade_results.py`
 (Blender 4.5 LTS, headless), `legend_overlay.py` (Pillow). Tested on 1,843 buildings, 3.2 Mio cells:
 4 analyses, 2 views each and the `.blend` in 24 s.
 

@@ -39,7 +39,7 @@ year = TimePeriod(start_month=1, start_day=1, start_hour=0,
                   end_month=12, end_day=31, end_hour=23)
 ```
 
-- The window is a cascade: months, then days, then hours. `end_*` is inclusive.
+- Include both end dates and both end hours. The daily range repeats on each date.
 - Use the same `TimePeriod` for the weather filter and the request.
 - A UTCI or TCS window may include dark hours. With `physics="advanced"` the model carries the ground and wall afterglow after sunset. Pass it.
 - `direct-sun-hours` on the ground counts night hours as sun. Keep the hours inside sunrise to sunset
@@ -58,7 +58,7 @@ Two sources. Both give hourly rows.
 client = InfraredClient()
 lat, lon = 48.208, 16.371
 
-# Nearest stations, nearest first.
+# This call returns station metadata, nearest first. Use the UUID below to get hours.
 stations = client.weather.get_weather_file_from_location(lat=lat, lon=lon)
 print(stations[0]["fileName"])
 
@@ -108,8 +108,8 @@ solar = SolarRadiationModelRequest.from_weatherfile_payload(
 print(len(winter_rows), "winter hours")      # 990
 ```
 
-The UTCI default has a wall afterglow of about 3 hours and a ground lag of about 43 minutes,
-and no memory over days. The air comes from the weather file.
+In 1.0, set `physics="advanced"` for UTCI. The 1.3 default is `advanced`.
+The air temperature comes from the weather file.
 Comfort materials are optional fields on the UTCI and TCS request:
 `wall_albedo`, `wall_absorptivity`, `canopy_transmissivity`, `ground_albedo`, `ground_dt_max`.
 

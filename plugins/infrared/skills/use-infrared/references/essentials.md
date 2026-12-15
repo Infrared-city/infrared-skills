@@ -33,10 +33,10 @@ so you never get a map with holes; server-failed jobs are refunded. When a
 repeat run is billed again and when it is reused is explained in
 [saved-city](saved-city.md).
 
-- **Read values through the helper:** `result.physical_grid()` (Python) or
-  `areaGridValuesF32(result)` (TypeScript). The stored format changes with
-  the analysis, so raw arrays gave wrong numbers. NaN means no value; a
-  facade at 0.0 is a real value; ground cells under buildings can be 0.0,
+- **Never read the raw array.** Its stored type changes per analysis
+  and gives plausible wrong numbers. Use `result.physical_grid()` in Python
+  or `areaGridValuesF32(result)` in TypeScript. NaN means no value.
+  A facade at 0.0 is a real value. Ground cells under buildings can be 0.0,
   so mask them with the footprints before a mean or a minimum.
 - **Colour:** a fixed scale per analysis keeps maps comparable
   ([rendering-results-well](recipes/rendering-results-well.md)). Legends
@@ -71,10 +71,10 @@ repeat run is billed again and when it is reused is explained in
 **These are billed and then fail, or surprise you later:**
 - A thermal or solar request without weather is billed and then fails.
   Python's `from_weatherfile_payload` avoids it.
-- Saved city (1.3): an edit without `variant` changes `live`, and sending
-  the same edit twice applies it twice ([saved-city](saved-city.md)).
+- Name a `variant` for each [saved-city](saved-city.md) edit. Defaults
+  changed between builds. Repeating an in-place move can move a building twice.
 - Interior entities must be nested (rooms inside buildings).
-- `advanced-wind` physics costs several times more per tile; the preview
+- `advanced-wind` physics costs about 5 times as much per job; the preview
   shows by how much.
 
 Read `result.warnings` after every run ([warnings-and-refusals](warnings-and-refusals.md)).

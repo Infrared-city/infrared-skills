@@ -43,7 +43,7 @@ For a statistic that differs between shade and sun, run the UTCI model with `utc
 
 ## Pitfalls
 
-- The window comes only from the `TimePeriod`: months, then days, then hours.
+- The `TimePeriod` selects a date span and a daily range of hours.
 - Percent is relative to the window. Do not compare runs with different windows without care.
 - Keep the weather file fixed when you compare designs.
 - Same inputs, materials, rain / `soil_moisture_init` (`include_precipitation`), 36 h `weather_history`, and `physics` default (`"advanced"` in 1.3, `physics=None` for `"standard"`) as UTCI: pass trees, ground, terrain and installations. Check `result.warnings` for input warnings.

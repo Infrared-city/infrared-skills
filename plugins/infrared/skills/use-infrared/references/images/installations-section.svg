@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 492" role="img" aria-labelledby="t d">
 <title id="t">Installations in a street section</title>
-<desc id="d">A street section between two buildings with the sun at the upper right. From left to right: a green climbing layer 1 m in front of the left wall, a shade sail on two posts that lets 20 percent of the light through, a person below it, an opaque PV canopy on posts, and opaque louvre fins in front of the right wall. A table below: UTCI and comfort statistics read shade and transmittance but not the wind; solar radiation and daylight read shade and transmittance and give pv_yield for pv pieces; sun hours and sky view factor treat every piece as opaque; the wind analyses do not read installations.</desc>
+<desc id="d">A street between two buildings with the sun at the upper right. From left to right are a green climbing layer 1 m in front of the wall, a shade sail with 20 percent transmittance, a person below it, a PV canopy and opaque louvre fins. The table shows which analyses read these installations. Check how much light passes through for each analysis. Only solar radiation gives PV yield. Wind analyses ignore installations.</desc>
 <style>
 svg{--bg:#ffffff;--panel:#f3f8f8;--edge:#c8dede;--ink:#0a0f1a;--muted:#64748b;--teal:#2b7c85;--accent:#176587;--bld:#cbd5e1;--bldedge:#64748b;--sun:#d97706;--green:#3f8f4f;--pv:#1e3a5f;--sail:#e0f2fe;--hot:#dc2626;--cool:#2563eb;--mid:#f1f5f9}
 @media (prefers-color-scheme:dark){svg{--bg:#0a0f1a;--panel:#111a27;--edge:#1e293b;--ink:#f8fafc;--muted:#94a3b8;--teal:#1fb5bf;--accent:#23e5e5;--bld:#334155;--bldedge:#94a3b8;--sun:#fbbf24;--green:#6fcf7f;--pv:#93c5fd;--sail:#1e3a5f;--hot:#f87171;--cool:#60a5fa;--mid:#1e293b}}
@@ -33,7 +33,7 @@ text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;fill
 <rect class="panel" x="20" y="350" width="680" height="128" rx="8"/>
 <text class="b" x="34" y="374">Which models see them</text>
 <text class="m" x="34" y="398">UTCI, comfort statistics</text><text class="s" x="300" y="398">shade + transmittance; wind not changed (warning)</text>
-<text class="m" x="34" y="418">solar radiation, daylight</text><text class="s" x="300" y="418">shade + transmittance; pv pieces give pv_yield</text>
-<text class="m" x="34" y="438">sun hours, sky view factor</text><text class="s" x="300" y="438">shade, every piece opaque (material removed)</text>
+<text class="m" x="34" y="418">solar radiation, daylight</text><text class="s" x="300" y="418">shade and transmittance, PV yield for solar only</text>
+<text class="m" x="34" y="438">sun hours, sky view factor</text><text class="s" x="300" y="438">shade from the shape, check transmittance</text>
 <text class="m" x="34" y="458">wind speed, wind comfort</text><text class="s" x="300" y="458">not read</text>
 </svg>

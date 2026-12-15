@@ -39,7 +39,7 @@ All cells of one run share the same window.
 | `heat_stress` | UTCI 26 C or more |
 | `cold_stress` | UTCI 9 C or less |
 
-The window is a cascade: months, then days, then hours (see [../03-time-period.md](../03-time-period.md)).
+The window selects the same hours on each day in the date span (see [../03-time-period.md](../03-time-period.md)).
 One call gives one subtype. The three bands do not need to add up to 100 %.
 
 **Pitfalls**: compare designs only with the same weather file and the same window. Different windows

@@ -4,7 +4,7 @@ Let the user click a site. Send nearby buildings to a small Python
 service and draw the returned map on one face. The SDK in the service
 handles tiling, uploads, retries, polling and result decoding.
 
-The [Ruby example](../../../../../../cookbook/snippets/sketchup.rb) contains
+The [Ruby example](snippets/sketchup.rb) contains
 geometry, polling, drawing and packaging examples. It has **not been
 tested in SketchUp**. Supply the service client and result handler.
 
@@ -13,7 +13,7 @@ tested in SketchUp**. Supply the service client and result handler.
 Start with the [FastAPI app](../recipes/python-fastapi-app.md).
 Test its sample site first. The app accepts footprints. To send real
 meshes, add an optional `meshes: dict | None = None` field to
-`SiteRequest` in [main.py](../../../../../../cookbook/apps/python-fastapi/main.py).
+`SiteRequest` in [main.py](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/python-fastapi/main.py).
 In `site_buildings`, return `site.meshes` when supplied, before the
 footprint and public data paths. Use this path for preview and run.
 The app includes model fields in the request hash.

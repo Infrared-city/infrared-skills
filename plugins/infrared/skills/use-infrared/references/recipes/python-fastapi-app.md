@@ -1,6 +1,6 @@
 # Run an area analysis with FastAPI
 
-Use the [cookbook app](../../../../../../cookbook/apps/python-fastapi/README.md)
+Use the [cookbook app](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/python-fastapi/README.md)
 when a map, mobile app or CAD tool needs a Python service. The service
 keeps the key in `INFRARED_API_KEY`. It returns a run ID while the SDK
 works in a background thread.
@@ -8,7 +8,7 @@ works in a background thread.
 ## Try one site
 
 Follow the app's install steps. Start one worker and use
-[sample-site.json](../../../../../../cookbook/apps/python-fastapi/sample-site.json).
+[sample-site.json](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/python-fastapi/sample-site.json).
 The sample contains three buildings. Choose sky view factor, wind speed
 or direct sun hours.
 
@@ -23,7 +23,7 @@ or direct sun hours.
    JSON row zero is south. The PNG already has north at the top.
 
 For your own site, send GeoJSON footprints with `properties.height` in
-metres. The [geometry helper](../../../../../../cookbook/apps/python-fastapi/geometry.py)
+metres. The [geometry helper](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/python-fastapi/geometry.py)
 makes the meshes. If you have no model, the optional public data path
 needs the geodata extra. It fetches buildings at run time.
 
@@ -40,13 +40,13 @@ needs the geodata extra. It fetches buildings at run time.
 
 ## Adapt the app
 
-[main.py](../../../../../../cookbook/apps/python-fastapi/main.py) shares a
-client and limits concurrent runs. [store.py](../../../../../../cookbook/apps/python-fastapi/store.py)
+[main.py](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/python-fastapi/main.py) shares a
+client and limits concurrent runs. [store.py](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/python-fastapi/store.py)
 checks and reserves the input hash under one lock. Two clicks can share
 one run in the same process. This app cache is separate from
 [server job retention](../saved-city.md#price-cache-and-repeats).
 
-Add request builders in [analyses.py](../../../../../../cookbook/apps/python-fastapi/analyses.py).
+Add request builders in [analyses.py](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/python-fastapi/analyses.py).
 Include new inputs in preview, execution and the cache key.
 The example targets SDK 1.0. See [limits](../throughput-and-limits.md)
 before you change its tile cap.
@@ -54,4 +54,4 @@ before you change its tile cap.
 Before you serve several users, add sign-in, a quota and access checks
 on each run. For more than one process, share the queue and store.
 See [persistence and users](persistence-and-users.md) and the cookbook
-[deployment steps](../../../../../../cookbook/apps/python-fastapi/README.md#deploy).
+[deployment steps](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/python-fastapi/README.md#deploy).

@@ -8,11 +8,13 @@
 The felt outdoor temperature in degrees C at about 1.5 m, from air temperature, humidity, wind
 and radiation. The mean radiant temperature is computed inside the model from your geometry.
 
-A map with little variation can mean the run had no trees or ground materials.
-Supply `vegetation`, `ground_materials` and the [site terrain](11-terrain-and-context.md).
-Python and TypeScript use `standard` when you omit `physics` in 1.0.
-Both use `advanced` by default in 1.3. This tier models the heat that
-walls and ground release after sunset.
+**In 1.0, set `physics="advanced"`.** A bare call uses `standard`.
+Without trees and ground materials we saw about 1 K of spread and a flat
+map. **Never show that map as a site result.** It hides the differences
+between surfaces. Supply `vegetation`, `ground_materials` and the
+[site terrain](11-terrain-and-context.md). The advanced tier models the
+heat that walls and ground release after sunset. It is the default in
+the 1.3 builds and was already the default in Python 1.1.4rc13.
 
 ## The weather path
 
@@ -64,11 +66,15 @@ const utci = areaGridValuesF32(result as AreaResult);   // degrees C, NaN = no v
 
 Read [versions-and-preview](../versions-and-preview.md) first. In 1.3 builds:
 - See [physics tiers](../analyses-at-a-glance.md) for aliases and retired names.
-- `advanced-wind` uses local wind from buildings and trees. Allow about 5x the price per tile.
+- `advanced-wind` uses local wind from buildings and trees. A job costs
+  about 5 times as much as a grid job. If the SDK cannot plan local
+  wind, it warns `LOCAL_WIND_UNAVAILABLE`, uses the supplied wind and
+  bills the job as `advanced`.
   Check the price preview and [repeat billing](../saved-city.md#price-cache-and-repeats).
 - The base request accepts `ground_geometry`, `installations` and `terrain_alignment`.
 - If [comfort statistics](08-thermal-comfort-statistics.md) give the same value everywhere,
-  use `utci_output="histogram"` (TypeScript `utciOutput: "histogram"`) in a saved city.
+  set `utci_output="histogram"` for UTCI category hours per cell.
+  In a saved city, select the share layers by their facts.
   Each ground layer gives the percent of hours at or above a threshold in degrees C.
   The thresholds are -40, -27, -13, 0, 9, 26, 32, 38 and 46. Look for `role` equal to `part`
   and `facts.part` equal to `hours-share-utci-ge-<edge>`. Subtract adjacent layers for one class.
@@ -77,22 +83,26 @@ Read [versions-and-preview](../versions-and-preview.md) first. In 1.3 builds:
 
 - `Location` is required. Weather: picked by `from_weatherfile_payload`. The model calculates mean radiant temperature.
 - **Rain and soil moisture (SDK 1.3):** `from_weatherfile_payload` pulls rain (`mm/h`) and `soil_moisture_init` (wire `soil-moisture-init`, 336 h prior rain) from EPW and catalog weather; pass `include_precipitation=False` to disable both, or `precipitation=` to override. Missing pre-window hours emit a warning without failing the run.
-- Comfort materials (UTCI and TCS only): `wall_albedo`, `wall_absorptivity`, `canopy_transmissivity`,
-  `ground_albedo`, `ground_dt_max`. The first match wins: entry of one building or tree, then the
-  request field, then the built-in value. Facade `material` and `roof-material` on building entries also apply ([../byo-inputs.md](../byo-inputs.md)).
+- Thermal controls for UTCI, TCS and experimental wall surface temperature include `wall_albedo`, `wall_absorptivity`, `canopy_transmissivity`,
+  `ground_albedo` and `ground_dt_max`. Use 0 to 1 for the fractions
+  and 0 to 50 for `ground_dt_max`. Other analyses refuse the thermal
+  controls. Daylight factor and `energy_settings` have their own
+  `ground_albedo` fields. The first match wins for thermal materials.
+  The SDK uses the building or tree entry first, then the
+  request field, then the built-in value. See [building materials](../byo-inputs.md).
 - A winter window (Dec to Feb) is one `TimePeriod`.
-- A window inside one calendar month runs every hour. A window over more than one month runs in
-  clustered mode by default: about 1,000 representative hours.
+- For UTCI and TCS, fast mode is on by default for windows longer than
+  one week. Set `fast=False` for the full calculation.
 - Weather history (optional): the SDK adds the 36 hours before the window, so walls are warm at the
   start of an evening window. It comes from the EPW file or the first catalog row. Keep that first row
-  when you cut the list. Without it the walls start cold, with no warning. Clustered mode does not use it.
+  when you cut the list. A gap can leave the run without history and without a warning.
 - Trees and ground materials change the result a lot. Pass them: a run with none is not a result.
 - The window may include dark hours. The `advanced` tier (default in SDK 1.3; pass `physics=None` to opt out to `standard`) models the ground and wall afterglow after
   sunset: asphalt and concrete stay warm for hours, soil and grass cool fast. The standard tier
   keeps a wall afterglow of about 3 hours and a ground lag of about 43 minutes for all materials.
-  Neither has memory over days. The air temperature is the weather file value.
+  Air temperature comes from the weather file.
 - The stored type of the grid can change. Always read it with `physical_grid()`.
-- No facade sensors here. Terrain (`ground_geometry`) works; `context_geometry` also works in SDK 1.3 when `ground_geometry` is provided.
+- No facade or point sensors here. Terrain (`ground_geometry`) works; `context_geometry` also works in SDK 1.3 when `ground_geometry` is provided.
 - Warnings from server or SDK checks are collected in `result.warnings` ([../warnings-and-refusals.md](../warnings-and-refusals.md)).
 
 ## Pitfalls

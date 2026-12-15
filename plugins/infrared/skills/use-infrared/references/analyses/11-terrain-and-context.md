@@ -19,7 +19,7 @@ triangles (normal z above 0.5) and drop the bottom cap and the skirt.
 In SDK 1.3, when `terrain_alignment` is unset and `ground_geometry` is given, the SDK samples your
 buildings: z = 0 scenes are auto-seated onto terrain before any job (towers keep podiums, roof
 installations follow roofs, ground installations and trees go onto terrain); already-seated scenes
-stay as-is; mixed scenes emit `TERRAIN_ALIGNMENT_UNCLEAR`. On wind models, `terrain_alignment` has
+stay as-is; mixed scenes stay as supplied and emit `TERRAIN_ALIGNMENT_UNCLEAR`. On wind models, `terrain_alignment` has
 no effect (raised buildings move to z = 0 with `WIND_GEOMETRY_MOVED_TO_GROUND`). For UTCI and TCS,
 include the site materials and trees as well as the terrain.
 
@@ -55,11 +55,16 @@ Run a plain grid analysis with `ground_geometry`. The 1 m grid drapes onto the r
 
 ## Far shade and `context_reach_m`
 
-SDK 1.3, for sun hours, solar radiation, sky view, daylight availability and thermal comfort:
+The 1.1 preview line introduced far shade and context reach. They apply
+to sun hours, solar radiation, sky view, daylight availability and thermal
+comfort. Room runs can also use distant shade for daylight and energy.
+Set `context_reach_m` on `run_area`, `preview_area` or `Project.update`
+(TypeScript `contextReachM`).
 
 - **Automatic far shade (`far_context="height"`, the default):** a far building in `buildings` shades
   the tile through a low-detail copy, when it is tall enough for its distance (at most 2,500 m).
-  `far_context="off"` gives the 1.0 result.
+  Only buildings get automatic copies. Ground maps need terrain for
+  these copies. Use `far_context="off"` to disable them.
 - **Custom `context_geometry`:** for a hill or a building that is not in `buildings`. It shades the
   tile up to `context_reach_m` / `contextReachM`, default **600 m** (`None`/`null` sends all);
   `context_buffer_m` defaults to **10 m**. A context mesh over about 50,000 triangles warns; the
@@ -67,7 +72,7 @@ SDK 1.3, for sun hours, solar radiation, sky view, daylight availability and the
 - **An object inside the analysed tile goes in as a building, not as context.** The tile and its
   margin (the detail zone) get no context, because context there would double the detailed buildings.
   The SDK leaves out the `context_geometry` triangles in that zone: they give no shade, and the run
-  warns `CONTEXT_IN_DETAIL_ZONE`. Give a near hill or ridge as a building or as terrain.
+  warns `CONTEXT_IN_DETAIL_ZONE`. Use terrain for a nearby hill and `context_geometry` for a distant hill.
 
 SDK 1.0: a tile reads geometry only 128 m past its edge. An object farther away gives no shade and
 no error, also `context_geometry`.

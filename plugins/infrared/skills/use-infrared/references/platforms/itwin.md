@@ -24,16 +24,46 @@ A useful build order: shell and IPC → SDK worker that prices a tiny city →
 site data around the model → translator → one run → result converter
 (ground first, then facades) → panel → package and try a second iModel.
 
-## Where the SDK runs
+## Hard facts
 
-In the Studio builds we used, the renderer's content security policy
-blocked WebAssembly and `eval`, so the SDK moved to the plugin backend
-(Node) or a worker, with `initializeCore()` once per worker
-([threads-and-workers](../typescript/threads-and-workers.md)). In Studio the backend main thread is
-also the UI process: in our builds a 13 s geometry step and an 8 s facade
-conversion froze the whole window. Moving heavy work to `worker_threads`
-and keeping each synchronous step short fixed it. API keys stay in the
-backend; errors that cross to the frontend are worth masking.
+In the Studio builds we used, the renderer blocked WebAssembly and
+`eval`. We moved the SDK to a Node worker in the backend. A geometry
+step still froze Studio for 13 seconds. The backend main thread also
+served the UI.
+
+- **Never block the backend main thread.** One slow handler can freeze
+  the window. Keep synchronous work below about 20 ms. Use an event-loop
+  delay probe at startup and during a run. Move planning, polygon work
+  and conversion to [workers](../typescript/threads-and-workers.md).
+  Call `await initializeCore()` once in each SDK worker before its first call.
+- **Check the endpoint.** The default is production. Accept a different
+  `INFRARED_BASE_URL` only if Infrared supplied it. A mistake can cost money.
+- **Check memory per tile before you ask for a price.** The WebAssembly
+  kernel has a limit of about 4 GiB. A worker can run out of memory after
+  you pay. Refuse tiles over your [budget](itwin-tiles-and-frame.md#check-memory-per-tile).
+- **Check the layer, window and keys.** Use an allow-list for each TypeScript
+  payload. The SDK can silently drop unknown top-level keys and use a
+  default. The analysis payload uses a flat `timePeriod` (`startMonth`,
+  `startDay`, `startHour`, `endMonth`, `endDay`, `endHour`). For weather selection,
+  `dateFilters.period` has nested `start` and `end` objects with `month`,
+  `day` and `hour`. See [time windows](../03-time-period.md).
+- **Never start a paid run without an exact price, a cap and explicit
+  confirmation.** We saw a charge for a window our app refused. Check
+  inputs first, call `price({ ...inputs, exact: true })` and set
+  `maxTokens` near 1.2 times that price within the approved budget.
+- **API keys never go to the frontend, logs, URLs or package.** Anyone
+  who gets a key can use it. Mask secrets in every error before you log
+  it or return it to the frontend. Test with a dummy key.
+- **Sanitise report and SDK HTML with an allow-list.** Scripts can run
+  with the viewer's access. Exclude embedded content, event attributes,
+  script URLs and CSS `url()`.
+- **Use a bare-earth terrain model (DTM).** A surface model (DSM) makes
+  roofs and trees part of the ground.
+- **Undo a partial start.** Serve tiles on loopback with a session token.
+  On startup failure or deactivation, close the server, remove handlers
+  and stop workers. Otherwise they can keep serving data.
+- **Run the type check, tests and lint before every Studio build.** We
+  saw the CLI write a bundle even with type errors.
 
 ## Placing the model
 
@@ -48,20 +78,22 @@ backend; errors that cross to the frontend are worth masking.
 - **Neighbours.** For ground analyses, neighbouring buildings go in
   `buildings`, not `context`, or shadows stop at tile edges
   ([terrain and context](../analyses/11-terrain-and-context.md)).
-- **Terrain** from a bare-earth model (DTM). A surface model turns roofs
-  and trees into ground.
 - **Rooms.** Many iModels have no room elements; spatial elements can be
   lights or section drawings. Deriving rooms from the building geometry
   and checking them on the model saved a wasted indoor run.
 
+See [the frame and tile guide](itwin-tiles-and-frame.md) for the element
+query, coordinate conversion and tile decoders.
+
 ## Drawing results
 
 - **Ground** results drape on the terrain as an image or tiles. Check the
-  orientation on a known building (row 0 is south).
+  orientation on a known building. Grid row 0 is south. XYZ tiles
+  count from the north.
 - **Facades and roofs** come from the saved city (1.3 preview; see
   [versions-and-preview](../versions-and-preview.md)) as meshopt-compressed tiles. Decoding them
   in the backend and writing plain GLB lets the renderer show them under
-  the CSP. Attach them as a reality model.
+  the content security policy. Attach them as a reality model.
 - **View depth.** The viewport fits its depth range to the iModel's
   project extents and ignores decorations, so terrain and context drawn
   as decorations can clip. Widening the session's project extents (and
@@ -77,17 +109,13 @@ backend; errors that cross to the frontend are worth masking.
 
 ## Runs, cost and reopening
 
-- An exact price before each run, a cap near 1.2 × that price and an
-  explicit confirmation kept spend predictable.
 - Results belong to the iTwin and iModel; storing the changeset, design
   revision and settings with each run lets the app mark results outdated.
 - On reopen, Studio can deliver the project's settings and the stored
   runs in any order. Treat an unknown pin as "checking", not "not run".
 - Studio is one shared window. Screenshots for checks can be automated
   through its debugging port; one agent at a time should drive it.
-- Public iTwin.js APIs only and a green Studio lint avoid surprises on
-  host updates. Serving tiles from a loopback server with a session token
-  keeps other programs out.
+- Use public iTwin.js APIs to reduce the risk of a break on a host update.
 
 ## Signs you are done
 

@@ -39,7 +39,7 @@ goes in as a building, not as context (the SDK leaves out context there, warning
 ## Fields
 
 - `surface_grid_size`: cell size in metres, default 2.0, minimum 0.25.
-- `surface_offset`: distance from the surface, default 0.1 m.
+- `surface_offset`: distance from the surface. Use a finite value of zero or more.
 - `sensor_points`: `[x, y, z]` in the metre frame, up to 300,000 for each job.
   `sensor_normals`: one non-zero normal for each point (optional).
 - `analysis_surfaces` and `sensor_points` exclude each other.

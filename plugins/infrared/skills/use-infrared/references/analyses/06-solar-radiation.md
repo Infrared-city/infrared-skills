@@ -33,7 +33,7 @@ Weather setup: [../python/weather-and-time.md](../python/weather-and-time.md).
   and `installations`). On SDK 1.0, build the request directly with `extract_weather_fields(rows, ["diffuseHorizontalRadiation", "directNormalRadiation"])`
   ([../python/surfaces-and-sensors.md](../python/surfaces-and-sensors.md)).
 - Ground reflectance: `solar-radiation` reads `ground_materials` reflectance (default 0.2) and per-feature `albedo`.
-- `pv` installations add `result.pv_yield`, grouped by entry id and side.
+- `pv` installations add `result.pv_yield`, by entry ID and side (`front` or `back`). Without the preset it is `None`.
 - Far shade: in SDK 1.3, `far_context="height"` is on by default (low-detail far copies of tall `buildings` up to 2,500 m; pass `far_context="off"` for the 1.0 128 m cutoff).
 - Leaf-off trees: from November to March (north of 23.5 N) the trees let more sun through.
 

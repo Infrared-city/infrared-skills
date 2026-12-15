@@ -66,13 +66,18 @@ support screening and design comparison, not code-compliant assessment.
 
 | Study | Analyses and time | Variants worth running | Show | Limits |
 |---|---|---|---|---|
-| Overheating | [`energy-balance`](analyses/12-interior-energy-balance.md) with a full weather year; 1.3 adds hourly room temperatures for a heat-wave week. Same week in a future weather file | Designs × operations | Hottest room peak, hours over a threshold, warm nights, room chart | A typical year's hottest week is not an extreme heatwave. Name how the future file was made. For a verdict use an adaptive-comfort method (EN 16798-1, CIBSE TM52/TM59) |
+| Overheating | [`energy-balance`](analyses/12-interior-energy-balance.md) with a full weather year. Needs 1.3. Use the same week in a future file | Designs × operations. Use heat-wave `solar_shading` for blinds and shutters and `installations` for fixed shading | Hottest room peak, air Kelvin-hours above 26 and 31 °C, hot nights, room chart | A typical year's hottest week is not an extreme heatwave. Name how the future file was made. For a verdict use an adaptive-comfort method (EN 16798-1, CIBSE TM52/TM59) |
 | Annual energy | `energy-balance`, full year, today and future | Designs; operations only as fixed schedules | Heating and cooling separately, monthly bars | Schedules are assumptions; say so |
 | Daylight | `daylight-factor`, no weather | Only what changes daylight (glazing, shading) | Mean per room, grid on the floor | Says nothing about direct sun, glare or annual autonomy |
 | Outdoor heat | `thermal-comfort-index` (UTCI) for a hot window; `thermal-comfort-statistics` for hours | Trees, shade, surfaces | Map and zone values | Include the buildings and trees that shade the area |
 | Sun and shade | `direct-sun-hours` summer and winter day | Massing, trees | Hours map | Cheap context for heat and gardens |
 | Pedestrian wind | `pedestrian-wind-comfort` (Lawson) over a year, or `wind-speed` per direction | Massing, screens | Comfort classes at entrances, corners | — |
 | Solar | `solar-radiation` on roofs and facades | Roof layout | kWh/m² per roof | — |
+
+For sums and shares, use the mean across the study area. For intensities,
+use the 90th percentile (p90). Check that the maps line up first. If
+the difference falls below the noise level (about 0.5 K for UTCI in
+our studies), report “no difference” and do not rank the options.
 
 Grid sizes and dates in past projects were choices, not standards. Read
 each analysis page for the supported settings. Future weather (2050 and

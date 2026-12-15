@@ -1,7 +1,7 @@
 # Upload a site to the Infrared platform
 
-Start with a [small sample](../../../../../cookbook/sample-data/platform-upload/)
-or the [open city data example](../../../../../cookbook/sample-data/vienna-demo/).
+Start with a [small sample](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/sample-data/platform-upload/)
+or the [open city data example](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/sample-data/vienna-demo/).
 These formats apply to [platform uploads](https://platform.infrared.city).
 The [SDK](byo-inputs.md) takes different inputs and uses different tree defaults.
 

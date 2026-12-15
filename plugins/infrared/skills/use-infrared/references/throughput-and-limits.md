@@ -21,8 +21,10 @@ building, increase the spacing and preview again.
 
 Preview each analysis with the same polygon, geometry and settings
 that you will use for the run. Preview sends no simulation job.
-Pedestrian wind comfort and `advanced-wind` can cost more per job.
-Use the preview price when you set a budget.
+As a rough guide, 6 km² can take about 25 solar tiles or about 100
+wind tiles. Pedestrian wind comfort (PWC) and `advanced-wind` jobs cost
+about 5 times as much as a grid job. The supporting wind windows are
+free. The exact preview for your inputs sets the budget.
 
 - In SDK 1.0, check `would_bill_jobs` and `estimated_cost_tokens`.
   Over 100 tiles, use `max_tiles_override` or `maxTilesOverride`.

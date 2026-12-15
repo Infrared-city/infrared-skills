@@ -12,20 +12,21 @@ Each text starts with a code, then a colon.
 | `WIND_SPEED_NEGATIVE` | A negative wind speed. The model used its absolute value. |
 | `BUILDING_HEIGHT_CLIPPED_FOR_WIND` | A geometry is taller than 100 m. The wind model clips it. |
 | `DAYLIGHT_NO_SUN_HOURS` | No sun in the window (polar night). The result is 0 %, not an error. |
-| `MATERIAL_IGNORED_BY_MODEL` | A building `material` went to a model that does not read it (solar radiation, daylight, sun hours, SVF). It has no effect. |
+| `MATERIAL_IGNORED_BY_MODEL` | A building `material` went to a model that does not read it (for example, sun hours or SVF). It has no effect. |
 | `MATERIAL_FIELD_INVALID`, `MATERIAL_PRESET_UNKNOWN` | A material field was removed, or an unknown preset became `default`. |
 | `INSTALLATION_DROPPED` | An installation has no effect and was dropped. |
 | `INSTALLATIONS_WIND_NOT_MODELLED` | UTCI or TCS with sails, meshes or screens: the pieces change the radiation, not the wind. The wind is the weather-file wind. Normal; say it in the report. |
 | `ROOF_MATERIAL_ADVANCED_ONLY` | `roof-material` was sent with `physics` = `standard`. It was ignored. Use `advanced` (default in 1.3), or remove it. |
+| `LOCAL_WIND_UNAVAILABLE` | For `advanced-wind`, the job uses weather wind and bills as `advanced`. PWC falls back to wind in each tile at its usual price. |
 | `PHYSICS_TIER_RETIRED` | A retired `physics` value ran as `standard`. |
-| `TREE_SIZE_DEFAULTED` | In 1.3 a tree had no `height` or `crownDiameter`; defaulted to 6 m / 4 m before any job. |
+| `TREE_SIZE_DEFAULTED` | An invalid height or crown diameter fell back to 6 m or 4 m. Omitted values use the same defaults silently. |
 | `INSTALLATIONS_NOT_SUPPORTED`, `LAYER_NOT_SUPPORTED` | Layer or installation group not supported by the target model (dropped before run). |
 | `MATERIAL_FIELD_UNKNOWN`, `MATERIAL_INVALID`, `MATERIAL_KEY_MISSPELT`, `MATERIAL_PRESET_MISSING`, `MATERIAL_ROOF_PRESET_ON_FACADE` | SDK pre-submit material gate warnings (model-dependent warnings carry a `<model>: ` prefix). |
 
 The SDK checks materials before it sends a job. Its texts have the shape
 `CODE (group, n entries, e.g. ids): text`, for example `MATERIAL_NOT_SUPPORTED (installations,
 9 entries, e.g. sail, ...)`: the model does not read `material` (sky view factor, sun hours),
-so the pieces run as opaque shapes.
+so check the shade from the shape separately.
 
 The server serves these inputs and warns. A warning is not a failure: check that the result is
 what the user meant (a clamped UTCI hour is not a measured one).
@@ -49,7 +50,7 @@ give no sensors. Wind drops them with a warning.
 | Model | How installations act |
 |---|---|
 | solar radiation, daylight availability | Shade the ground grids. `transmittance` lets light through. |
-| direct sun hours, sky view factor | Shade the grids. Every piece is opaque on purpose. |
+| direct sun hours, sky view factor | The shape affects the grids. Check the effect of transmission separately. |
 | thermal comfort | Read them (shade and radiation; wind ignores them). |
 
 ## Physics tiers (SDK 1.3 preview)

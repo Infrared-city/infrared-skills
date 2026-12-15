@@ -1,34 +1,25 @@
 # SDK versions: stable and preview
 
-1.3 is in preview. Until it is on npmjs.org and PyPI, the preview install below needs access from Infrared.
+Use the stable package unless the user asks for a preview. Do not
+install test builds for a user. A preview can change how a project
+saves edits or which jobs cost money.
 
-Read this first if you use the saved city, the new physics tiers or anything marked "preview". Checked against SDK 1.3.0-next.2 (TypeScript) and 1.3.0rc2 (Python).
+## Check the installed version
 
-## What is released and what is a preview
+Use `pip show infrared-sdk` or `npm ls @infrared-city/infrared-sdk`.
+Read the release notes for that exact build. Examples for the stable
+packages use Python 1.0 or TypeScript 1.1. For the preview workflows
+here, use a 1.3 build supplied by Infrared. Some features first appeared
+in earlier previews, including heat-wave mode in 1.2.
 
-| | TypeScript `@infrared-city/infrared-sdk` | Python `infrared-sdk` |
-|---|---|---|
-| Stable (public registry) | 1.1.0 (latest) on npmjs.org. No token. | 1.0.0 on PyPI. |
-| Preview (test builds) | 1.3.0-next.2, tag `next`, on GitHub Packages. It needs a token with `read:packages` and an `.npmrc` line for the `@infrared-city` scope. | 1.3.0rc2, a test release. It is not on PyPI. |
-| Where the skill's snippets run | Stable pages: 1.0 and 1.1. Pages that say "preview": 1.3 builds only. | Stable pages: 1.0.0. Pages that say "preview": 1.3 builds only. |
+For a requested preview, use an isolated environment with the agreed
+build already installed. Check the version before a saved-city edit.
+Python 1.3.0rc4 and TypeScript 1.3.0-next.4 changed how the SDK names
+[variants](saved-city.md#rules-that-do-not-raise).
 
-Rules:
-- Use the stable version for production work. A preview build can change before the release. Pin its exact version.
-- Check the installed version before you write a call: `pip show infrared-sdk`, or `npm ls @infrared-city/infrared-sdk`. If it is 1.0.x, do not use a "preview" call.
-- This skill marks a feature **(preview)** when it is only in 1.3 builds. Read the SDK `UPGRADING.md` and `CHANGELOG.md` of your build for the newest facts.
-
-## Install a preview build
-
-TypeScript:
-```bash
-# .npmrc: map the scope to GitHub Packages and give a token with read:packages
-npm install @infrared-city/infrared-sdk@next
-```
-Python (test release; keep the normal index for the dependencies):
-```bash
-pip install --pre --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ "infrared-sdk==1.3.0rc2"
-```
-If your `~/.npmrc` maps `@infrared-city` to GitHub Packages by accident, a stable install fails to find a version. Check `npm config get @infrared-city:registry`: the right output for a stable install is `undefined`.
+If a stable npm install cannot find the package, check
+`npm config get @infrared-city:registry`. A project or user setting can
+redirect that scope away from the public registry.
 
 ## The API endpoint
 
@@ -68,9 +59,9 @@ Read the cache rules in [saved-city](saved-city.md), "Price, cache and repeats".
 
 | Feature | Stable 1.0 | Preview 1.3 |
 |---|---|---|
-| Area runs, all analyses of [the router](../SKILL.md) | yes | yes |
+| Area runs for outdoor analyses in [the router](../SKILL.md) | yes | yes |
 | Saved city `client.project(target)`: `update`, `price`, `variants`, `promote`, `deleteVariant`, `prune`, reads, GeoTIFF export | no | yes ([saved-city](saved-city.md)) |
-| Sub-areas: `addArea`, `areas`, `compare`, `areaStats`, `combine` | no | yes, in `1.3.0-next.2` and `1.3.0rc2` only |
+| Sub-areas: `addArea`, `areas`, `compare`, `areaStats`, `combine` | no | yes, from `1.3.0-next.2` and `1.3.0rc2` |
 | `physics`: `standard`, `advanced`, `advanced-wind` | `advanced` and `standard` | adds `advanced-wind`; default `advanced` |
 | UTCI class-hour share layers (`utci-output: "histogram"`) | no | yes ([07](analyses/07-thermal-comfort-utci.md)) |
 | Terrain fields on thermal requests (`ground_geometry`, `terrain_alignment` in the base request) | set on the built request | in the base request |

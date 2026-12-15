@@ -1,8 +1,10 @@
 # Choose where TypeScript runs the SDK
 
 The cloud runs the simulation. Your device plans the tiles, prepares
-geometry and merges results. An async call can still freeze a page
-during those steps.
+geometry and merges results. **Never run planning or merging on the
+browser main thread or a host UI loop.** Even an async call can freeze
+the window. **SDK handles never cross a thread boundary.** They refer to
+memory in the worker that made them. Send bytes instead.
 
 | Where | Start with | Why |
 |---|---|---|

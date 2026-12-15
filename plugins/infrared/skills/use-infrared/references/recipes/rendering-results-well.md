@@ -12,7 +12,7 @@ result: plausible enough to screenshot, wrong enough to mislead. None of them ar
 
 The Infrared platform renders the same results. This page shows what it does differently.
 Grid rules: [../interpretation/grid-conventions.md](../interpretation/grid-conventions.md).
-The cookbook notebooks use `cookbook/notebooks/ir_plot.py`; the TypeScript apps use the same rules.
+The cookbook notebooks use [`cookbook/notebooks/ir_plot.py`](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/notebooks/ir_plot.py); the TypeScript apps use the same rules.
 
 ## 0. Read values with the helper
 
@@ -89,7 +89,7 @@ plt.imshow(np.ma.masked_invalid(result.physical_grid()), cmap=cmap,
 ```
 
 For facade results, `columns.physical_values()` already gives NaN for masked cells. Use `np.nanmean`.
-In a GPU pipeline, discard the cell. Test the validity bit of the render buffers
+When drawing, skip the cell. Test the validity bit of the render buffers
 ([../surface-results-integration.md](../surface-results-integration.md)).
 
 ### The mirror image: real zeros treated as missing
@@ -323,4 +323,4 @@ footprints (§2 covers masked cells).
 - [`../surface-results-integration.md`](../surface-results-integration.md) — the columns contract, render buffers, the masking shader
 - [`../interpretation/grid-conventions.md`](../interpretation/grid-conventions.md) — grid layout, scenario diffs, GeoTIFF export
 - [`../analyses/09-facade-terrain.md`](../analyses/09-facade-terrain.md) — facade/roof request fields and response shape
-- Cookbook notebooks: [../../../../../../cookbook/](../../../../../../cookbook/README.md)
+- Cookbook notebooks: [cookbook](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/README.md)
