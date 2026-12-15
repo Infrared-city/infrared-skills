@@ -19,7 +19,7 @@ you create the handle.
 
 | Target | Python | TypeScript |
 |---|---|---|
-| Local folder | `client.project("out/city")` | `client.project("out/city")` in Node |
+| Local folder | `client.project("out/city")` | In Node, use an absolute path for `client.project(path)`. The SDK rejects `..`. |
 | Infrared storage | `client.project(site="city", project="centre")` | `client.project({ site: "city", project: "centre" })` |
 | Your S3-compatible bucket | Pass a mapping with `kind="bucket"` | Pass a `ProjectBucket` with `kind: "bucket"` |
 | Your file store | Use a folder or bucket | Pass `{ root, files }` in the thread that owns the file functions |
@@ -36,11 +36,10 @@ digits, underscores or hyphens for names. Use `label` for display text.
 
 ## Build the city
 
-Use the site polygon as `city`. Supply local meshes in metres from the
-south-west corner of the polygon's bounds. The first build fixes this
-origin for the whole project. Check the buildings against the terrain
-and the tree positions. For this Vienna example, prepare a client,
-a polygon, [buildings, trees and ground](byo-inputs.md#mix-your-model-with-public-data).
+Use the site polygon as `city`. Measure meshes in metres from the
+south-west corner of its bounds. The first build fixes this origin.
+Check the [buildings, trees and ground](byo-inputs.md#mix-your-model-with-public-data)
+against the terrain. Set `h` to the height of model z = 0 above sea level in metres.
 Use the [UTCI](analyses/07-thermal-comfort-utci.md) request as `utci`
 and the [sun hours](analyses/04-direct-sun-hours.md) request as `sun`.
 Set `RUN_BUDGET` for the build and `EDIT_BUDGET` for the edit.
@@ -49,9 +48,9 @@ Set `RUN_BUDGET` for the build and `EDIT_BUDGET` for the edit.
 import os
 
 budget = int(os.getenv("RUN_BUDGET", "0"))
-project = client.project(site="vienna", project="block")
+project = client.project(site="city", project="block")
 build = dict(city=polygon, buildings=buildings, trees=trees, ground=ground,
-             payloads=[utci, sun])
+             height={"h0_orthometric_m": h}, payloads=[utci, sun])
 plan = project.price(**build, exact=True)
 print(plan.jobs, plan.tokens, plan.warnings)
 if plan.tokens <= budget:
@@ -61,8 +60,8 @@ if plan.tokens <= budget:
 
 ```ts
 const budget = Number(process.env.RUN_BUDGET ?? 0);
-const project = client.project({ site: "vienna", project: "block" });
-const build = { city: polygon, buildings, trees, ground, payloads: [utci, sun] };
+const project = client.project({ site: "city", project: "block" });
+const build = { city: polygon, buildings, trees, ground, height: { h0_orthometric_m: h }, payloads: [utci, sun] };
 const plan = await project.price({ ...build, exact: true });
 console.log(plan.jobs, plan.tokens, plan.warnings);
 if (plan.tokens <= budget) {
@@ -102,10 +101,10 @@ The TypeScript project options do not expose these controls.
 unchanged settings and city. Python `update` and `price` refuse
 `context_buffer_m` with a `TypeError`. TypeScript has no such option.
 
-`update` and `take_over` inherit the base height. Without a base, terrain or height,
-model z = 0 defaults to sea level (`HEIGHT_DEFAULT_SEA_LEVEL`). Supply
-`layers={"terrain": terrain}` or set `height={"h0_orthometric_m": h}` (use 0 for
-terrain heights above sea level). For an ellipsoidal height, use `height={"base_m": h}`.
+Pass `height` on the first build. Without a base, terrain or height, model z = 0
+defaults to sea level (`HEIGHT_DEFAULT_SEA_LEVEL`). For terrain heights above sea
+level, use `layers={"terrain": terrain}` and `h = 0`. For an ellipsoidal height,
+use `height={"base_m": h}`. `update` and `take_over` inherit the base height.
 
 ## Price, cache and repeats
 
@@ -189,7 +188,7 @@ keys. Edits take effect in order.
 | Operation | How to use it |
 |---|---|
 | `add` | Give `items` by ID or use one of the shapes below. Read `added` for the new IDs by layer. |
-| `delete` | Select items with `ids` or `area`. A ground ID selects every feature with that ID. |
+| `delete` | Select items with `ids` or `area`. |
 | `move` | Give `by_m: [dx, dy]` in metres east and north. Ground patches cannot move. |
 | `set` | Give `props` for the selected items. A null value removes a property. |
 
@@ -200,8 +199,8 @@ point. This selection differs from the name of a sub-area on `update`.
 | Layer | Add a shape | Examples of `set` properties |
 |---|---|---|
 | `buildings` | `id`, `footprint`, `height_m`, optional `base_z_m` | `material`, `roof-material`, `energy-settings` |
-| `trees` | `points: [[lon, lat]]`, `height_m`, crown diameter `crown_m`, optional `model_id` and `id_prefix` | `height`, `crownDiameter`, `modelId`, `transmissivity` |
-| `ground` | GeoJSON `polygon`, optional `material` and `props` such as `{"albedo": 0.6}` | `material`, `albedo`, `irrigated`, `soil-moisture` |
+| `trees` | `points: [[lon, lat]]`, `height_m`, crown diameter `crown_m`, optional `id_prefix` and `model_id` (`archetype-broadleaf`, `archetype-conifer`, `archetype-columnar` or `archetype-palm`) | `height`, `crownDiameter`, `modelId`, `transmissivity` |
+| `ground` | GeoJSON `polygon`, optional `material` and `props`. An ID selects all matching features across layers. To change one patch, add a polygon. | `material`, `albedo`, `irrigated`, `soil-moisture` |
 | `installations` | `id`, `footprint`, `thickness_m`, [material preset](design-parameters.md#2-installations-canopies-sails-pergolas-pv) in `type`, optional `height_m` and `base_z_m` | `type`, `material` with `transmittance` |
 
 Use a GeoJSON Polygon or MultiPolygon in longitude and latitude for
@@ -221,10 +220,10 @@ To replace `terrain` or `context`, give a whole city on a base without edits.
 
 ## Read and export
 
-Reads start no job and default to `live`. Get layer IDs from `stats = project.stats()`.
-IDs can have a suffix for the layer dimensions. Check `stats[layer_id]["dims"]`
-for `period`, `climate` and `scenario`. Pass them as Python keywords or in TypeScript
-`opts`. For `area_stats`, also select the `variant`.
+Reads start no job and default to `live`. Use a layer ID from `project.stats()`
+or select `climate`, `period` and `scenario` with Python keywords or TypeScript `opts`.
+For a time window, read `project.stats()[layer_id]["dims"]["period"]` (`"MM-DDTHH/MM-DDTHH"`). Use `period=""` for the yearly layer.
+If several layers still match, Python lists them in a `ValueError`.
 Saved cities do not store PV yield. Read `result.pv_yield` from a solar radiation area run.
 
 | Python | TypeScript | Result |
@@ -235,8 +234,8 @@ Saved cities do not store PV yield. Read `result.pv_yield` from a solar radiatio
 | `building_means(analysis)` | `buildingMeans(analysis)` | Area-weighted facade means or building energy totals. |
 | `rooms(analysis)` | `rooms(analysis)` | Room results for indoor daylight or energy. |
 | `points("daylight-factor")` | `points("daylight-factor")` | Sensor positions and values. Filter by area, building or room. |
-| `surface_values(analysis, ids)` | `surfaceValues(analysis, ids)` | Python maps each building ID to a list of faces. Use `region` to distinguish roof from facade. Each face has `nu`, `nv` and a NumPy array `values` of shape `(nv, nu)`. NaN means no value. |
-| `export_geotiff(analysis, area, path)` | `exportGeoTiff({ analysis, area, path })` | Ground raster for an outline or named area. In Node, `path` also writes files. |
+| `surface_values(analysis, ids)` | `surfaceValues(analysis, ids)` | Pass building IDs from `building_means`. Python raises `ValueError` for an ID with no tile. Each face has an ID (`region`) and NumPy `values` of shape `(nv, nu)`. NaN means no value. |
+| `export_geotiff(analysis, area, path, variant=...)` | `exportGeoTiff({ analysis, area, path })` | Ground raster for an outline or named area. In Node, `path` also writes files. |
 | `export_surfaces(analysis, path)` | `exportSurfaces(analysis, path)` | Coloured GLB files by tile. With building IDs, one file includes the whole matching tiles. |
 | `inputs(area, buffer_m=...)` | `inputs({ area, bufferM })` | Saved input layers and their frame. Change the design and pass the returned object in `edits`. |
 
@@ -339,7 +338,7 @@ before you use the numbers.
 |---|---|
 | No `variant` | A whole build writes `live`. An edit creates `edit-` plus eight hex digits from the base and edits. Read `variant` and `VARIANT_AUTO_NAMED`. Repeating the same unnamed edit reuses its name. |
 | Named edit | `variant="live"` edits live in place. A second in-place edit applies twice. Check `updated` and `inputs()` before you repeat a move. |
-| Different `base` on an existing variant | `VARIANT_MADE_FROM_BASE` means the call rebuilt the design from that base. Earlier changes can disappear. |
+| Add an analysis to an existing variant | Use `update(variant=v, payloads=[request])`. Omit `base` to keep edits and other analyses. A different `base` rebuilds the variant and discards its edits (`VARIANT_MADE_FROM_BASE` in `Update.warnings`). |
 | Two writers | If two calls save one variant, the last save wins (`VARIANT_REPLACED_OTHER_RUN`). Reopen the saved inputs. |
 | Failed tile | Inspect `AreaRunError.update` in Python. If the edit was saved, price and run `update(variant="park", edits=[])` or `update({ variant: "park", edits: [] })` to fill gaps. |
 | Selected analyses only | `ANALYSIS_NOT_CHOSEN` marks gaps in the other affected layers. An empty edit list fills these gaps too. |

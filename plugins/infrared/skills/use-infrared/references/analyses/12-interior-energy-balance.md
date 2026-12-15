@@ -15,9 +15,8 @@ See the [Python example](../python/interior.md).
    `read_gbxml("office.xml", building="office")` for the matching area
    building ID). One building: `rooms` (closed volumes, category `"space"`),
    `barriers`, `openings`.
-3. `ENERGY_DEFAULT_*` warnings indicate defaults. Set `energy_settings`
-   with `EnergySettings` from `infrared_sdk`. Use `list_energy_presets()`
-   to find presets. Your values override the preset.
+3. Set `energy_settings` with `EnergySettings(construction_preset="<id>", use_preset="<id>")`
+   from `infrared_sdk`. Your values override the presets. `ENERGY_DEFAULT_*` warnings indicate defaults.
 4. Set `energy_operation` and `energy_schedules` for operating hours.
 5. Terrain, context and fixed `installations` shade the building. Energy
    treats the installations as opaque. The area and saved-city workflows
@@ -30,7 +29,7 @@ Set these fields under `energy_settings`.
 
 | Field | What to check |
 |---|---|
-| `construction_preset`, `use_preset` | Select the building fabric and use from `list_energy_presets()`. |
+| `construction_preset`, `use_preset` | Read `list_energy_presets()["presets"]` offline. Choose each `id` by `kind` and `title`. |
 | `u_values` | Include `interior_wall` and `interior_floor` where needed. There is no stated default for `door`. |
 | `glazing` | `u_value` is the centre-of-glass value. The frame is separate. The default `edge_psi` is 0.06 W/(m K). |
 | `occupancy` | Give total `internal_gains` in W/m² and `ventilation_per_floor_area` in m³/(h·m²) of floor area. |
@@ -45,8 +44,11 @@ defaults to 4.57 m and `min_core_width` to 3 m.
 
 ## Run and price
 
-- Area: `client.run_area_and_wait(eb, polygon, buildings=...)` gives an `EnergyAreaResult`
-  with one row per building in `result.buildings()` for annual energy.
+- For annual energy, `client.run_area_and_wait(eb, polygon, buildings=...)` returns an `EnergyAreaResult`.
+  Call `result.buildings()` for a dictionary of columns with one row per building.
+  The columns are `building_id`, `zones`, `floor_area_m2`, `heating_kwh`, `cooling_kwh`,
+  `heating_eui`, `cooling_eui`, `monthly_heating_kwh` and `monthly_cooling_kwh`.
+  Both EUI values are NaN for a building with no zone.
 - Saved city: `project.update(payloads=[eb], ...)`; select the layer by [period](../saved-city.md#read-and-export).
 - For the planned job count, use `preview_area` with `exact=True`.
 
@@ -72,9 +74,8 @@ annual energy. The default window is the hottest 7 days. Choose up to
 | `layers.wall`, `layers.roof`, `layers.floor` | Give 1 to 20 layers for each part, from inside to outside. |
 
 In Python, each summary array in `result.heat_wave` follows `zone_ids` order.
-TypeScript uses getters on `result.heatWave`, such as `zoneIds`,
+In TypeScript, read the fields on `result.heatWave`, such as `zoneIds`,
 `peakAirTemperature`, `peakOperativeTemperature` and `airKelvinHoursAbove26`.
-`Object.keys` misses these getters.
 
 - `peak_air_temperature` and `peak_operative_temperature` give peaks in °C.
   You can also read peak SET, PET and UTCI.

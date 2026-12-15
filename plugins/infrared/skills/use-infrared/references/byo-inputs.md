@@ -157,10 +157,15 @@ and [design variants](design-variants.md).
 
 ## Mix your model with public data
 
-With `infrared-sdk[geodata]`, you can fetch missing layers. Heights can
-come from surveys or estimates. Record that limitation. Pass the whole
-`AreaBuildings` object so the SDK keeps its origin. Combining bare maps
-works only if both use the same frame.
+Fetch layers with `infrared-sdk[geodata]`. Record whether heights come from surveys or estimates.
+Pass the full building result to `update` or an area run to keep its `.origin`. Combine bare maps only in the same frame.
+Use the keys of `.buildings` for IDs. In Python, use `.total_buildings` for the count. `len(area)` fails.
+
+| Python `get_area` result | TypeScript call | Data | Count (Python / TypeScript) |
+|---|---|---|---|
+| `AreaBuildings` | `buildings.getBuildingsInArea` | `.buildings` (ID to mesh) | `.total_buildings` / `.totalBuildings` |
+| `AreaVegetation` | `vegetation.getArea` | `.features` | `.total_trees` / `.totalTrees` |
+| `AreaGroundMaterials` | `groundMaterials.getArea` | `.layers` | `.total_features` / `.totalFeatures` |
 
 ```python
 area = client.buildings.get_area(polygon)
@@ -171,8 +176,7 @@ plan = client.preview_area(polygon, payload=request, buildings=area,
                            vegetation=trees, ground_materials=ground)
 ```
 
-Check for overlaps after replacing a layer. Review the price and pass
-the same inputs to [the run](python/quickstart.md).
+Check for overlaps and review the price. Use the same inputs for [the run](python/quickstart.md).
 
 On finely triangulated facades, each small facet can need a whole
 sensor cell. If the estimate is too low and the run fails with HTTP 422,
