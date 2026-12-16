@@ -15,7 +15,7 @@ Get an API key at [infrared.city](https://infrared.city/). Set `INFRARED_API_KEY
 Until the 1.3 release, run these commands one at a time in Claude Code.
 
 ```text
-/plugin marketplace add Infrared-city/infrared-skills#preview/skill-13-structure
+/plugin marketplace add Infrared-city/infrared-skills#sdk-1.3-preview
 /plugin install infrared@infrared-skills
 ```
 
@@ -32,7 +32,7 @@ All four read `.agents/skills/`. Run this in Bash or Zsh from your project folde
 
 ```bash
 src=$(mktemp -d)
-git clone --depth 1 -b preview/skill-13-structure \
+git clone --depth 1 -b sdk-1.3-preview \
   https://github.com/Infrared-city/infrared-skills.git "$src"
 mkdir -p .agents/skills
 cp -R "$src/plugins/infrared/skills/use-infrared" .agents/skills/
@@ -57,7 +57,7 @@ In Bash or Zsh, make a ZIP file of the preview skill.
 
 ```bash
 src=$(mktemp -d)
-git clone --depth 1 -b preview/skill-13-structure \
+git clone --depth 1 -b sdk-1.3-preview \
   https://github.com/Infrared-city/infrared-skills.git "$src"
 (cd "$src/plugins/infrared/skills" && zip -qr - use-infrared) > use-infrared.zip
 ```
