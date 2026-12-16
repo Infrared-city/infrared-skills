@@ -1,24 +1,12 @@
-# AGENTS.md
+# Infrared SDK instructions
 
-Repo: agent skill and cookbook for the [Infrared SDK](https://infrared.city/docs/sdk/) (Python `pip install infrared-sdk`, TypeScript `npm install @infrared-city/infrared-sdk`).
+Read [use-infrared](plugins/infrared/skills/use-infrared/SKILL.md) before you use the SDK.
+This applies to Codex CLI, Claude Code, GitHub Copilot and Windsurf.
 
-## For agents working with the Infrared SDK in any project
+- Check the [preview install](plugins/infrared/skills/use-infrared/SKILL.md#preview-install) and [migration guide](plugins/infrared/skills/use-infrared/references/sdk-overview.md#migration) for an existing project.
+- Use the [task table](plugins/infrared/skills/use-infrared/SKILL.md#what-do-you-want-to-do) to find the analysis, SDK or host guide. Use the guide for the actual host.
+- Read [inputs](plugins/infrared/skills/use-infrared/references/inputs.md) and [results](plugins/infrared/skills/use-infrared/references/results.md). Draw the input layers together. Check the result against the model.
+- [Estimates and token limits](plugins/infrared/skills/use-infrared/references/sdk-overview.md#estimates-and-limits) are optional.
+- For design changes, read [saved city](plugins/infrared/skills/use-infrared/references/saved-city.md). For apps, read [architecture patterns](plugins/infrared/skills/use-infrared/references/architecture-patterns.md).
 
-Read [`plugins/infrared/skills/use-infrared/SKILL.md`](plugins/infrared/skills/use-infrared/SKILL.md). It has:
-- A router: "What do you want to build?"
-- Concepts: analyses, inputs, tiling, results, cost
-- Python and TypeScript quick starts
-- Links to the references and to the docs site
-
-Codex CLI, Copilot, and Windsurf agents that read this file must also load SKILL.md.
-
-## For contributors editing this repo
-
-- Recipes live in `cookbook/notebooks/`, `cookbook/scripts/`, and `cookbook/apps/`. Read `INFRARED_API_KEY` from the environment. Never hardcode it.
-- Each reference under `plugins/infrared/skills/use-infrared/references/` is self-contained and short.
-- `SKILL.md` is the router. Keep it at 130 lines or fewer. Put depth in `references/`.
-- Link to the docs site (<https://infrared.city/docs/sdk/>). Do not copy API detail into this repo.
-- Every file is 400 lines or fewer. Split larger files.
-- Run code for real before you commit. Call `preview_area` first, and read the cost.
-- Write prose in ASD-STE100 Simplified Technical English. Python 3.11+, ruff format, type hints. Public SDK only.
-- No internal URLs (no staging or test hosts, no Lambda names, no internal repo paths). No API keys, no customer names.
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before you edit the skill or cookbook.

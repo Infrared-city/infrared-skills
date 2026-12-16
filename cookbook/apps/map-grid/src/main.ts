@@ -1,7 +1,7 @@
 // Sky view factor on a map: Infrared TypeScript SDK + MapLibre + deck.gl.
 //
 // Flow: start the WASM core -> pick an area (default or drawn) -> preview the
-// jobs (free, local) -> "Run" -> merged ground grid -> BitmapLayer + legend.
+// cost (free) -> "Run" -> merged ground grid -> BitmapLayer + legend.
 
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -9,21 +9,19 @@ import { MapboxOverlay } from "@deck.gl/mapbox";
 import { BitmapLayer, PathLayer, PolygonLayer, ScatterplotLayer } from "@deck.gl/layers";
 import type { Layer } from "@deck.gl/core";
 import coreUrl from "@infrared-city/infrared-sdk/core.wasm?url";
-import { InfraredClient, initializeCore, legendRange, type AreaResult } from "@infrared-city/infrared-sdk";
+import { InfraredClient, initializeCore, legendRange } from "@infrared-city/infrared-sdk";
 import type { Polygon } from "@infrared-city/infrared-sdk/tiling";
 import { relayUrl } from "../../cloudflare-proxy/src/proxy.ts";
 import { gridToCanvas } from "./grid-image.ts";
 import { VIRIDIS, rampTable, renderLegend } from "./ramp.ts";
 
-const ANALYSIS = "sky-view-factors";          // no weather needed: fast and cheap
+const ANALYSIS = "sky-view-factors";          // No weather or time window needed.
 type Ring = [number, number][];
 
 const $ = (id: string) => document.getElementById(id)!;
 const status = (text: string) => ($("status").textContent = text);
 
-// ---- SDK client. The browser has no API key: the same-origin proxy adds it. ----
-// An empty `auth` is accepted; without it (and without apiKey/token/getToken) the constructor throws.
-// `fetch` sends the presigned result download through the proxy relay (that bucket has no CORS).
+// The proxy adds the key and reads result files on the server.
 await initializeCore({ url: new URL(coreUrl, location.href) });
 const client = new InfraredClient({
   baseUrl: `${location.origin}/api/ir`,
@@ -62,21 +60,39 @@ function redraw(): void {
   overlay.setProps({ layers });
 }
 
-// Preview is local and free: tile count and the token estimate, before anything is billed.
-function showPreview(): void {
+// Keep the plan and the inputs together. A late reply can belong to an old drawing.
+const payload = { analysisType: ANALYSIS } as const;
+let revision = 0;
+async function plan() {
+  const polygon: Polygon = { type: "Polygon", coordinates: [ring] };
+  const buildings = await client.buildings.getBuildingsInArea(polygon, payload);
+  const preview = await client.previewArea(polygon, { payload, buildings, exact: true });
+  return { polygon, buildings, preview };
+}
+let ready: Awaited<ReturnType<typeof plan>> | undefined;
+
+async function showPreview(): Promise<void> {
+  const current = ++revision;
+  ready = undefined;
+  $("run").setAttribute("disabled", "");
+  status("Reading buildings and checking the cost...");
   try {
-    const p = client.previewArea(polygon(), { analysisType: ANALYSIS });
-    status(`${p.tileCount} tile(s) = ${p.tileCount} job(s), about ${p.estimatedCostTokens} tokens.\nPress Run.`);
+    const next = await plan();
+    if (current !== revision) return;
+    ready = next;
+    const p = next.preview;
+    status(`${p.tileCount} tile(s), about ${p.estimatedCostTokens} tokens.\nPress Run.`);
     $("run").removeAttribute("disabled");
   } catch (error) {
-    status((error as Error).message);            // e.g. over the 100-tile limit
-    $("run").setAttribute("disabled", "");
+    if (current === revision) status((error as Error).message);
   }
 }
-const polygon = (): Polygon => ({ type: "Polygon", coordinates: [ring] });
 
 // ---- Draw: click to add points, double-click to finish, Esc to cancel ----
 $("draw").addEventListener("click", () => {
+  ++revision;
+  ready = undefined;
+  $("run").setAttribute("disabled", "");
   draft = [];
   $("draw").classList.add("active");
   map.doubleClickZoom.disable();
@@ -92,10 +108,11 @@ map.on("dblclick", () => {
   ring = [...draft, draft[0]];
   draft = undefined;
   gridLayer = undefined;
+  $("legend").hidden = true;
   $("draw").classList.remove("active");
   map.doubleClickZoom.enable();
   redraw();
-  showPreview();
+  void showPreview();
 });
 addEventListener("keydown", (e) => {
   if (e.key !== "Escape" || !draft) return;
@@ -103,24 +120,23 @@ addEventListener("keydown", (e) => {
   $("draw").classList.remove("active");
   map.doubleClickZoom.enable();
   redraw();
-  showPreview();
+  void showPreview();
 });
 
 // ---- Run ----
 $("run").addEventListener("click", async () => {
+  if (!ready) return;
+  const { polygon, buildings, preview } = ready;
   $("run").setAttribute("disabled", "");
+  $("draw").setAttribute("disabled", "");
   const t0 = performance.now();
   try {
-    // Public buildings as the fallback. With your own model, pass your
-    // { id: { coordinates, indices } } map (metres, polygon's south-west corner = origin).
-    status("Reading buildings...");
-    const buildings = await client.buildings.getBuildingsInArea(polygon(), { analysisType: ANALYSIS });
     status("Submitting...");
-    // runAreaAndWait tiles, uploads, submits, polls (batched) and merges. No own poll loop.
-    const result = (await client.runAreaAndWait({ analysisType: ANALYSIS }, polygon(), {
-      buildings,
+    const result = await client.runAreaAndWait(payload, polygon, {
+      buildings, maxTokens: preview.estimatedCostTokens, retries: 0,
       onProgress: (s) => status(`Running: ${s.completedCount} of ${s.totalCount} tile(s) done`),
-    })) as AreaResult;
+    });
+    if (!("gridShape" in result)) throw new Error("Expected a ground grid.");
 
     const range = legendRange(result, "exact") ?? [0, 100];
     gridLayer = new BitmapLayer({
@@ -138,11 +154,12 @@ $("run").addEventListener("click", async () => {
   } catch (error) {
     status(`Run failed: ${(error as Error).message}`);
   } finally {
+    $("draw").removeAttribute("disabled");
     $("run").removeAttribute("disabled");
   }
 });
 
 map.on("load", () => {
   redraw();
-  showPreview();
+  if (revision === 0) void showPreview();
 });

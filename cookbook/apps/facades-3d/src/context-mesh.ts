@@ -4,7 +4,7 @@
 
 import * as THREE from "three";
 
-type MeshMap = Readonly<Record<string, { coordinates: ArrayLike<number>; indices: ArrayLike<number> }>>;
+type MeshMap = Readonly<Record<string, { coordinates: ArrayLike<number>; indices?: ArrayLike<number> }>>;
 
 export function createContextMesh(buildings: MeshMap): THREE.Mesh {
   // Merge all buildings into one geometry: one draw call, not one per building.
@@ -12,7 +12,7 @@ export function createContextMesh(buildings: MeshMap): THREE.Mesh {
   let indexCount = 0;
   for (const m of Object.values(buildings)) {
     vertexCount += m.coordinates.length / 3;
-    indexCount += m.indices.length;
+    indexCount += m.indices?.length ?? m.coordinates.length / 3;
   }
   const position = new Float32Array(vertexCount * 3);
   const index = new Uint32Array(indexCount);
@@ -20,9 +20,11 @@ export function createContextMesh(buildings: MeshMap): THREE.Mesh {
   let i = 0;
   for (const m of Object.values(buildings)) {
     position.set(m.coordinates, v * 3);
-    for (let k = 0; k < m.indices.length; k += 1) index[i + k] = m.indices[k] + v;
+    // Without indices, each group of three vertices forms a triangle.
+    const count = m.indices?.length ?? m.coordinates.length / 3;
+    for (let k = 0; k < count; k += 1) index[i + k] = (m.indices?.[k] ?? k) + v;
     v += m.coordinates.length / 3;
-    i += m.indices.length;
+    i += count;
   }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.BufferAttribute(position, 3));

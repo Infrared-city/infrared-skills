@@ -1,31 +1,26 @@
 # Infrared Cookbook
 
-Case studies for the [Infrared SDK](https://infrared.city/docs/sdk/). Each one answers one question about a real site.
+Use these [Infrared SDK](https://infrared.city/docs/sdk/) examples with public data or your own model.
 
 | Folder | What is in it |
 |---|---|
-| [`notebooks/`](notebooks/) | Ten Python notebooks, 00 to 09. Start here. |
-| [`scripts/`](scripts/) | Three short Python scripts: `quickstart.py`, `own_geometry.py`, `comfort.py`. Each prints the preview cost and asks y/N. `--yes` skips the question. |
-| [`apps/`](apps/) | Runnable apps: map grid, 3D facades, Cloudflare key proxy (TypeScript), FastAPI backend (Python). |
-| [`sample-data/`](sample-data/) | GeoJSON models (Vienna scenarios, platform upload) used by the examples. |
+| [`notebooks/`](notebooks/) | Start with the [notebook setup](notebooks/README.md#run) and run notebook 00. |
+| [`scripts/`](scripts/) | Preview a run, draw a map or [save a wind result and edit a design](scripts/README.md#save-a-wind-map). |
+| [`scripts/malibu/`](scripts/malibu/) | Convert a MALiBU3D LiDAR tile to LAS for a reconstruction tool. |
+| [`apps/`](apps/) | Draw a map or 3D facades. Add a Cloudflare proxy or a FastAPI service. |
+| [`sample-data/`](sample-data/) | [Vienna designs](sample-data/vienna-demo/) and [platform upload files](sample-data/platform-upload/). |
 
-## Run
+## Before you run an example
 
-```bash
-git clone https://github.com/Infrared-city/infrared-skills.git
-cd infrared-skills/cookbook/notebooks   # run from here: the notebooks import helpers in this folder
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-export INFRARED_API_KEY=...        # get a key at https://infrared.city
-jupyter lab
-```
+Follow the [preview setup](../plugins/infrared/skills/use-infrared/SKILL.md#install-and-key) for your language and the steps in the example folder.
+If you have an older SDK, check the [migration guide](../plugins/infrared/skills/use-infrared/references/sdk-overview.md#migration).
+For optional [estimates and limits](../plugins/infrared/skills/use-infrared/references/sdk-overview.md#estimates-and-limits),
+see [Notebook 08](notebooks/08_scale_and_cost.ipynb).
 
-On a headless server, run `xvfb-run -a jupyter lab` for the 3D views. Requirements: [`notebooks/requirements.txt`](notebooks/requirements.txt).
+## How the SDK uses the site
 
-The apps have their own README with run steps.
+- Check the [site origin](../docs/assets/polygon_bbox_sw_frame_standalone.svg) and [coordinates in each tile](../docs/assets/per_tile_coordinate_transform_standalone.svg).
+- See how the SDK joins [wind speed](../docs/assets/wind_tiling_diagram_standalone.svg) and [solar radiation](../docs/assets/solar_tiling_diagram_standalone.svg) grids.
+- Check the [dates and daily hours](../docs/assets/time_period_filter_diagram_standalone.svg) for a weather file.
 
-## Cost
-
-Area runs use tokens. A ground analysis bills one job per tile; facade runs bill one job per building batch, and interior runs one job per part. Always call `client.preview_area(...)` first: it is free and runs on your machine. Read `would_bill_jobs` and `estimated_cost_tokens`, then run. Notebook [08](notebooks/08_scale_and_cost.ipynb) shows how.
-
-Feedback: <https://github.com/Infrared-city/infrared-skills/issues>
+[Report a problem](https://github.com/Infrared-city/infrared-skills/issues).

@@ -5,7 +5,7 @@
 // shader finds the cell under each pixel and reads its value from a texture.
 // So one draw call shows every cell with its exact colour.
 //
-// Format: https://infrared.city/docs/sdk/1.0/sdk.md (section "Draw facade and roof results fast").
+// Format: https://infrared.city/docs/sdk/sdk.md (section "Draw facade and roof results fast").
 
 import * as THREE from "three";
 import type { SurfaceRenderBuffers } from "@infrared-city/infrared-sdk";
