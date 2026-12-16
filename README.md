@@ -1,55 +1,83 @@
-<p align="center">
-  <a href="https://infrared.city/">
-    <img src="docs/assets/header.svg" alt="Infrared Skills: agent skill and cookbook for the Infrared SDK" />
-  </a>
-</p>
+# [Infrared](https://infrared.city/) · Climate simulation for cities and buildings
 
-<p align="center">
-  <a href="https://infrared.city/"><b>infrared.city</b></a> &nbsp;·&nbsp;
-  <a href="https://infrared.city/docs/sdk/">SDK docs</a> &nbsp;·&nbsp;
-  <a href="#whats-new-in-13">What's new</a> &nbsp;·&nbsp;
-  <a href="#try-it">Try it</a> &nbsp;·&nbsp;
-  <a href="#install-the-plugin">Install</a> &nbsp;·&nbsp;
-  <a href="#skill-map">Skill map</a> &nbsp;·&nbsp;
-  <a href="#cookbook">Cookbook</a>
-</p>
+With this [agent skill](plugins/infrared/skills/use-infrared/SKILL.md) and [cookbook](cookbook/), you or your AI agent can use the [Infrared SDK](https://infrared.city/docs/sdk/) in Python or TypeScript to simulate heat stress, wind, sun, daylight, solar radiation, energy use and the view out of a window.
 
-Use the [Infrared skill](plugins/infrared/skills/use-infrared/SKILL.md) to run climate simulations in Python or TypeScript.
-Start with a site model or public data. Draw a ground map, inspect a facade or compare room temperatures.
+[Saved city](#save-a-city-once-and-keep-working-on-it) · [Try it](#try-it-in-five-minutes) · [Install the plugin](#install-the-plugin) · [Skill map](#skill-map) · [Cookbook](#cookbook) · [Coming from 1.1?](#coming-from-11)
 
-**SDK 1.3 preview — until release**
+[![Eight maps of the same 1.5 km × 1.5 km area around the canals of Amsterdam](docs/assets/amsterdam-8-analyses.webp)](cookbook/notebooks/09_all_analyses.ipynb)
 
-Use TestPyPI `1.3.0rc4` for Python or npm `1.3.0-next.4` from GitHub Packages for TypeScript.
-Follow the [preview install steps](plugins/infrared/skills/use-infrared/SKILL.md#preview-install) and [set your API key](plugins/infrared/skills/use-infrared/SKILL.md#install-and-key).
+<a href="cookbook/notebooks/10_view_out.ipynb"><img align="right" width="38%" src="docs/assets/freiburg-view-out.png" alt="A 3D model in Freiburg with windows coloured by the share of sky in the view" /></a>
 
-## What's new in 1.3
+**[Amsterdam](cookbook/notebooks/09_all_analyses.ipynb) · A district**<br>
+Where can people sit out of the wind? Which streets get the most sun?
+One call gives you all eight maps for the same 1.5 km square.
 
-- **From 1.1 to 1.2** — Large runs start sooner. The SDK reads terrain once per run.
-  An optional [cost estimate](plugins/infrared/skills/use-infrared/references/sdk-overview.md#estimates-and-limits) now skips the full job plan by default. Set `exact=True` in Python or `exact: true` in TypeScript for the plan.
-- **In 1.3** — Name areas in a [saved city](plugins/infrared/skills/use-infrared/references/saved-city.md#compare-sub-areas), compare designs in each area and combine variants.
-  [Import a finished wind speed map](plugins/infrared/skills/use-infrared/references/saved-city.md#import-a-finished-run) with `take_over` in Python or `takeOver` in TypeScript.
-  An edit with no variant creates a new one. Set `variant` to `"live"` to change the live design.
-- **TypeScript SDK** — Use [3D Tiles](plugins/infrared/skills/use-infrared/references/saved-city.md#build-your-own-viewer) to show a saved city.
-  Use the [coordinate helpers](plugins/infrared/skills/use-infrared/references/inputs.md#the-sdk-projection) to convert longitude and latitude to metres in your viewer.
-- **Analyses** — Try [view-out](plugins/infrared/skills/use-infrared/references/analyses/sun-and-solar.md#view-out) and [wall surface temperature](plugins/infrared/skills/use-infrared/references/analyses/heat.md#wall-surface-temperature). Both are experimental.
-  Use [heat-wave mode](plugins/infrared/skills/use-infrared/references/analyses/interior.md#energy-balance) for hourly room temperatures.
+**[Freiburg](cookbook/notebooks/10_view_out.ipynb) · A single building**<br>
+How much sky can you see from each window?
+The yellow windows have the most open view of the sky.
 
-**Breaking changes** — Area runs use binary data. Remove `transport="json"`.
-For TypeScript facades, remove `emitCellTris` and draw with [`surfaceRenderBuffers(columns)`](plugins/infrared/skills/use-infrared/references/results.md#render-buffers).
-Start a new run if the SDK rejects an old schedule. Rebuild saved cities that use an unsupported storage format from the original inputs.
-Run indoor analyses again if the SDK rejects results from an older sampler.
-See the [migration guide](plugins/infrared/skills/use-infrared/references/sdk-overview.md#migration) for code and data changes.
+<br clear="right" />
 
-## Try it
+## Save a city once and keep working on it
 
-[Install the plugin](#install-the-plugin) and give your agent this task.
+With SDK 1.3, you can save your site, settings and results online as one **[saved city](plugins/infrared/skills/use-infrared/references/saved-city.md)**.
+Choose Infrared storage when you build the project. Online storage and reports need preview access.
 
-> Make a sky view factor map for Karlsplatz in Vienna. Show the site plan and a map with a legend.
+Would a row of trees make a square more comfortable on a hot day?
+Save a thermal comfort map in Python. Open the same project in your TypeScript app and add the trees as a new design, called a *variant*.
 
-To run the example code yourself, open the [first notebook](cookbook/notebooks/README.md#run)
-or the [map app](cookbook/apps/map-grid/README.md#run-it).
+**You can switch tools without uploading the site again.** The SDK reuses results where the inputs stay the same.
+Compare the two maps to see where the trees make a difference.
 
-## Install the plugin
+![Python, TypeScript and an AI agent can edit one saved city. A viewer and a report page read the results.](docs/assets/saved-city.svg)
+
+With the Infrared MCP server preview (0.1.0rc2), your AI agent can [open and edit a named area](plugins/infrared/skills/use-infrared/references/saved-city.md#compare-sub-areas), compare variants and create a report.
+You can also use the Python SDK in [Rhino](plugins/infrared/skills/use-infrared/references/platforms/rhino.md) or [Grasshopper](plugins/infrared/skills/use-infrared/references/platforms/grasshopper.md).
+
+Show the results in [your own 3D viewer](plugins/infrared/skills/use-infrared/references/saved-city.md#build-your-own-viewer) or [Bentley iTwin](plugins/infrared/skills/use-infrared/references/platforms/itwin.md#draw-results).
+Share a [report page](plugins/infrared/skills/use-infrared/references/saved-city.md#create-a-report-page) or a [read-only link](plugins/infrared/skills/use-infrared/references/saved-city.md#give-read-access).
+Opening the map starts no new simulation.
+
+## Try it in five minutes
+
+How much sky can you see from the streets of Vienna? The [first script](cookbook/scripts/quickstart.py) uses public buildings.
+Start with Python 3.11 or later and an Infrared account.
+
+**1. Install the SDK.** Open Bash or Zsh in your copy of this repository. Run these commands in your Python environment.
+
+```bash
+python -m pip install --pre \
+  -i https://test.pypi.org/simple/ \
+  --extra-index-url \
+  https://pypi.org/simple/ \
+  "infrared-sdk[geodata]==1.3.0rc4"
+python -m pip install matplotlib
+```
+
+**2. Get an [API key](https://platform.infrared.city/dashboard?tab=subscription).** [Set the key](plugins/infrared/skills/use-infrared/SKILL.md#install-and-key) in the same terminal.
+Run the commands below. Then paste the key and press Enter. The key stays hidden.
+
+```bash
+export INFRARED_API_KEY
+read -rs INFRARED_API_KEY
+```
+
+**3. Run the example.** Type `y` at the prompt to start one simulation. This uses tokens.
+
+```bash
+python cookbook/scripts/quickstart.py
+```
+
+Open **`quickstart_svf.png`** in the repository folder. The sky view factor tells you how much sky is visible at each point. Yellow means open sky. Purple means little sky. Grey marks buildings.
+
+To write your own code, follow the [Python quick start](plugins/infrared/skills/use-infrared/references/python/quickstart.md) or the [TypeScript quick start](plugins/infrared/skills/use-infrared/references/typescript/quickstart.md).
+
+> Until SDK 1.3 ships, use the [preview packages](plugins/infrared/skills/use-infrared/SKILL.md#preview-install) for these examples.
+> Python uses TestPyPI `1.3.0rc4`. TypeScript uses `1.3.0-next.4` from GitHub Packages.
+
+## What’s inside
+
+### Install the plugin
 
 For **Claude Code** or **Cursor**, run these commands.
 
@@ -58,41 +86,47 @@ For **Claude Code** or **Cursor**, run these commands.
 /plugin install infrared@infrared-skills
 ```
 
-For **Codex CLI**, **GitHub Copilot** or **Windsurf**, clone this repo into your workspace and start with [AGENTS.md](AGENTS.md).
-You can also copy [`use-infrared/`](plugins/infrared/skills/use-infrared/) into your project's `.agents/skills/` folder.
+For **Codex CLI**, **GitHub Copilot** or **Windsurf**, clone this repository into your workspace and start with [AGENTS.md](AGENTS.md).
+You can also copy [`use-infrared/`](plugins/infrared/skills/use-infrared/) into your project’s `.agents/skills/` folder.
 
-## Skill map
+Try this prompt.
 
-Start at [SKILL.md](plugins/infrared/skills/use-infrared/SKILL.md). Its [task table](plugins/infrared/skills/use-infrared/SKILL.md#what-do-you-want-to-do) links to the guides.
+> Make a sky view factor map for Karlsplatz in Vienna. Show the site plan and a map with a legend.
 
-| Task | Where to look |
+### Skill map
+
+The [task table](plugins/infrared/skills/use-infrared/SKILL.md#what-do-you-want-to-do) helps you find the right guide.
+
+| I want to… | Start here |
 |---|---|
-| Prepare a site, run a simulation and draw the result | [Inputs](plugins/infrared/skills/use-infrared/references/inputs.md) · [SDK overview](plugins/infrared/skills/use-infrared/references/sdk-overview.md) · [Results](plugins/infrared/skills/use-infrared/references/results.md) · [Saved city](plugins/infrared/skills/use-infrared/references/saved-city.md) |
-| Choose an analysis | [Analysis index](plugins/infrared/skills/use-infrared/SKILL.md#simulations) with guides for wind, sun and solar, heat and interiors |
-| Find code | [Python quick start](plugins/infrared/skills/use-infrared/references/python/quickstart.md) and [reference](plugins/infrared/skills/use-infrared/references/python/reference.md) · [TypeScript quick start](plugins/infrared/skills/use-infrared/references/typescript/quickstart.md) and [reference](plugins/infrared/skills/use-infrared/references/typescript/reference.md) |
-| Build an app or plugin | [App architecture](plugins/infrared/skills/use-infrared/references/architecture-patterns.md) · [Host guides and snippets](plugins/infrared/skills/use-infrared/references/platforms/) |
+| Choose a simulation | [Analysis index](plugins/infrared/skills/use-infrared/SKILL.md#simulations) · [Heat waves indoors](plugins/infrared/skills/use-infrared/references/analyses/interior.md#energy-balance) · Experimental [view out](plugins/infrared/skills/use-infrared/references/analyses/sun-and-solar.md#view-out) and [wall temperature](plugins/infrared/skills/use-infrared/references/analyses/heat.md#wall-surface-temperature) |
+| Run a model | [Inputs](plugins/infrared/skills/use-infrared/references/inputs.md) · [SDK overview](plugins/infrared/skills/use-infrared/references/sdk-overview.md) · [Optional estimates and limits](plugins/infrared/skills/use-infrared/references/sdk-overview.md#estimates-and-limits) · [Results](plugins/infrared/skills/use-infrared/references/results.md) |
+| Find code | [Python reference](plugins/infrared/skills/use-infrared/references/python/reference.md) · [TypeScript reference](plugins/infrared/skills/use-infrared/references/typescript/reference.md) · [Import a finished run](plugins/infrared/skills/use-infrared/references/saved-city.md#import-a-finished-run) |
+| Build an app | [App architecture](plugins/infrared/skills/use-infrared/references/architecture-patterns.md) · [Coordinates](plugins/infrared/skills/use-infrared/references/inputs.md#the-sdk-projection) · [3D Tiles](plugins/infrared/skills/use-infrared/references/saved-city.md#build-your-own-viewer) |
 
-## Cookbook
+### Cookbook
 
-Choose a site or task. Open the example for the input data and run steps.
+[Run a notebook](cookbook/notebooks/README.md#run) or select a picture to see how the example works.
 
-| | |
+| [![Sky view in Hamburg](docs/assets/cookbook/hafencity-svf.jpg)](cookbook/notebooks/00_quickstart.ipynb) | [![Heat stress for four designs in Vienna](docs/assets/cookbook/vienna-variants-utci.jpg)](cookbook/notebooks/01_design_variants.ipynb) |
 |---|---|
-| [![Sky view factor in HafenCity, Hamburg](docs/assets/cookbook/hafencity-svf.jpg)](cookbook/notebooks/00_quickstart.ipynb) | [![Four design variants compared on thermal comfort, Vienna](docs/assets/cookbook/vienna-variants-utci.jpg)](cookbook/notebooks/01_design_variants.ipynb) |
-| **00 quick start** — sky view factor on a basemap | **01 design variants** — four scenarios compared on thermal comfort |
-| [![Pedestrian wind comfort in Midtown Manhattan](docs/assets/cookbook/midtown-wind-comfort.jpg)](cookbook/notebooks/03_wind_comfort.ipynb) | [![Summer sun on facades in 3D, Vienna](docs/assets/cookbook/karlsplatz-facades-3d.jpg)](cookbook/notebooks/04_solar_facades_3d.ipynb) |
-| **03 wind comfort** — Lawson classes for a dense area | **04 solar facades 3D** — summer sun on every wall |
-| [![Web app: result grid on a map](docs/assets/cookbook/app-map-grid.jpg)](cookbook/apps/map-grid) | [![Web app: facades in 3D with three.js](docs/assets/cookbook/app-facades-3d.jpg)](cookbook/apps/facades-3d) |
-| **apps/map-grid** — draw an area, press Run, see the map | **apps/facades-3d** — facades and roofs in 3D in the browser |
+| **Hamburg** · How much sky can you see? | **Vienna** · Which design stays coolest? |
+| [![Pedestrian wind comfort in Manhattan](docs/assets/cookbook/midtown-wind-comfort.jpg)](cookbook/notebooks/03_wind_comfort.ipynb) | [![Summer solar radiation on facades in Vienna](docs/assets/cookbook/karlsplatz-facades-3d.jpg)](cookbook/notebooks/04_solar_facades_3d.ipynb) |
+| **New York** · Where is it too windy to sit? | **Vienna** · Which walls get the most sun? |
+| [![Map app](docs/assets/cookbook/app-map-grid.jpg)](cookbook/apps/map-grid) | [![3D facade app](docs/assets/cookbook/app-facades-3d.jpg)](cookbook/apps/facades-3d) |
+| **[Map app](cookbook/apps/map-grid/README.md#run-it)** · Draw a site and run a simulation. | **[3D app](cookbook/apps/facades-3d)** · Explore facades and roofs. |
 
-[![Eight analyses on 1.5 km by 1.5 km of central Amsterdam](docs/assets/cookbook/all-analyses.jpg)](cookbook/notebooks/09_all_analyses.ipynb)
+Use the [Python scripts](cookbook/scripts/) to [save a wind map and try a row of trees](cookbook/scripts/README.md#save-a-wind-map).
+The [sample data](cookbook/sample-data/) includes designs you can use in your own tests.
 
-**09 multiple analyses** — eight area analyses on 1.5 km × 1.5 km of Amsterdam, sent in one call
+### Platforms
 
-See the [cookbook](cookbook/) for notebooks, scripts, apps and sample data.
+The [platform guides](plugins/infrared/skills/use-infrared/references/platforms/) cover Rhino, Grasshopper, Bentley iTwin, Revit with Dynamo, SketchUp and Blender.
 
-## Contributing
+[Contributing](CONTRIBUTING.md) · [Apache-2.0 license](LICENSE)
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the page structure and checks before a pull request.
+## Coming from 1.1?
 
-[Apache-2.0 license](LICENSE).
+Follow the [migration guide](plugins/infrared/skills/use-infrared/references/sdk-overview.md#migration) before you reuse saved work.
+Remove `transport="json"` from area runs. For TypeScript facades, remove `emitCellTris` and draw with [`surfaceRenderBuffers(columns)`](plugins/infrared/skills/use-infrared/references/results.md#render-buffers).
+An edit now creates a variant by default. Set `variant` to `"live"` only to change the live design.
