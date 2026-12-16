@@ -2,7 +2,7 @@
 
 They turn your own GeoJSON (footprints with heights, tree points, ground
 surfaces) into the inputs of the Infrared SDK, and make simple test geometry
-(boxes, terrain). Everything is plain Python + numpy + shapely.
+(boxes, terrain). The SDK converts coordinates.
 
 The frame rules (see https://infrared.city/docs/sdk/#coordinates):
 - The run polygon is lon/lat. The south-west corner of its bounding box is
@@ -14,21 +14,15 @@ The frame rules (see https://infrared.city/docs/sdk/#coordinates):
 from __future__ import annotations
 
 import json
-import math
 import urllib.request
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import shapely
+from infrared_sdk import local_to_lon_lat, lon_lat_to_local_points, polygon_origin
 from shapely.geometry import Polygon, shape
 from shapely.geometry.polygon import orient
-
-# The SDK projects lon/lat on a sphere with this radius (equirectangular
-# around the origin). We use the same numbers so that our meshes sit exactly
-# where the SDK puts the trees and the ground materials.
-EARTH_RADIUS_M = 6_371_000.0
-DEG = math.pi / 180.0
 
 VIENNA_EPW_URL = (
     "https://climate.onebuilding.org/WMO_Region_6_Europe/AUT_Austria/"
@@ -47,31 +41,29 @@ def bbox_polygon(west: float, south: float, east: float, north: float) -> dict:
 
 def rect_polygon(lon: float, lat: float, width_m: float, height_m: float) -> dict:
     """A rectangle (lon/lat) with its south-west corner at (lon, lat)."""
-    dlat = height_m / (EARTH_RADIUS_M * DEG)
-    dlon = width_m / (EARTH_RADIUS_M * DEG * math.cos(lat * DEG))
-    return bbox_polygon(lon, lat, lon + dlon, lat + dlat)
+    east, north = local_to_lon_lat((lon, lat), width_m, height_m)
+    return bbox_polygon(lon, lat, east, north)
 
 
 def polygon_around(features: list[dict], pad_m: float = 20.0) -> dict:
-    """The bounding box of some GeoJSON features, padded by `pad_m` metres."""
+    """Add a margin in metres to the bounds of the features."""
     w, s, e, n = shapely.total_bounds([shape(f["geometry"]) for f in features])
-    dlat = pad_m / (EARTH_RADIUS_M * DEG)
-    dlon = dlat / math.cos(0.5 * (s + n) * DEG)
-    return bbox_polygon(w - dlon, s - dlat, e + dlon, n + dlat)
+    return bbox_polygon(
+        *local_to_lon_lat((w, s), -pad_m, -pad_m),
+        *local_to_lon_lat((e, n), pad_m, pad_m),
+    )
 
 
 def origin_of(polygon: dict) -> tuple[float, float]:
-    """The model origin: the south-west corner of the polygon bbox."""
-    ring = np.asarray(polygon["coordinates"][0])
-    return float(ring[:, 0].min()), float(ring[:, 1].min())
+    return polygon_origin(polygon)
 
 
 def to_xy(lon: Any, lat: Any, origin: tuple[float, float]) -> tuple[Any, Any]:
-    """Lon/lat to metres in the frame of `origin` (works on arrays too)."""
-    lon0, lat0 = origin
-    x = (np.asarray(lon) - lon0) * DEG * EARTH_RADIUS_M * math.cos(lat0 * DEG)
-    y = (np.asarray(lat) - lat0) * DEG * EARTH_RADIUS_M
-    return x, y
+    """Convert points to metres. Keep the shape of the input grid."""
+    x, y = np.broadcast_arrays(lon, lat)
+    points = np.column_stack((x.ravel(), y.ravel()))
+    local = lon_lat_to_local_points(origin, points)
+    return local[:, 0].reshape(x.shape), local[:, 1].reshape(y.shape)
 
 
 def size_m(polygon: dict) -> tuple[float, float]:
@@ -97,10 +89,14 @@ def extrude(footprint: Polygon, height: float, base: float = 0.0) -> dict:
     n = len(xy)
     lookup = {(round(px, 6), round(py, 6)): i for i, (px, py) in enumerate(xy)}
 
-    coords = np.vstack([np.c_[xy, np.full(n, base)], np.c_[xy, np.full(n, base + height)]])
+    coords = np.vstack(
+        [np.c_[xy, np.full(n, base)], np.c_[xy, np.full(n, base + height)]]
+    )
     tris: list[tuple[int, int, int]] = []
     for tri in shapely.constrained_delaunay_triangles(footprint).geoms:
-        a, b, c = (lookup[(round(px, 6), round(py, 6))] for px, py in tri.exterior.coords[:3])
+        a, b, c = (
+            lookup[(round(px, 6), round(py, 6))] for px, py in tri.exterior.coords[:3]
+        )
         (ax, ay), (bx, by), (cx, cy) = xy[a], xy[b], xy[c]
         if (bx - ax) * (cy - ay) - (by - ay) * (cx - ax) < 0:
             b, c = c, b  # make the triangle CCW seen from above
@@ -125,7 +121,9 @@ def terrain_mesh(xs: np.ndarray, ys: np.ndarray, z: np.ndarray) -> dict:
     nx, ny = len(xs), len(ys)
     X, Y = np.meshgrid(xs, ys)
     a = (np.arange(ny - 1)[:, None] * nx + np.arange(nx - 1)[None, :]).ravel()
-    tris = np.c_[a, a + 1, a + nx + 1, a, a + nx + 1, a + nx]  # two CCW triangles per cell
+    tris = np.c_[
+        a, a + 1, a + nx + 1, a, a + nx + 1, a + nx
+    ]  # two CCW triangles per cell
     coords = np.c_[X.ravel(), Y.ravel(), np.asarray(z, dtype=float).ravel()]
     return {"coordinates": coords.ravel().tolist(), "indices": tris.ravel().tolist()}
 
@@ -137,7 +135,10 @@ def footprint_xy(feature: dict, origin: tuple[float, float]) -> Polygon:
         geom = max(geom.geoms, key=lambda g: g.area)
     ext = np.asarray(geom.exterior.coords)
     holes = [np.asarray(h.coords) for h in geom.interiors]
-    to_m = lambda c: np.c_[to_xy(c[:, 0], c[:, 1], origin)]  # noqa: E731
+
+    def to_m(c: np.ndarray) -> np.ndarray:
+        return lon_lat_to_local_points(origin, c[:, :2])
+
     return shapely.make_valid(Polygon(to_m(ext), [to_m(h) for h in holes])).buffer(0)
 
 
@@ -168,7 +169,11 @@ def trees_from_geojson(fc: dict) -> dict[str, dict]:
         p = dict(f["properties"])
         if "genus" not in p and p.get("species"):
             p["genus"] = p["species"].split()[0]
-        trees[f"t{i:03d}"] = {"type": "Feature", "geometry": f["geometry"], "properties": p}
+        trees[f"t{i:03d}"] = {
+            "type": "Feature",
+            "geometry": f["geometry"],
+            "properties": p,
+        }
     return trees
 
 
@@ -216,7 +221,10 @@ def facade_sensors(
 def ground_sensors(area: Polygon, spacing: float = 2.0, z: float = 1.0) -> np.ndarray:
     """A grid of sensor points inside a polygon, `z` metres above the ground."""
     x0, y0, x1, y1 = area.bounds
-    xx, yy = np.meshgrid(np.arange(x0, x1, spacing) + spacing / 2, np.arange(y0, y1, spacing) + spacing / 2)
+    xx, yy = np.meshgrid(
+        np.arange(x0, x1, spacing) + spacing / 2,
+        np.arange(y0, y1, spacing) + spacing / 2,
+    )
     xy = np.c_[xx.ravel(), yy.ravel()]
     inside = shapely.contains_xy(area, xy[:, 0], xy[:, 1])
     return np.c_[xy[inside], np.full(inside.sum(), z)]
@@ -243,3 +251,51 @@ def fetch_epw(url: str = VIENNA_EPW_URL, cache_dir: str | Path = "cache") -> Pat
             name = next(n for n in z.namelist() if n.endswith(".epw"))
             target.write_bytes(z.read(name))
     return target
+
+
+def plant_avenue(
+    base: dict, road: shapely.LineString, offset_m: float = 13, step_m: float = 11
+) -> dict:
+    """The base design plus one row of plane trees on each side of the road."""
+    origin = road.coords[0]
+
+    def local(geom: shapely.Geometry) -> shapely.Geometry:
+        return shapely.transform(geom, lambda xy: lon_lat_to_local_points(origin, xy))
+
+    centre = local(road)
+    blocked = shapely.union_all(
+        [
+            local(shape(f["geometry"])).buffer(clearance)
+            for layer, clearance in (("buildings", 4), ("trees", 6))
+            for f in base[layer]["features"]
+        ]
+    )
+    spots = [
+        row.interpolate(d)
+        for side in (offset_m, -offset_m)
+        for row in [centre.offset_curve(side)]
+        for d in np.arange(step_m / 2, row.length, step_m)
+    ]
+    new = [
+        {
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": list(local_to_lon_lat(origin, p.x, p.y)),
+            },
+            "properties": {
+                "species": "Platanus x acerifolia (new avenue)",
+                "height": 16.0,
+                "crownDiameter": 12.0,
+            },
+        }
+        for p in spots
+        if not blocked.contains(p)
+    ]
+    return {
+        **base,
+        "trees": {
+            "type": "FeatureCollection",
+            "features": base["trees"]["features"] + new,
+        },
+    }

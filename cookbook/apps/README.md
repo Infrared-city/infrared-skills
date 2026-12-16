@@ -1,23 +1,27 @@
-# TypeScript app recipes
+# App recipes
 
-Small, runnable web apps on the [Infrared TypeScript SDK](https://infrared.city/docs/sdk/1.0/api/typescript/)
-(`@infrared-city/infrared-sdk` 1.0.1 or later). Copy one and change it.
+Use the [architecture guide](../../plugins/infrared/skills/use-infrared/references/architecture-patterns.md) to choose between a browser app with a proxy and a Python service.
+The examples show how to read [ground grids and facade values](../../plugins/infrared/skills/use-infrared/references/results.md).
 
 | App | What it shows |
 |---|---|
-| [`map-grid/`](map-grid/) | MapLibre + deck.gl. Draw an area, see the job preview, press Run, see the ground grid with a legend. |
+| [`map-grid/`](map-grid/) | MapLibre + deck.gl. Draw an area, press Run, see the ground grid with a legend. |
 | [`facades-3d/`](facades-3d/) | three.js. Solar radiation on facades and roofs, one colour per cell, value on hover. |
-| [`cloudflare-proxy/`](cloudflare-proxy/) | Production setup. A Cloudflare Worker holds the API key and serves the app. |
+| [`cloudflare-proxy/`](cloudflare-proxy/) | Server setup. A Cloudflare Worker holds the API key and serves the app. |
+| [`python-fastapi/`](python-fastapi/) | Python service for previews, runs and maps. |
 
-All three use the same rule: **the browser never holds the API key.** The browser
-calls `/api/ir/*` on its own origin. A proxy adds the key and forwards the call to
-`https://api.infrared.city/v2/*`. It forwards only the routes the SDK calls; all
-other routes get 403. In development the Vite dev server is the proxy.
-In production the Worker is the proxy. Both run the same file:
-[`cloudflare-proxy/src/proxy.ts`](cloudflare-proxy/src/proxy.ts). Keep the three
-folders side by side.
+## Run a browser app
 
-Requirements: Node 20 or later, an Infrared API key (<https://infrared.city>).
-Each folder has a local `.npmrc` that gets the SDK from the public npm registry.
-Keep it: a global `~/.npmrc` that maps `@infrared-city` to GitHub Packages makes
-npm look there and not on npmjs.org.
+Keep the three TypeScript folders together. Both apps use the
+[proxy](cloudflare-proxy/README.md#what-the-worker-does).
+
+1. Set `GITHUB_TOKEN` with package read access. The local `.npmrc` reads
+   it during [installation](../../plugins/infrared/skills/use-infrared/SKILL.md#preview-install).
+2. Set `INFRARED_API_KEY` in the server environment.
+3. In the app folder, run `npm install` and `npm run dev`. Keep the server
+   on localhost. Other users on your network could spend your tokens.
+4. Open the local URL. Select **Run** to start a simulation.
+
+Use `npm run build` to check the types and build the app.
+Both apps request a full job plan and use the estimate as a token limit.
+These [controls](../../plugins/infrared/skills/use-infrared/references/sdk-overview.md#estimates-and-limits) are optional in your app.

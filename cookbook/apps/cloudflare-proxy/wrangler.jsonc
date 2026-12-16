@@ -3,6 +3,7 @@
   "name": "infrared-app",
   "main": "src/worker.ts",
   "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["fetch_redirect_error"],
   // The static app. Build it first: (cd ../map-grid && npm run build).
   // Point this at any other built front end.
   "assets": {

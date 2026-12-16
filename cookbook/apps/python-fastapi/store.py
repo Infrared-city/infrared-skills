@@ -2,7 +2,7 @@
 
 Two rules keep it safe in a thread pool:
 - `claim()` checks the cache and inserts the new run under ONE lock. Two equal
-  requests at the same moment get the same run, so the run is billed once.
+  requests at the same moment get the same run.
 - Finished runs expire after `ttl_s`, and the store keeps at most `max_runs`.
   A done run holds its whole grid in memory, so the store must not grow forever.
 
@@ -69,7 +69,9 @@ class RunStore:
         now = time.monotonic()
         finished = [r for r in self._runs.values() if r.finished_at is not None]
         expired = {r.id for r in finished if now - r.finished_at > self.ttl_s}
-        over = len(self._runs) - len(expired) - self.max_runs + 1  # +1: room for the new run
+        over = (
+            len(self._runs) - len(expired) - self.max_runs + 1
+        )  # +1: room for the new run
         if over > 0:
             rest = [r for r in finished if r.id not in expired]
             expired |= {r.id for r in rest[:over]}  # oldest first

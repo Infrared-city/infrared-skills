@@ -1,7 +1,7 @@
 // A small colour ramp and an HTML legend. No colour package needed.
 //
 // The ramp is a list of sRGB stops. `rampAt` maps x in [0, 1] to a colour.
-// `rampTable` gives 256 RGBA entries: a lookup table (CPU) or a 256 x 1 texture (GPU).
+// `rampTable` gives 256 RGBA entries: a lookup table or a 256 x 1 texture.
 
 export type Rgb = readonly [number, number, number];
 

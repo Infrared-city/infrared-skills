@@ -1,7 +1,7 @@
 {
   "name": "infrared",
-  "version": "1.1.0",
-  "description": "Use the Infrared SDK (Python and TypeScript) to run urban microclimate simulations (wind, sun, daylight, thermal comfort), build web apps and Grasshopper tools, build Infrared into BIM and iTwin applications, and interpret results.",
+  "version": "1.3.0",
+  "description": "Run climate simulations in Python or TypeScript. Compare designs in a saved city. Draw ground, facade and room results in web apps and design tools.",
   "author": {
     "name": "Infrared City",
     "email": "support@infrared.city",
