@@ -53,7 +53,7 @@ For npm, set `GITHUB_TOKEN` with package read access. Put these literal lines in
 ```
 
 ```bash
-# Python 3.9+ with optional public data
+# Python 3.9+ with optional public data (the cookbook needs 3.11+)
 python -m pip install --pre -i https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ "infrared-sdk[geodata]==1.3.0rc4"
 # Or use uv in an environment without pip
 uv pip install --index https://test.pypi.org/simple/ --index https://pypi.org/simple/ --index-strategy unsafe-best-match "infrared-sdk[geodata]==1.3.0rc4"
@@ -121,4 +121,4 @@ After the run, read the warnings. Check the map against the model before you rep
 ## Docs and examples
 
 - SDK guide: <https://infrared.city/docs/sdk/> (one file: <https://infrared.city/docs/sdk/sdk.md>, index: <https://infrared.city/docs/sdk/llms.txt>).
-- Cookbook: notebooks, scripts and apps in [`cookbook/`](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook).
+- Cookbook: notebooks, scripts and apps in [`cookbook/`](https://github.com/Infrared-city/infrared-skills/tree/sdk-1.3-preview/cookbook).

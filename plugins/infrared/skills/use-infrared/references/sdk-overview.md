@@ -194,7 +194,7 @@ A lost reply can leave an active job. Check the schedule before you retry.
 | `AmbiguousSubmitResponseError` | The submit answer was unclear | Check `uncertain_submissions` |
 | `ResultsDownloadError` | A download failed | Usually network. Try once or twice more |
 | `WeatherServiceError` | Weather catalog failed (`retry_after`) | The SDK already retried 3 times |
-| `EpwParseError`, `WeatherModelInputsError` | Bad EPW, or the weather cannot feed the model | Use an hourly EPW with 8760 rows |
+| `EpwParseError`, `WeatherModelInputsError` | Bad EPW, or the weather cannot feed the model | Use an hourly EPW with 8760 rows (8784 in a leap year) |
 | `GeodataDependencyError` | Missing geodata dependencies | [Install the geodata extra](../SKILL.md#preview-install) |
 | `BigPayloadError` family | A large upload failed (`code`: `REF_TOO_LARGE`, `REF_EXPIRED`, ...) | Weld and simplify meshes. Expired links retry by themselves |
 

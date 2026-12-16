@@ -149,7 +149,7 @@ const wall = { ...utci, analysisType: "wall-surface-temperature" } as const;
 const result = await client.runAreaAndWait(wall, polygon, { ...layers, installations });
 if ("wallSurfaceTemperature" in result) {
   const walls = result.wallSurfaceTemperature;
-  console.log(walls?.summaryColumns(), walls?.dailyProfile, walls?.topBuildings("max-c", 10));
+  console.log(walls?.summaryColumns(), walls?.dailyProfile(), walls?.topBuildings("max-c", 10));
 }
 ```
 
@@ -282,7 +282,7 @@ await initializeCore({ url: new URL(coreUrl, location.href) });
 ```
 
 ```ts
-// Separate worker entry for createWorkerClient
+// Worker file. In the page: import { createWorkerClient } from "@infrared-city/infrared-sdk/worker";
 import { serveSdkWorker } from "@infrared-city/infrared-sdk/worker";
 serveSdkWorker();
 ```

@@ -28,7 +28,7 @@ After release, use these commands instead.
 
 ### Cursor, Codex CLI, GitHub Copilot and Windsurf
 
-All four read `.agents/skills/`. Run this in Bash or Zsh from your project folder to install the 1.3 preview.
+All four read `.agents/skills/` (in Cursor, the Agents Window). Run this in Bash or Zsh from your project folder to install the 1.3 preview. After the release, remove `-b sdk-1.3-preview`.
 
 ```bash
 src=$(mktemp -d)
@@ -44,13 +44,6 @@ cp -R "$src/plugins/infrared/skills/use-infrared" .agents/skills/
 For Infrared tasks, read .agents/skills/use-infrared/SKILL.md first.
 ```
 
-**Cursor** also supports plugins. After release, open **Customize → Plugins → Browse Marketplace → Add Marketplace → Import from GitHub**.
-Paste this URL, select **User**, import the marketplace and install `infrared`.
-
-```text
-https://github.com/Infrared-city/infrared-skills
-```
-
 ### Claude Desktop and web
 
 In Bash or Zsh, make a ZIP file of the preview skill.
@@ -62,7 +55,7 @@ git clone --depth 1 -b sdk-1.3-preview \
 (cd "$src/plugins/infrared/skills" && zip -qr - use-infrared) > use-infrared.zip
 ```
 
-In Claude, choose **Plugins → Add → Upload plugin** and select `use-infrared.zip`.
+In Claude, choose **Plugins → Add → Upload plugin** and select `use-infrared.zip`. In Claude Desktop and web, the skill writes the code. Run the code on your computer with `INFRARED_API_KEY` set.
 
 ## Then just ask
 
@@ -77,7 +70,7 @@ In Claude, choose **Plugins → Add → Upload plugin** and select `use-infrared
 - Show facade and roof results in a 3D viewer with **3D Tiles**.
 - Use the **TypeScript SDK** to compare designs in a web app.
 - Check **indoor daylight and energy use** room by room.
-- Run **facade simulations** faster.
+- Run **facade simulations** on large buildings. The SDK splits them into parts.
 
 Updating an existing project? See the [migration guide](plugins/infrared/skills/use-infrared/references/sdk-overview.md#migration).
 

@@ -29,6 +29,7 @@ Check the README against the Python and TypeScript changelogs. Keep the preview 
 Check both marketplace files and both plugin files. Keep the Claude and Cursor descriptions and versions in sync.
 Edit AGENTS.md for Claude Code too. CLAUDE.md links to it. Keep the [Copilot instructions](.github/copilot-instructions.md) in sync and use paths relative to that file.
 Check that a new agent can complete a real task from the skill.
+At the 1.3 release, change `sdk-1.3-preview` links and `-b sdk-1.3-preview` in the README and skill to `main`, and update the preview pins.
 
 ## Report a problem
 

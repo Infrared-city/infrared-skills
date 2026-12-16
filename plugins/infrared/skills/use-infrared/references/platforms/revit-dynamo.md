@@ -30,7 +30,7 @@ The Revit steps are not yet tested in a real run. Revit cannot run natively on m
 **Export an OBJ for the platform**
 
 Clip basements at ground level so the lowest point does not lift the
-building. Follow the [OBJ checks for platform uploads](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/sample-data/platform-upload#check-an-obj).
+building. Follow the [OBJ checks for platform uploads](https://github.com/Infrared-city/infrared-skills/tree/sdk-1.3-preview/cookbook/sample-data/platform-upload#check-an-obj).
 
 ## Coordinates
 

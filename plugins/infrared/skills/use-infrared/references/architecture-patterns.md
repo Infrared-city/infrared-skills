@@ -166,8 +166,8 @@ Check these actions on a real saved project.
 | Pattern | When to use it | Details |
 |---|---|---|
 | Node.js backend | A host or web app needs an interactive UI. Keep the key and request checks on the server. | Use `worker_threads` for planning and merging. Pass the session's site and any token limit from the server. |
-| Python FastAPI | Several clients need one service. Return a run ID while a background thread runs the SDK. | [FastAPI walkthrough](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/python-fastapi). A cached ID can still be running. |
-| Browser with a proxy | A map needs local interaction. A Cloudflare Worker or your backend signs requests. | [Proxy walkthrough](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/cloudflare-proxy). Keep the key out of the bundle and `VITE_*` variables. |
+| Python FastAPI | Several clients need one service. Return a run ID while a background thread runs the SDK. | [FastAPI walkthrough](https://github.com/Infrared-city/infrared-skills/tree/sdk-1.3-preview/cookbook/apps/python-fastapi). A cached ID can still be running. |
+| Browser with a proxy | A map needs local interaction. A Cloudflare Worker or your backend signs requests. | [Proxy walkthrough](https://github.com/Infrared-city/infrared-skills/tree/sdk-1.3-preview/cookbook/apps/cloudflare-proxy). Keep the key out of the bundle and `VITE_*` variables. |
 
 Limit the proxy to the routes the app needs. For result downloads accept
 only result IDs. Resolve each storage URL on the server after an access check.
@@ -183,9 +183,9 @@ Call `await initializeCore({ url: new URL(coreUrl, location.href) })`
 before a browser run. See the [TypeScript setup](typescript/reference.md#runtime-and-workers)
 and the [worker entry](#browser).
 
-The [map app](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/map-grid)
+The [map app](https://github.com/Infrared-city/infrared-skills/tree/sdk-1.3-preview/cookbook/apps/map-grid)
 draws a run in MapLibre with a deck.gl `BitmapLayer`. Use nearest sampling.
-The [three.js viewer](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/facades-3d)
+The [three.js viewer](https://github.com/Infrared-city/infrared-skills/tree/sdk-1.3-preview/cookbook/apps/facades-3d)
 uses one mesh with shader `texelFetch`. Drawing 217,083 cells on 10,031
 surfaces took 2.7 s. Reuse matching layouts and swap values.
 
