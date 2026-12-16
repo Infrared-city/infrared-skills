@@ -30,8 +30,8 @@ def site_box(anchor, west, south, east, north):
     corners = [(west, south), (east, south), (east, north), (west, north), (west, south)]
     return {"type": "Polygon", "coordinates": [[list(local_to_lon_lat(anchor, *p)) for p in corners]]}
 origin = polygon_origin(polygon)
-vertices = lon_lat_to_local_points(origin, local_to_lon_lat_points(anchor, model_xyz))
-model_xyz = lon_lat_to_local_points(anchor, local_to_lon_lat_points(origin, vertices))
+vertices = lon_lat_to_local_points(origin, local_to_lon_lat_points(anchor, model_xyz))  # model -> site
+model_xyz = lon_lat_to_local_points(anchor, local_to_lon_lat_points(origin, vertices))  # site -> model
 def extrude(footprint, height, base_z=0.0):
     """One closed GeoJSON Polygon without holes. Heights in metres."""
     if footprint["type"] != "Polygon" or len(footprint["coordinates"]) != 1:
@@ -141,8 +141,8 @@ if safety is not None:
 ```python
 from infrared_sdk import SolarModelRequest, SolarRadiationModelBaseRequest, SolarRadiationModelRequest
 sun = SolarModelRequest(analysis_type="direct-sun-hours", latitude=lat, longitude=lon,
-                        time_period=summer_day, accuracy="standard")
-daylight = SolarModelRequest(analysis_type="daylight-availability", latitude=lat, longitude=lon, time_period=summer)
+                        time_period=summer_day)
+daylight = SolarModelRequest(analysis_type="daylight-availability", latitude=lat, longitude=lon, time_period=summer, accuracy="standard")
 solar = SolarRadiationModelRequest.from_weatherfile_payload(
     payload=SolarRadiationModelBaseRequest(analysis_type="solar-radiation"),
     location=place, time_period=year, weather_data=year_rows)

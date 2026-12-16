@@ -16,10 +16,10 @@ The [Ruby example](snippets/sketchup.rb) contains
 geometry, polling, drawing and packaging examples. It has **not been
 tested in SketchUp**. Supply the service client and result handler.
 
-Start with the [FastAPI app](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/python-fastapi).
+Start with the [FastAPI app](https://github.com/Infrared-city/infrared-skills/tree/sdk-1.3-preview/cookbook/apps/python-fastapi).
 Test its sample site first. The app accepts footprints. To send real
 meshes, add an optional `meshes: dict | None = None` field to
-`SiteRequest` in [main.py](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/python-fastapi/main.py).
+`SiteRequest` in [main.py](https://github.com/Infrared-city/infrared-skills/tree/sdk-1.3-preview/cookbook/apps/python-fastapi/main.py).
 In `site_buildings`, return `site.meshes` when supplied, before the
 footprint and public data paths. Use this path for preview and run.
 The app includes model fields in the request hash.

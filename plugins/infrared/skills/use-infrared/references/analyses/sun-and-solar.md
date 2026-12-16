@@ -88,7 +88,7 @@ A saved city keeps one facade layer per measure. Omit `colours`.
 
 A distant tower can have a fully visible silhouette but occupy little of the view.
 Check the column and target ID. Covered sensors and sensors facing straight up or down have no reading.
-See the [view-out notebook](https://github.com/Infrared-city/infrared-skills/blob/main/cookbook/notebooks/10_view_out.ipynb).
+See the [view-out notebook](https://github.com/Infrared-city/infrared-skills/blob/sdk-1.3-preview/cookbook/notebooks/10_view_out.ipynb).
 Use identical buildings and polygon to attach [wall temperatures](heat.md#wall-surface-temperature).
 
 ### Limits

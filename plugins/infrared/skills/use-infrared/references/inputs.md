@@ -11,7 +11,7 @@
 
 Start with the model the user has, such as BIM, Rhino, IFC or GeoJSON. Use public buildings, trees and ground from Overture or city data to fill gaps. Keep the original object IDs. Record the source, estimated heights and any assumptions about rooms, slabs or location. Separate data collection from conversion. Map each real object to its SDK layer. Check the [result format](results.md) before you choose how to store or display it.
 
-Public data can extend to tile edges. A ground polygon can include z. Check tree sizes. To use measured values in a saved city, set `height` and `crownDiameter` in [tree properties](saved-city.md#edit-a-design).
+Public data can extend to tile edges. A ground polygon can include z. Check tree sizes. To use measured values in a saved city, set `height` and `crownDiameter` in the trees layer. In an [edit](saved-city.md#edit-a-design), use `height_m` and `crown_m` (diameter).
 
 In Python, install `infrared-sdk[geodata]`. For Parquet data in TypeScript, install `hyparquet` and `hyparquet-compressors`. Record whether heights come from surveys or estimates. Pass the full building result to `update` or an area run to keep its `.origin`. Combine bare maps only in the same frame. Use the keys of `.buildings` for IDs. In Python, use `.total_buildings` for the count. `len(area)` fails.
 
@@ -28,7 +28,7 @@ the boundary. Match results by building ID. Keep the other buildings as context.
 
 ### Platform browser uploads
 
-Use the [sample files](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/sample-data/platform-upload#prepare-geojson) to check a browser import.
+Use the [sample files](https://github.com/Infrared-city/infrared-skills/tree/sdk-1.3-preview/cookbook/sample-data/platform-upload#prepare-geojson) to check a browser import.
 
 - **Buildings.** Remove `material` and `surface` from building polygons. A non-empty material tag sends a polygon to ground. The importer checks `surface` if `material` is absent. It limits heights to 3–200 m and uses 10 m if it cannot find a height.
 - **Trees.** Use one GeoJSON Point per tree. The importer skips MultiPoint. Supply `height` of 1–30 m and `crownDiameter` of 1–20 m. If either is missing or out of range, the browser sets both to 8 m and 5 m. The [SDK defaults](#trees) are 6 m and 4 m.
@@ -111,7 +111,7 @@ See [terrain alignment](#terrain-and-far-context) for buildings, trees and insta
 - For Shapefile or GeoPackage, use GeoPandas `to_crs("EPSG:4326")` and Shapely `force_2d`. Select one polygon from a MultiPolygon. Check that it covers the study.
 - For a bounding box or GeoTIFF, use its CRS and transform the corners with `always_xy=True`. Use a local projected CRS for metre buffers and snapping. Convert back to degrees.
 - For CAD or BIM, rotate to true north. Use a survey point with known coordinates. Set a box from minimum and maximum east and north offsets. Convert model points to degrees at the anchor, then to metres at the polygon origin. Reverse both steps to draw.
-- See [GIS conversion](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/python-fastapi/README.md#convert-gis-data-and-extrude-a-footprint) and the [SDK guide](https://infrared.city/docs/sdk/sdk.md).
+- See [GIS conversion](https://github.com/Infrared-city/infrared-skills/tree/sdk-1.3-preview/cookbook/apps/python-fastapi/README.md#convert-gis-data-and-extrude-a-footprint) and the [SDK guide](https://infrared.city/docs/sdk/sdk.md).
 
 ### "My geometry is in the wrong place"
 
@@ -141,7 +141,7 @@ It does **not** check:
 
 ## Buildings and mesh checks
 
-For a footprint with a positive height, use [Python extrusion](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/python-fastapi/README.md#convert-gis-data-and-extrude-a-footprint). Close one simple ring. Check crossings and repeated vertices. Triangulate concave roofs and floors with constrained Delaunay triangles. Face the roof up, the floor down and walls out. Use two triangles per wall edge. For holes or multiple footprints, use the [cookbook helper](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/python-fastapi/geometry.py).
+For a footprint with a positive height, use [Python extrusion](https://github.com/Infrared-city/infrared-skills/tree/sdk-1.3-preview/cookbook/apps/python-fastapi/README.md#convert-gis-data-and-extrude-a-footprint). Close one simple ring. Check crossings and repeated vertices. Triangulate concave roofs and floors with constrained Delaunay triangles. Face the roof up, the floor down and walls out. Use two triangles per wall edge. For holes or multiple footprints, use the [cookbook helper](https://github.com/Infrared-city/infrared-skills/tree/sdk-1.3-preview/cookbook/apps/python-fastapi/geometry.py).
 
 Give each building its own closed mesh with a bottom face. The wire key is `geometries`. An open shell can pass with `BUILDING_SHELL_NOT_CLOSED`. Check that the coordinates and indices are flat lists. Overlapping copies of the same building can give [zero values on facades](#how-sensors-and-solids-interact). For OBJ and glTF, round coordinates before calling `clean_mesh` to join nearly equal vertices. For example, round to centimetres. Clean each building separately.
 
@@ -228,7 +228,7 @@ If you omit `transmittance`, the preset sets the share of light that passes thro
 
 There is no terrain service. Omit `ground_geometry` and the ground is a flat plane at z = 0. A flat site can look correct. For a slope, supply the terrain yourself.
 
-`terrain` is one flat mesh `{coordinates, indices}` in metres on the same frame and z datum as your buildings. Use the [height grid example](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/scripts/README.md#terrain-mesh) to make a mesh. A GeoTIFF needs your own reader (`rasterio`) and a re-projection to the metre grid. The mesh must cover the whole polygon. A building beyond the edge is placed at the edge height.
+`terrain` is one flat mesh `{coordinates, indices}` in metres on the same frame and z datum as your buildings. Use the [height grid example](https://github.com/Infrared-city/infrared-skills/tree/sdk-1.3-preview/cookbook/scripts/README.md#terrain-mesh) to make a mesh. A GeoTIFF needs your own reader (`rasterio`) and a re-projection to the metre grid. The mesh must cover the whole polygon. A building beyond the edge is placed at the edge height.
 
 A BIM terrain solid is closed. `ground_geometry` wants the top surface only. Keep the up-facing triangles (normal z above 0.5) and drop the bottom cap and the skirt.
 
@@ -269,7 +269,7 @@ Use a reconstruction tool to make surfaces from the points. The SDK needs meshes
 
 Open the point cloud with your building footprints. Check the coordinate reference system and units. Look at a plan view and a vertical section. Check that roof edges match the footprints and that the ground is below the roofs.
 
-If the source stores small offsets and a large origin, restore the survey coordinates in double precision. With single precision, close points can fall on the same line. The [MALiBU3D example](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/scripts/malibu) writes a LAS file and keeps the original land cover labels.
+If the source stores small offsets and a large origin, restore the survey coordinates in double precision. With single precision, close points can fall on the same line. The [MALiBU3D example](https://github.com/Infrared-city/infrared-skills/tree/sdk-1.3-preview/cookbook/scripts/malibu) writes a LAS file and keeps the original land cover labels.
 
 ### Make the layers
 
@@ -323,7 +323,7 @@ Put the building you design and its near neighbours in `buildings`, and select y
 - Use `result.columns.render_buffers()` to draw the surfaces.
 - If the SDK refuses a large plan, raise `surface_grid_size` or simplify the mesh.
 
-The outdoor ground pitch is fixed. For indoor daylight use `grid_size`. On a surface run, a target building can extend outside the polygon in a tile the polygon touches. Use `mesh_cleaning="auto"` (default) or `"off"` for meshes you checked. Leave `surfgrid_version` to the SDK. Omit `emit_cell_tris` or set it to false. For sun hours, daylight availability and sky view, new surface runs default to `exclude_downward=true`. This masks readings with normal z below −0.5. Counts, order and positions stay the same. Set false to keep these readings. Omit the option on an update to keep the saved setting. Do not enable it for points.
+The outdoor ground pitch is fixed. For indoor daylight use `grid_size`. On a surface run, a target building can extend outside the polygon in a tile the polygon touches. Use `mesh_cleaning="auto"` (default) or `"off"` for meshes you checked. Leave `surfgrid_version` to the SDK. Omit `emit_cell_tris` or set it to false. For sun hours, daylight availability and sky view, new surface runs default to `exclude_downward=true` (Python 1.3.0rc5 and later, TypeScript 1.3.0-next.4 and later). This masks readings with normal z below −0.5. Counts, order and positions stay the same. Set false to keep these readings. Omit the option on an update to keep the saved setting. Do not enable it for points.
 
 For point sensors send `geometries` with the points. Read `output` in input order. See [Python](python/reference.md#surfaces-terrain-and-sensors) and [TypeScript](typescript/reference.md#surfaces-terrain-and-sensors).
 
@@ -332,7 +332,7 @@ If the run returns many surfaces for one hill, move the terrain out of `building
 ## Weather and time periods
 
 1. The public catalog: one typical year per station (TMYx). It has no forecast, no future climate and no single year that you choose.
-2. Your own `.epw` file: `parse_epw("site.epw")`. It needs hourly data, 8760 rows. The SDK reads it on your machine. Nothing uploads as a file.
+2. Your own `.epw` file: `parse_epw("site.epw")`. It needs hourly data, 8760 rows (8784 in a leap year). The SDK reads it on your machine. Nothing uploads as a file.
 
 Find stations with `get_weather_file_from_location(lat=..., lon=..., radius=...)` or `getWeatherFileFromLocation(lat, lon, radius)`. The radius is in km. Show the selected station file name and UUID. Results start with the nearest station. Read hours with `filter_weather_data` or `filterWeatherData`. For a hot day, take the highest daily mean of `dryBulbTemperature` from a full year in calendar order. Filter again for that day. Keep the date fixed across designs.
 

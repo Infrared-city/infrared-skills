@@ -8,7 +8,7 @@
 
 ## Setup
 
-Use the [Blender scripts](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/scripts/blender/).
+Use the [Blender scripts](https://github.com/Infrared-city/infrared-skills/tree/sdk-1.3-preview/cookbook/scripts/blender/).
 Run `export_buffers.py` functions in the SDK environment.
 Use Blender LTS for `blender_facade_results.py` and Pillow for `legend_overlay.py`.
 

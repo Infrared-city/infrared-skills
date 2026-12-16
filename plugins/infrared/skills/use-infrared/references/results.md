@@ -59,7 +59,7 @@ the footprint. Supply a Boolean `footprints` array on the same grid.
 Intersect the study mask with valid cells outside all footprints.
 Check for an empty selection before you compute a mean, minimum or
 share above a threshold. Keep missing ground cells transparent.
-See the [Python examples](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/scripts/README.md#draw-ground-results) for class colours, changes, GeoTIFF and terrain.
+See the [Python examples](https://github.com/Infrared-city/infrared-skills/tree/sdk-1.3-preview/cookbook/scripts/README.md#draw-ground-results) for class colours, changes, GeoTIFF and terrain.
 For terrain, sample the source mesh under the grid centres in site metres.
 The raster contains no z. Draw it slightly above the relief. Inspect
 a known building in plan and the slope in section.
@@ -146,7 +146,6 @@ On roofs or ground, you can discard missing cells over other valid readings.
 for deck.gl, three.js or WebGL: outline triangles in cell units, `frames`, `dims`, one value for each
 cell, a validity mask and an `anchor` for the model transform.
 Python returns `value_min`, `value_max` and `any_valid`. The
-`SurfaceRenderBuffers.from_kernel` class method builds this result.
 TypeScript returns `valueMin`, `valueMax` and `anyValid`. If no cell is
 valid, both limits are zero.
 The shader finds the cell from the outline point. No mesh for each cell.
@@ -188,7 +187,7 @@ Decode once. Use barycentric coordinates on a hit triangle to recover
 `(s, t)` and use the same cell rule as the shader. Find the surface by
 binary search in the cell offsets. For a known 3D point, find the nearest
 plane within a tolerance and the cell under the point. Check both surface
-IDs at an edge. See the [sampling example](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/facades-3d#sample-values).
+IDs at an edge. See the [sampling example](https://github.com/Infrared-city/infrared-skills/tree/sdk-1.3-preview/cookbook/apps/facades-3d#sample-values).
 
 ## Rooms and points
 
