@@ -6,8 +6,9 @@ Repo: agent skill and cookbook for the [Infrared SDK](https://infrared.city/docs
 
 Read [`plugins/infrared/skills/use-infrared/SKILL.md`](plugins/infrared/skills/use-infrared/SKILL.md). It has:
 - A router: "What do you want to build?"
-- Concepts: analyses, inputs, tiling, results, cost
-- Python and TypeScript quick starts
+- Install lines and a Python quick start
+- A model table: status, tokens per job, reference page
+- Links to `references/before-you-run.md` (coordinates, cost, silent traps)
 - Links to the references and to the docs site
 
 Codex CLI, Copilot, and Windsurf agents that read this file must also load SKILL.md.

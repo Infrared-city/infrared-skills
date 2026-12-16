@@ -44,14 +44,19 @@ Run a plain grid analysis with `ground_geometry`. The 1 m grid drapes onto the r
 - Cells under a building footprint are `0.0` on this path, not NaN. NaN means outside the polygon
   or off the terrain. Mask the footprints with your own polygons before a shadow statistic.
 
-## Far shade in 1.0
+## Far shade
 
-A tile reads geometry 128 m past its edge. Terrain is cut for each tile to what its buildings and
-trees need. An object farther away gives no shade and no error. This includes `context_geometry`.
-To keep distant relief, give it as low-poly `context_geometry` that touches the 128 m margin.
-`terrain_context_margin_m` on `run_area` widens the terrain slice for valley and escarpment sites;
-the payload grows with the square of the reach.
+| Where the object is | Put it in | Result |
+|---|---|---|
+| Inside the tile or in the margin past its edge | `buildings` | It shades the tile |
+| Farther out, in `buildings` | nothing more | Sun hours, solar, sky view, daylight, thermal comfort, view-out, indoor daylight: a low-detail copy shades the tile when the building is tall enough for its distance (at most 2,500 m, `far_context="height"`, the default). Other analyses: no shade, no error |
+| Farther out, a hill or a building not in `buildings` | `context_geometry` | It shades the tile up to `context_reach_m` (default 600 m) |
 
-Advice: give far geometry as sparse, low-poly blocks and hills. Each mesh uploads once for every
-tile that holds it. A context mesh over about 50,000 triangles gives a warning.
-A later release adds a `context_reach_m` setting.
+- Context in the tile and its margin is left out (`CONTEXT_IN_DETAIL_ZONE`): give a near hill as
+  terrain or as a building.
+- Buildings that the SDK fetches for you are read only to the margin of the tiles: far towers are
+  not in the scene, with no warning. With no terrain, ground maps get no far copies
+  (`FAR_SHADING_NOT_APPLIED`).
+- `far_context="off"` gives the results of runs made before this rule.
+- Give far geometry as sparse, low-poly blocks and hills. `terrain_context_margin_m` on `run_area`
+  widens the terrain slice for valley and escarpment sites.

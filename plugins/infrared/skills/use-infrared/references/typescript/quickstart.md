@@ -1,9 +1,9 @@
 # TypeScript quick start (Node)
 
-Package: `@infrared-city/infrared-sdk` 1.0.1 or later, on the public npm registry.
-API detail: [TypeScript reference](https://infrared.city/docs/sdk/1.0/api/typescript/).
-Guide: [Quickstart](https://infrared.city/docs/sdk/1.0/#quickstart),
-[What comes back](https://infrared.city/docs/sdk/1.0/#what-comes-back).
+Package: `@infrared-city/infrared-sdk` 1.3 or later, on the public npm registry.
+API detail: [TypeScript reference](https://infrared.city/docs/sdk/api/typescript/).
+Guide: [Quickstart](https://infrared.city/docs/sdk/#quickstart),
+[What comes back](https://infrared.city/docs/sdk/#what-comes-back).
 
 ## Install
 

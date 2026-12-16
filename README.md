@@ -14,12 +14,20 @@
 </p>
 
 <p align="center">
-  <img alt="plugin 1.0.1" src="https://img.shields.io/badge/plugin-1.0.1-0b7285" />
+  <img alt="plugin 1.1.0" src="https://img.shields.io/badge/plugin-1.1.0-0b7285" />
   <a href="https://pypi.org/project/infrared-sdk/"><img alt="PyPI infrared-sdk" src="https://img.shields.io/pypi/v/infrared-sdk?label=infrared-sdk" /></a>
   <a href="https://www.npmjs.com/package/@infrared-city/infrared-sdk"><img alt="npm @infrared-city/infrared-sdk" src="https://img.shields.io/npm/v/@infrared-city/infrared-sdk?label=%40infrared-city%2Finfrared-sdk" /></a>
 </p>
 
 ---
+
+## New in 1.1
+
+- **SDK 1.3.** The skill uses `infrared-sdk` 1.3 and `@infrared-city/infrared-sdk` 1.3. Energy balance from SDK 1.0 or 1.1 gets HTTP 422: upgrade.
+- **Building models.** Energy balance (annual need, heat wave, design loads, own wall layers; validated against EnergyPlus) and daylight factor (Beta), for API and SDK users.
+- **View-out (Beta).** What each facade cell sees: water, parks, landmarks.
+- **A shorter skill.** `SKILL.md` is a router with a model table (status and tokens per job). The coordinate rules and silent traps are in `references/before-you-run.md`.
+- The cookbook notebooks, scripts and apps still pin SDK 1.0.0.
 
 ## New in 1.0
 
@@ -122,13 +130,14 @@ See [`cookbook/README.md`](cookbook/README.md) for how to run them.
 
 - Guide: <https://infrared.city/docs/sdk/>
 - The whole guide as one Markdown file: <https://infrared.city/docs/sdk/sdk.md>
-- Page index: <https://infrared.city/docs/sdk/llms.txt> and <https://infrared.city/docs/sdk/1.0/llms.txt>
+- Page index: <https://infrared.city/docs/sdk/llms.txt>
 - Each page also exists as Markdown: add `index.md` to its URL.
 
 ## Compatibility
 
 | Plugin | Python SDK | TypeScript SDK | Branch |
 |---|---|---|---|
+| 1.1.x | `infrared-sdk` 1.3.x | `@infrared-city/infrared-sdk` 1.3.x | `main` |
 | 1.0.x | `infrared-sdk` 1.0.x | `@infrared-city/infrared-sdk` 1.0.1+ | `main` |
 | 0.3.x | `infrared-sdk` 0.5.x | none | `sdk-0.5.x` (tag `sdk-0.5.x-final`, frozen) |
 

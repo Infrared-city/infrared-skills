@@ -2,8 +2,8 @@
 
 Runnable app: [cookbook/apps/map-grid](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/map-grid)
 (Vite + TypeScript, no framework). Copy it, then change the analysis and the area.
-API detail: [Results and legend](https://infrared.city/docs/sdk/1.0/api/typescript/results-and-legend/),
-[Tiling](https://infrared.city/docs/sdk/1.0/api/typescript/tiling/).
+API detail: [Results and legend](https://infrared.city/docs/sdk/api/typescript/results-and-legend/),
+[Tiling](https://infrared.city/docs/sdk/api/typescript/tiling/).
 
 What it does: light basemap, draw a polygon (or a default one), job and token
 preview, **Run**, the result as a `BitmapLayer`, a legend with units, progress text.

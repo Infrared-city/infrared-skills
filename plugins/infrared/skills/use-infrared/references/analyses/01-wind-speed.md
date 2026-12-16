@@ -4,7 +4,7 @@ Wind speed near pedestrian height, for one speed and one direction. Cells are m/
 Use it for the flow field. For comfort over a year, use pedestrian wind comfort.
 
 Run: shape of the call is in [../python/weather-and-time.md](../python/weather-and-time.md#wind).
-Doc: <https://infrared.city/docs/sdk/1.0/python/analyses/index.md>
+Doc: <https://infrared.city/docs/sdk/python/analyses/index.md>
 
 ```python
 import time

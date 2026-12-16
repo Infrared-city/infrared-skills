@@ -32,7 +32,7 @@ Weather setup: [../python/weather-and-time.md](../python/weather-and-time.md).
   so build the request directly with `extract_weather_fields(rows, ["diffuseHorizontalRadiation", "directNormalRadiation"])`
   and the facade fields together
   ([../python/surfaces-and-sensors.md](../python/surfaces-and-sensors.md)).
-- Shade from objects farther than 128 m past a tile is missing in 1.0. See direct sun hours.
+- Far shade: give the buildings around your area. See [11](11-terrain-and-context.md).
 - Leaf-off trees: from November to March (north of 23.5 N) the trees let more sun through.
 
 Read the result: [../interpretation/solar-results.md](../interpretation/solar-results.md)

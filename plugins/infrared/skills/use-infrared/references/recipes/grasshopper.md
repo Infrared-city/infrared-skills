@@ -1,5 +1,5 @@
 # Recipe: Infrared SDK in Rhino 8 Grasshopper
-Use the Python SDK (`infrared-sdk` 1.0.0) from a Grasshopper Python 3 component in Rhino 8 (Mac or Windows, CPython 3.9).
+Use the Python SDK (`infrared-sdk` 1.3 or later) from a Grasshopper Python 3 component in Rhino 8 (Mac or Windows, CPython 3.9).
 
 This is a toolbox. Take what you need. A small script that blocks the canvas for 5 seconds is fine. A component for 2000 buildings needs most of this file.
 
@@ -26,7 +26,7 @@ Rules:
 
 ```python
 #! python 3
-# r: infrared-sdk==1.0.0
+# r: infrared-sdk==1.3.0
 ```
 
 Pin the version. Not for many components in one file.
@@ -38,7 +38,7 @@ Install once into a folder that you own. Use Rhino's pip.
 ```bash
 # macOS path. On Windows, use the python.exe in the same py39-rh8 folder.
 ~/.rhinocode/py39-rh8/python3.9 -I -m pip install --upgrade \
-    --target ~/infrared-sdk-libs infrared-sdk==1.0.0 pyproj orjson
+    --target ~/infrared-sdk-libs infrared-sdk==1.3.0 pyproj orjson
 ```
 
 Put this bootstrap at the top of **every** Infrared component. It puts the folder first on `sys.path` and removes an SDK that another component loaded from somewhere else.
@@ -173,7 +173,7 @@ result = client.run_area_and_wait(
 
 ### Daylight factor: one job
 
-Interior daylight factor is one job for one building, not a map. Send the walls, slabs and windows as closed meshes in metres. `interior_entities` wraps them with a category.
+Interior daylight factor (Beta) runs as a single job on one building here. Send the walls, slabs and windows as closed meshes in metres. `interior_entities` wraps them with a category.
 
 ```python
 from infrared_sdk import PartsRunError, interior_entities
@@ -371,30 +371,20 @@ legend: 26..46          # auto | low..high
 
 Make the parser forgiving (any case, `:` or `=`, `#` comments, month names, `6-8` or `6..8`). An unknown key gives a warning with "did you mean". A bad value gives an error bubble that names the key. Several panels merge in order: a preset panel first, then a small override panel. Keep one table with a row for each analysis (name, unit, default legend, facade support).
 
-## 5. Migrating a 0.5.1 script
+## 5. Upgrading an old script
 
-The full upgrade steps are in `UPGRADING.md` in the installed package (`infrared_sdk-1.0.0.dist-info/UPGRADING.md`). The docs home is https://infrared.city/docs/sdk/ (there is no separate upgrade page). Do these steps in order.
+The full steps are in `UPGRADING.md` in the installed package. Use section 1 to load the new SDK, and
+make sure no old component stays in the same file. Saved schedules, `config_hash` values and layouts
+of older versions do not load: run again, and version your sticky keys. Do not compare facade values
+with 0.5.1 sensor by sensor. Energy balance of 1.0 gets HTTP 422: use the 1.3 request.
 
-1. **Load path.** Use section 1. Make sure no 0.5.1 component stays in the same file.
-2. **Imports.** The modules `infrared_sdk.tiling.merger`, `merger_smart` and `terrain_envelope` are gone. So are the old `transforms` and `terrain_slice` helpers. Use `run_area_and_wait`, or `client.merge_area_jobs(schedule)`.
-3. **Grids.** Never read `result.merged_grid` for numbers. Use `result.physical_grid(np.float32)`. The grid is read-only.
-4. **Facades.** Replace loops over `result.surfaces` with `result.columns` and `columns.render_buffers()`.
-5. **Payload arguments.** UTCI and TCS requests now refuse unknown keywords. Fix the typos that this shows.
-6. **Buildings.** Each entry needs `coordinates` and `indices`. A bad entry now raises before submit.
-7. **Ground materials.** Keys are `asphalt`, `concrete`, `soil`, `vegetation`, `water`. An unknown key raises `ValueError`.
-8. **Weather.** A private weather identifier does not work. Use `parse_epw("file.epw")`.
-9. **Workers.** The default `max_workers` is 8 (was 20).
-10. **Saved state.** Schedules, `config_hash` values and layouts from 0.5.x do not load. Run again. Version your sticky keys.
-11. **Compare.** Do not compare facade values with 0.5.1 sensor by sensor. Wall orientation, grid alignment and mesh cleaning changed.
-
-| 0.5.1 | 1.0 |
+| 0.5.1 | 1.3 |
 |---|---|
-| `np.nanmin(result.merged_grid)`, `grid += x` | `g = result.physical_grid(np.float32)` |
-| `merge_area_jobs(schedule, dtype=...)` | no `dtype=`; use `physical_grid(dtype)` |
-| `result.surfaces[...]` loops | `result.columns`, `columns.render_buffers()` |
-| `np.isnan(columns.values[i])` | `columns.has_value(i)` |
+| `infrared_sdk.tiling.merger`, `merger_smart`, `terrain_envelope` | `run_area_and_wait`, or `client.merge_area_jobs(schedule)` |
+| `np.nanmin(result.merged_grid)`, `grid += x` | `g = result.physical_grid(np.float32)` (read-only) |
+| `result.surfaces[...]` loops, `np.isnan(columns.values[i])` | `result.columns`, `columns.render_buffers()`, `columns.has_value(i)` |
 | `client.api_key` as text | `client.api_key.get_secret_value()` |
 | daylight factor gives a dict | gives `DaylightFactorResult` (`.to_json()` for a dict) |
-| `retry_from=` an old schedule | refused: start a new run |
-| `WeatherDataPoint.znithLuminance` | `.zenithLuminance` |
+| a private weather identifier | `parse_epw("file.epw")` |
 | `buildings.get_area(polygon)` | reads public data on your machine; needs `infrared-sdk[geodata]` |
+| `max_workers` default 20 | 8 |

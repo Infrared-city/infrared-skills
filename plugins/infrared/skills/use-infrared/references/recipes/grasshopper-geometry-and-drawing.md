@@ -1,8 +1,6 @@
 # Recipe: Grasshopper geometry in, results out, fast drawing
 
-Rhino geometry to the Infrared SDK, and the results back to Rhino. Read [`grasshopper.md`](grasshopper.md) first (install, client, payloads, non-blocking component).
-
-Python loops that make Rhino objects one by one cost minutes. These recipes use numpy and one bulk copy. Code uses `np` (numpy) and the helpers that this file defines.
+Rhino geometry to the Infrared SDK, and the results back to Rhino. Read [`grasshopper.md`](grasshopper.md) first (install, client, payloads, non-blocking component). Python loops that make Rhino objects one by one cost minutes. These recipes use numpy and one bulk copy. Code uses `np` (numpy) and the helpers that this file defines.
 
 ## 1. Geometry in
 
@@ -23,7 +21,7 @@ The SDK does not repair a bad mesh before it bills. A mesh with inward winding g
 - **Clean each building on its own.** Touching buildings must stay separate. `clean_mesh` joins vertices, drops degenerate and duplicate triangles, fixes the winding and turns closed parts outward. An open shell keeps its direction. Do not "fix" open shells and bake them back into the model.
 - **Clean once.** After `clean_mesh`, set `mesh_cleaning="off"` on the payload. Then the server does not clean again.
 - **Unique IDs.** Use the object name, add `__1`, `__2` for duplicates, and prefix design buildings with the variant name. Filter by the AOI box before you convert.
-- **Terrain** goes into `ground_geometry`. Far hills go into `context_geometry` (low poly). A single building above about 250,000 sensors cannot be split and the server can refuse the job: use a coarser `surface_grid_size`.
+- **Terrain** goes into `ground_geometry`. Far hills go into `context_geometry` (low poly). A large building is split into part jobs; above 2,097,152 sensors it is left out (`FACADE_BUILDING_TOO_LARGE`): use a coarser `surface_grid_size`.
 
 ### Recipe: Rhino mesh to numpy, in bulk
 ```python
@@ -194,7 +192,6 @@ def make_mesh(verts, tris, uv=None):
 Make a table of 256 colours plus one grey for "no value". Compute an index for each value, then gather.
 ```python
 def lut_index(vals, lo, hi):
-    """Value -> LUT index 0..255. 256 = no value. float32 maths."""
     vals = np.asarray(vals, dtype=np.float32)
     nan = np.isnan(vals)
     if not hi > lo:                                       # flat range: mid colour, no divide by zero
@@ -315,14 +312,8 @@ def write_png(path, rgb):
                  + chunk(b"IDAT", zlib.compress(raw, 1)) + chunk(b"IEND", b""))
 ```
 
-Make one mesh for each page. Each triangle has its own 3 vertices:
-
-```python
-verts_model = frame.to_model(pos)                         # back to Rhino coordinates
-n = len(verts_model) // 3
-tris = np.arange(3 * n, dtype=np.int32).reshape(-1, 3)
-mesh = make_mesh(verts_model, tris, uv=uv)
-```
+Make one mesh for each page. Each triangle has its own 3 vertices, and `frame.to_model` moves them back to Rhino coordinates:
+`mesh = make_mesh(frame.to_model(pos), np.arange(len(pos), dtype=np.int32).reshape(-1, 3), uv=uv)`.
 
 ## 5. Show and bake safely
 
