@@ -63,11 +63,6 @@ Use the clicked ground as the height reference. Keep negative x and y
 
 ## Draw results
 
-For a transient display in SketchUp 2023 or later, use `Sketchup::Overlay`.
-Call `view.draw(GL_TRIANGLES, ..., texture:, uvs:)` with one colour-ramp texture.
-For persistent geometry use `EntitiesBuilder` or `fill_from_mesh`.
-Convert 3D Tiles before import. These drawing paths are not yet tested in a real run.
-
 1. Read `result.json` and `result.png` under that run. Use the returned
    grid bounds with `lon_lat_to_local` at the model origin to get the
    south-west point and size in metres.
@@ -78,7 +73,20 @@ Convert 3D Tiles before import. These drawing paths are not yet tested in a real
    label the [legend](../results.md#legends-and-colour-scales) with the unit.
    Exclude JSON `null` cells from statistics.
 
+**Alternative displays**
+
+For a temporary display, use [`Sketchup::Overlay`](https://ruby.sketchup.com/Sketchup/Overlay.html)
+in SketchUp 2023 or later. Load one colour ramp with `id = view.load_texture(image_rep)`.
+Pass its ID and one UV per point to
+[`view.draw(GL_TRIANGLES, points, texture: id, uvs: uvs)`](https://ruby.sketchup.com/Sketchup/View.html#draw-instance_method).
+These texture options are available from SketchUp 2020.
+For permanent meshes, use `EntitiesBuilder` or `fill_from_mesh`.
+Convert 3D Tiles before import. These alternatives are not yet tested in SketchUp.
+
 ## Check results
+
+Mark the four image corners with different colours. Check each corner
+against its model point after [`position_material`](https://ruby.sketchup.com/Sketchup/Face.html#position_material-instance_method).
 
 Rotate model north and check the overlay again. Courtyards should still
 line up. If the result rotates away, check the inverse transform.
@@ -87,8 +95,8 @@ line up. If the result rotates away, check the inverse transform.
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| The panel disappears on Mac | A utility window moves behind the model | Use `STYLE_DIALOG`. |
-| The first callback fails | `window.sketchup` is still loading | Wait until it is available. |
+| The panel disappears on Mac | `STYLE_UTILITY` hides the panel when SketchUp loses focus | Return to SketchUp or use [`STYLE_WINDOW`](https://ruby.sketchup.com/UI/HtmlDialog.html#initialize-instance_method). |
+| The first callback fails | The dialog has no matching Ruby callback | Register `callback` with [`add_action_callback`](https://ruby.sketchup.com/UI/HtmlDialog.html#add_action_callback-instance_method) before you show the dialog. Call `sketchup.callback(...)` from JavaScript. |
 | Selecting a tool crashes SketchUp | Selection runs inside a dialog callback | Start the tool on the next timer tick. |
 | Reload adds another toolbar | Registration runs again | Guard it with `file_loaded?`. |
 | A reopened dialog shows old results | The callback kept a local value | Read current module state in the callback. |

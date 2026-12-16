@@ -23,7 +23,7 @@ module IRInfrared
 
   # One face -> flat coordinates and indices in the run frame (metres).
   def self.face_arrays(face, transform, north_rad, corner_en, ground_z_m)
-    tm = face.mesh(4)
+    tm = face.mesh
     coords = []
     (1..tm.count_points).each do |i|
       pt = transform * tm.point_at(i)
@@ -67,7 +67,17 @@ module IRInfrared
     mat = model.materials.add("Infrared #{name}")
     mat.texture = png_path
     # Pin the image corners to the face corners: PNG bottom-left = south-west.
-    face.position_material(mat, [sw, [0, 0], se, [1, 0], ne, [1, 1], nw, [0, 1]], true)
+    face.material = mat
+    mapping = [
+      sw, Geom::Point3d.new(0, 0, 0),
+      se, Geom::Point3d.new(1, 0, 0),
+      ne, Geom::Point3d.new(1, 1, 0),
+      nw, Geom::Point3d.new(0, 1, 0)
+    ]
+    unless face.position_material(mat, mapping, true)
+      model.abort_operation
+      raise "Cannot place the result texture."
+    end
     model.commit_operation
   end
 end

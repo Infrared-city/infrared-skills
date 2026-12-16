@@ -42,6 +42,7 @@ buildings = selected_buildings(doc, frame)
 
 `SiteFrame.from_anchor` uses the [SDK projection](../inputs.md#the-sdk-projection).
 It takes the anchor height as ground level.
+Check the selection over the polygon in plan. Check one building height in elevation.
 
 ## Run
 
@@ -51,22 +52,22 @@ use the surface example for the run and any optional preview.
 
 ## Draw results
 
-This display method is not yet tested in a real run.
-Use a `DisplayConduit` and `DrawMeshFalseColors` on an unwelded mesh.
-Check `VertexColors.Count == Vertices.Count`. Cache the mesh and replace the
-colour array for a new run with the same layout. Use one textured quad for
-flat ground. Rhino supports glTF directly. Decode 3D Tiles and PMTiles outside Rhino.
+Use the [Grasshopper drawing helpers](grasshopper.md#draw-results).
+For flat ground, put the grid image on one quad. For large facades,
+keep each `facade_atlas` page with its UV coordinates. Use `frame.to_model`
+once per position. The `page_mesh` helper does this for you.
 
-Follow the
-[Grasshopper drawing steps](grasshopper.md#draw-results) for the result.
-Use `frame.to_model` on the positions before you [draw in Rhino](grasshopper.md#draw-results).
-
-Use `facade_atlas` for large surfaces. Keep the matching pages and UV coordinates.
+**Vertex colour alternative.** The `IRConduit` helper is a `DisplayConduit`.
+With no texture, it calls `DrawMeshFalseColors`. Use an unwelded mesh with
+`VertexColors.Count == Vertices.Count`. For the same layout, reuse the
+mesh and replace its colours. The conduit and bake steps are not yet
+tested in Rhino. Rhino imports glTF directly. Decode 3D Tiles and PMTiles first.
 
 ## Check results
 
-Check the selection over the polygon
-in plan. Check one building height in elevation.
+Check that the ground image matches the building footprints in plan.
+Check a facade cell against its raw value and the legend. Check that the
+roof colours stay on the roof when you rotate the view.
 
 ## Troubleshooting
 
@@ -75,4 +76,5 @@ in plan. Check one building height in elevation.
 | The result has a constant offset | The anchor was used as the site origin | Use the same polygon for the frame, preview and run. Check the anchor base point. |
 | A building looks too small | The drawing and document units differ | Measure a known edge in Rhino. Correct the model scale before the run. |
 | A later selection includes an old result | A baked mesh looks like a building | Set the object attribute user string `ir-output` to `result` or `context` when you bake. The helper skips both. |
+| `rhinocode` cannot find the requested runtime on macOS | Only a later major runtime is installed | Try `DOTNET_ROLL_FORWARD=Major rhinocode script /absolute/path.py` for that command only. |
 | A script tool returns no cost after a warning | The tool drops standard output when it receives error output | In a separate Python process, use `contextlib.redirect_stderr(sys.stdout)` around the preview. Keep the warnings. |

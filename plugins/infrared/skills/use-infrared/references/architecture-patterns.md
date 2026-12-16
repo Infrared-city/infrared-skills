@@ -1,4 +1,4 @@
-# Designing an app with Infrared results
+# Design an Infrared app and run the SDK
 
 Read this before you build an app, plugin, dashboard or report that shows
 Infrared results to people. It is platform-neutral. For a host, also read
@@ -6,29 +6,26 @@ the [host guide for your application](../SKILL.md#what-do-you-want-to-do).
 
 ## Contents
 
-- [1. Workflow](#1-workflow) · [2. App parts](#2-app-parts) · [3. Studies: which simulations to run](#3-studies-which-simulations-to-run)
-- [4. Result dimensions](#4-result-dimensions) · [5. Ways to organise results](#5-ways-to-organise-results) · [6. Run state](#6-run-state)
-- [7. Invariants to test](#7-invariants-to-test) · [8. Before you show the app](#8-before-you-show-the-app) · [Choose where to run the SDK](#choose-where-to-run-the-sdk)
-- [Workers](#workers) · [Responsiveness and caching](#responsiveness-and-caching) · [Users and storage](#users-and-storage)
+- [Workflow](#workflow) · [App parts](#app-parts) · [Choose studies](#choose-studies)
+- [Result dimensions](#result-dimensions) · [Ways to organise results](#ways-to-organise-results) · [Run state](#run-state)
+- [Check the controls](#check-the-controls) · [Before you show the app](#before-you-show-the-app) · [Choose where to run the SDK](#choose-where-to-run-the-sdk)
+- [Browser drawing](#browser-drawing) · [Workers](#workers) · [Responsiveness and caching](#responsiveness-and-caching) · [Users and storage](#users-and-storage)
 
-There is no single correct layout. A climate app answers a decision ("Is
-the bedroom too hot in 2050, and what fixes it?", "Which gate is unsafe in
-the next 36 hours?"). Choose from the user's decision. See section 7 for checks.
+## Workflow
 
-## 1. Workflow
+Start with the decision the user must make. For example, will the
+bedroom get too hot in 2050, and which change will help?
 
-```
-- [ ] Users and decisions written down (2–4 user stories)
-- [ ] App parts chosen (section 2)
-- [ ] Studies chosen, lean, every sensible variant run (section 3)
-- [ ] Dimensions classified for THIS app (section 4)
-- [ ] Layout and state chosen, with reasons (section 5)
-- [ ] One-page mock-up with real labels and numbers at two widths, agreed
-- [ ] Invariants tested on a real saved project (section 7)
-- [ ] Every mode inspected with real results (section 8)
-```
+- [ ] Identify the users and write two to four user stories.
+- [ ] Choose the [app parts](#app-parts) each story needs.
+- [ ] Select [studies](#choose-studies) and the variants to run.
+- [ ] List the [dimensions](#result-dimensions) of each result.
+- [ ] Choose a [layout](#ways-to-organise-results) and a [run state](#run-state).
+- [ ] Show a one-page design with real labels and values at two widths.
+- [ ] [Test the controls](#check-the-controls) on a saved project.
+- [ ] [Inspect every mode](#before-you-show-the-app) with real results.
 
-## 2. App parts
+## App parts
 
 Pick only what a user story needs.
 
@@ -49,7 +46,7 @@ Pick only what a user story needs.
 Link the parts: a report finding opens the study that tests it; a study
 opens its results; a map caption names the study, condition and option.
 
-## 3. Studies: which simulations to run
+## Choose studies
 
 A study is a question with fixed conditions (weather, time) and a set of
 analyses. Start with the studies that answer the user's decision, and run
@@ -72,7 +69,7 @@ area, period, units and scale. Explain the uncertainty in the results.
 Choose grid size and dates for the question and the limits of each model.
 For a future climate, supply a generated or modified EPW. Show its source and method.
 
-## 4. Result dimensions
+## Result dimensions
 
 One value depends on many choices. Classify each once for this app and
 use the same names in data, storage keys and UI. Which SDK inputs each
@@ -110,7 +107,7 @@ Items that can sit on more than one axis; decide from the user stories:
 By default one control changes one dimension. Merge on purpose only (a
 preset such as "Summer night, blinds closed") and label what it sets.
 
-## 5. Ways to organise results
+## Ways to organise results
 
 | Choice | Options | Trade-off |
 |---|---|---|
@@ -130,7 +127,7 @@ Choose by primary user:
 | Risk manager | Site report first, hazards linked to studies |
 | Engineer | Results with inspector, room and surface scope, export |
 
-## 6. Run state
+## Run state
 
 Runs move `draft → queued → running → done | failed | cancelled`.
 Save the model revision, design, weather file, time window and analysis
@@ -142,7 +139,7 @@ also check [the layer status](saved-city.md#import-a-finished-run).
 An optional estimate can show the cost to update missing or outdated results. Show a missing
 result, a failed run and a zero value separately.
 
-## 7. Invariants to test
+## Check the controls
 
 Check these actions on a real saved project.
 
@@ -156,7 +153,7 @@ Check these actions on a real saved project.
    arrives in.
 6. Caption, legend and chart name the same study, option, metric and time.
 
-## 8. Before you show the app
+## Before you show the app
 
 - Overlay the inputs on the model and look: placement, scale, height,
   north, context, rooms.
@@ -179,15 +176,24 @@ cannot spend tokens. Use a Worker secret on Cloudflare. Keep local secrets out o
 
 ### Browser drawing
 
-Use the [map app](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/map-grid)
-for MapLibre with the PMTiles protocol and deck.gl `BitmapLayer` with
-nearest sampling. For larger sources use `TileLayer` or `Tile3DLayer`.
-Use the [three.js viewer](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/facades-3d)
-for one mesh with shader `texelFetch`. A reported test drew 217,083 cells
-on 10,031 surfaces in 2.7 s. Reuse matching layouts and swap values.
-For 3D Tiles use NASA 3DTilesRendererJS with `PMTilesOverlay` or CesiumJS
-with `CustomShader` on `EXT_structural_metadata`. CesiumJS needs a separate
-PMTiles reader. See [results](results.md#browser-viewers).
+In Vite, exclude `@infrared-city/infrared-sdk` from `optimizeDeps` with
+`optimizeDeps.exclude`. Set `build.target` to `"es2022"`.
+Import `@infrared-city/infrared-sdk/core.wasm?url` as `coreUrl`.
+Call `await initializeCore({ url: new URL(coreUrl, location.href) })`
+before a browser run. See the [TypeScript setup](typescript/reference.md#runtime-and-workers)
+and the [worker entry](#browser).
+
+The [map app](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/map-grid)
+draws a run in MapLibre with a deck.gl `BitmapLayer`. Use nearest sampling.
+The [three.js viewer](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/facades-3d)
+uses one mesh with shader `texelFetch`. Drawing 217,083 cells on 10,031
+surfaces took 2.7 s. Reuse matching layouts and swap values.
+
+For a saved city, select the [layer](saved-city.md#build-your-own-viewer)
+first. A PMTiles protocol or `PMTilesOverlay` alone cannot colour the
+ground values. Decode each WebP and apply the legend. For facades, load
+the 3D Tiles with meshopt support and use a shader on the property
+texture. See the [ground and facade recipes](results.md#saved-value-tiles).
 
 ## Workers
 

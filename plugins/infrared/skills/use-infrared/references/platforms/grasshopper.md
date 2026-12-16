@@ -56,6 +56,13 @@ also work outside Rhino with NumPy.
 
 Use List Access for trees, ground outlines and materials. Keep each outline with its material when you sort or filter.
 
+- For a tree circle, use the centre and twice the radius. Supply the
+  height separately. For a solid, use the height of its bounding box
+  and check the crown width in plan.
+- For each ground patch, use one simple closed polyline. Split a patch
+  around holes first. An outer loop alone fills a courtyard.
+  Give one material for all patches or one per patch.
+
 ## Coordinates
 
 1. Set the site origin at the south-west corner of the polygon bounds.
@@ -66,15 +73,11 @@ Use List Access for trees, ground outlines and materials. Keep each outline with
 2. Use `aoi_polygon` for a rectangular site. Check the [input formats](../inputs.md).
    Draw the layers together to check scale, north and ground level.
 
+## Run
+
+**Prepare the input layers on the UI thread**
+
 Use the same `frame` and `polygon` as the buildings.
-
-- For a tree circle, use the centre and twice the radius. Supply the
-  height separately. For a solid, use the height of its bounding box
-  and check the crown width in plan.
-- For each ground patch, use one simple closed polyline. Split a patch
-  around holes first. An outer loop alone fills a courtyard.
-  Give one material for all patches or one per patch.
-
 Use an XYZ triple for `centre` and a list of XYZ arrays for `outlines`.
 Give the tree height and circle radius in model units. These [site helpers](snippets/rhino_site.py)
 return the [SDK layers](../inputs.md#trees) in longitude and latitude.
@@ -91,8 +94,6 @@ ground = ground_materials(polygon, rings, materials)
 
 Draw the tree crowns and colour the patches by material. Check for gaps
 and overlaps.
-
-## Run
 
 For [models that read these layers](../inputs.md#which-analysis-uses-which-layer),
 pass `vegetation=vegetation` and `ground_materials=ground`. Include both in `inputs["fp"]`.
@@ -125,16 +126,10 @@ the same inputs.
 
 ## Draw results
 
-This display method is not yet tested in a real run.
-Use a `DisplayConduit` and `DrawMeshFalseColors` on an unwelded mesh.
-Check `VertexColors.Count == Vertices.Count`. Cache the mesh and replace the
-colour array for a new run with the same layout. Use one textured quad for
-flat ground. Rhino supports glTF directly. Decode 3D Tiles and PMTiles outside Rhino.
+For ground, follow the [grid guide](../results.md#ground-grids).
+Use the [class legend](../analyses/wind.md#pedestrian-wind-comfort) for wind comfort.
 
-For ground, follow the [grid guide](../results.md).
-Use the [class legend](../analyses/wind.md) for wind comfort.
-
-For walls and roofs, read the [surface buffers](../results.md#facades-and-roofs)
+For walls and roofs, read the [surface buffers](../results.md#render-buffers)
 before you close the client. Keep them for the next draw.
 
 | If you need | Use |
@@ -149,7 +144,7 @@ Use `make_mesh` to copy contiguous arrays in bulk. Check the counts.
 For small models, `colour_mesh` builds the colour list once. Keep the
 vertex order after you assign colours. `Compact()` can change it.
 
-For a ground map, use one rectangle or give the terrain planar texture
+For a ground map, use one textured quad or give the terrain planar texture
 coordinates. Set v = 0 at the south edge. `write_png` flips the rows
 once. A second flip puts the north end of the grid in the south.
 
@@ -163,6 +158,8 @@ This avoids two triangles per cell.
 
 **Preview and bake**
 
+The frame and texture helpers work in Python. The conduit and bake
+steps are not yet tested in Rhino.
 Grasshopper preview shows vertex colours. For textures, use one
 `IRConduit` per component and Rhino's Rendered mode. Empty and disable
 the old conduit before you enable a replacement.
@@ -173,6 +170,14 @@ material per page with `SetBitmapTexture` and `MaterialFromObject`.
 Tag each object with the component ID and variant. On a new bake,
 replace only objects with both tags. Check the return value of `AddMesh`.
 Use the [Rhino output tag](rhino.md#troubleshooting) to exclude baked meshes from the next selection.
+
+**Vertex colour alternative**
+
+`IRConduit` is a `DisplayConduit`. For an item with `(mesh, None)`,
+it calls `DrawMeshFalseColors`.
+Use an unwelded mesh with `VertexColors.Count == Vertices.Count`.
+For a new run with the same layout, keep the mesh and replace the colours.
+Rhino imports glTF directly. Decode 3D Tiles and PMTiles outside Rhino.
 
 ## Check results
 
@@ -208,7 +213,8 @@ Check the ground overlay and the legend. Verify the baked object count and tags.
 
 **If an agent drives Rhino**
 
-Open a model first. Give `rhinocode script` an absolute path.
+Open a model first. Give `rhinocode script` an absolute path. For a missing runtime on macOS, see [Rhino troubleshooting](rhino.md#troubleshooting).
+For a missing runtime on macOS, see [Rhino troubleshooting](rhino.md#troubleshooting).
 Change the canvas on the UI thread. Assign new IDs to copied parameters
 and check their wires. After `SetSource`, refresh the Panels and save
 the `.gh` file in Grasshopper. Rhino's Save command writes the `.3dm`.

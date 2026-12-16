@@ -6,7 +6,7 @@
 
 Use the analysis ID as `analysis_type` or `analysisType`.
 See [site layers](../inputs.md#which-analysis-uses-which-layer), [time windows](../inputs.md#weather-and-time-periods)
-and [results](../results.md). For code see [Python](../python/reference.md) and [TypeScript](../typescript/reference.md).
+and [results](../results.md#rooms-and-points). For code see [Python](../python/reference.md#interior-rooms) and [TypeScript](../typescript/reference.md#interior-rooms).
 
 ## Daylight factor
 
@@ -51,7 +51,7 @@ Use the same frame for neighbours and the room. Include shading from trees, terr
 ### Parameters
 
 Use `DaylightFactorModelRequest`. For one building use `client.analyses.run_and_wait`.
-Use `buildings` on a direct request or pass meshes to the area call. See [gbXML](https://infrared.city/docs/sdk/#gbxml).
+Use `buildings` on a direct request or pass meshes to the area call. See the [Python room and gbXML example](../python/reference.md#interior-rooms).
 
 | Field | Role |
 |---|---|
@@ -63,6 +63,8 @@ Use `buildings` on a direct request or pass meshes to the area call. See [gbXML]
 | `floors` | The storeys to calculate. Not with own sensors |
 | `grid_size`, `analysis_height` | Sensor grid for floors: default 0.5 m and 0.8 m |
 | `context_geometry` | Neighbours that cast shade. Without them the room reads too bright |
+| `ground_geometry` | Terrain or ground meshes that cast shade, by ID |
+| `installations` | Thin, two-sided meshes that block light, such as fins or screens, by ID |
 | `room_reflectances` | `floor`, `walls`, `ceiling`: default 0.2, 0.5, 0.7 |
 | `glazing_transmittance` | For a window without its own factor. Default 0.63 |
 | `window_area` | Overrides the area for internal reflection. Each room uses its own window area by default. The floor estimate without rooms uses 2.0 m² |
@@ -88,7 +90,9 @@ the percentage readings and room tables.
 
 `result.columns.values` gives each sensor value. `result.columns.room` identifies its room.
 In TypeScript, each row in `result.rooms` gives `meanDf`, `medianDf`, `minDf`, `maxDf`
-and `areaPctDfGe2` (area at 2 % or more). Each group in `result.groups` has `meanDf`.
+and `areaPctDfGe2` (area at 2 % or more). Read `windowArea` and `floorArea` in m².
+The `irc` field gives the internally reflected component of the daylight factor, or `null`.
+Each group in `result.groups` has `meanDf`.
 For a saved city, use `await project.rooms("daylight-factor")`.
 
 ### How to read
@@ -166,7 +170,10 @@ Under `energy_settings` use finite values.
 
 - Use non-negative U-values. Interior U-values must be positive. Glazing `shgc` and `frame_fraction` are 0 to 1. The frame and glass U-values use W/(m² K).
 - Set `thermal_bridge_surcharge` in W/(m² K), minimum 0, default 0.05. Use `ground_level_z` in metres (default 0, tolerance 0.5 m) for ground contact. `ground_albedo` is 0 to 1, default 0.2.
-- Use `material` and `roof_material` for solar absorptance. An unknown construction class becomes medium.
+- In Python `EnergySettings`, use `material` and `roof_material` for wall and roof solar absorptance.
+  For a roof on a mesh, use `roof_material` on a Python `DotBimMesh`, `roof-material` in a Python mesh dictionary
+  and `roofMaterial` in TypeScript.
+- The model uses `medium` for an unknown construction class.
 - Ventilation and infiltration rates cannot be negative. With `n50`, infiltration depends on wind and stack effect. Recovery acts on ventilation only.
 - Keep `energy_operation`, `energy_schedules` and `zoning` at the top level. Continuous operation is the default. Intermittent operation needs `days` and `hours` with `0 <= start < end <= 24` in local legal time. Only duration counts.
 - Apply operation first. Omitted schedules keep constants. Use 24 entries (hours 0–23) or `weekdays` and `weekend` lists. Null means off.

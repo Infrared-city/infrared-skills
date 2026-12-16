@@ -38,11 +38,12 @@ A [saved city](references/saved-city.md) keeps design variants and updates the t
 Get a key and check tokens on the [platform](https://platform.infrared.city/dashboard?tab=subscription).
 Set `INFRARED_API_KEY` in the process that runs the SDK.
 Keep it out of browsers and logs. Anyone with the key can spend tokens.
-The default endpoint is production. Set `INFRARED_BASE_URL` only if Infrared supplies another endpoint.
+The default API base URL is `https://api.infrared.city/v2`.
+If Infrared supplies another endpoint, set `INFRARED_BASE_URL` to that exact URL.
+Do not add `/v2` to a custom root.
 
 ### Preview install
 
-<!-- Remove this block at release. -->
 Use the SDK 1.3 preview in your project environment. Choose one package.
 For npm, set `GITHUB_TOKEN` with package read access. Put these literal lines in the project `.npmrc`.
 
@@ -55,9 +56,11 @@ For npm, set `GITHUB_TOKEN` with package read access. Put these literal lines in
 # Python 3.9+ with optional public data
 python -m pip install --pre -i https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ "infrared-sdk[geodata]==1.3.0rc4"
 # Or use uv in an environment without pip
-uv pip install --index https://test.pypi.org/simple/ "infrared-sdk[geodata]==1.3.0rc4"
+uv pip install --index https://test.pypi.org/simple/ --index https://pypi.org/simple/ --index-strategy unsafe-best-match "infrared-sdk[geodata]==1.3.0rc4"
 # Node.js 18+ (npm init -y in an empty project)
 npm install @infrared-city/infrared-sdk@1.3.0-next.4
+# For public buildings and other Parquet data
+npm install hyparquet hyparquet-compressors
 ```
 
 Check the installed package in the host with `python -m pip show infrared-sdk`
@@ -87,17 +90,30 @@ Beta and experimental models can change in a minor release.
 
 | Task | Read |
 |---|---|
-| Run a first example | [Python](references/python/quickstart.md) or [TypeScript](references/typescript/quickstart.md) |
-| Copy code by task | [Python reference](references/python/reference.md) or [TypeScript reference](references/typescript/reference.md) |
-| Choose data and check a model | [Inputs](references/inputs.md), [layer table](references/inputs.md#which-analysis-uses-which-layer), [LiDAR](references/inputs.md#lidar), [terrain](references/inputs.md#terrain-and-far-context) |
+| Run a first example | [Python](references/python/quickstart.md#client) or [TypeScript](references/typescript/quickstart.md#client) |
+| Find code by task | [Python reference](references/python/reference.md#contents) or [TypeScript reference](references/typescript/reference.md#contents) |
+| Choose data | [Sources](references/inputs.md#data-sources), [layer table](references/inputs.md#which-analysis-uses-which-layer), [LiDAR](references/inputs.md#lidar), [terrain](references/inputs.md#terrain-and-far-context) |
+| Check the CRS or reproject a site | [Coordinates](references/inputs.md#coordinates-and-crs), [GIS and CAD](references/inputs.md#convert-gis-and-cad-data) |
+| Find mesh errors or dark facades | [Mesh checks](references/inputs.md#buildings-and-mesh-checks), [overlapping solids](references/inputs.md#how-sensors-and-solids-interact) |
+| Upload GeoJSON or OBJ in a browser | [Platform browser uploads](references/inputs.md#platform-browser-uploads) |
 | Choose sensors or weather | [Sensors](references/inputs.md#sensors), [weather and time](references/inputs.md#weather-and-time-periods) |
-| Plan a run, limit tokens or recover jobs | [SDK overview](references/sdk-overview.md), [warnings](references/sdk-overview.md#warnings) |
-| Draw a map or a 3D model | [Results](references/results.md) |
-| Compare options | [Design variants](references/inputs.md#design-variants), [compare results](references/results.md#compare-designs), [saved city](references/saved-city.md) |
-| Build an app | [Architecture patterns](references/architecture-patterns.md) |
-| Add results to a host | [iTwin](references/platforms/itwin.md), [Revit with Dynamo](references/platforms/revit-dynamo.md), [Grasshopper](references/platforms/grasshopper.md), [Rhino](references/platforms/rhino.md), [SketchUp](references/platforms/sketchup.md), [Blender](references/platforms/blender.md) |
-| Share a report or build a viewer | [Reports and access](references/saved-city.md#create-a-report-page), [viewer](references/saved-city.md#build-your-own-viewer) |
-| Upload files in a browser | [Platform upload guide](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/sample-data/platform-upload) |
+| Plan a run or limit tokens | [Choose a call](references/sdk-overview.md#choose-a-call), [estimates and limits](references/sdk-overview.md#estimates-and-limits) |
+| Receive webhooks | [Events](references/sdk-overview.md#webhooks), [Python](references/python/reference.md#webhooks), [TypeScript](references/typescript/reference.md#webhooks) |
+| Handle errors and retries | [Recovery](references/sdk-overview.md#errors-and-recovery), [resume jobs](references/sdk-overview.md#save-and-resume), [warnings](references/sdk-overview.md#warnings) |
+| Draw ground, facade or room results | [Ground grids](references/results.md#ground-grids), [render buffers](references/results.md#render-buffers), [rooms](references/results.md#rooms-and-points) |
+| Draw results in iTwin | [Setup](references/platforms/itwin.md#setup), [draw results](references/platforms/itwin.md#draw-results), [check results](references/platforms/itwin.md#check-results) |
+| Draw results in Revit with Dynamo | [Setup](references/platforms/revit-dynamo.md#setup), [draw results](references/platforms/revit-dynamo.md#draw-results), [check results](references/platforms/revit-dynamo.md#check-results) |
+| Draw results in Grasshopper | [Setup](references/platforms/grasshopper.md#setup), [draw results](references/platforms/grasshopper.md#draw-results), [check results](references/platforms/grasshopper.md#check-results) |
+| Draw results in Rhino | [Setup](references/platforms/rhino.md#setup), [draw results](references/platforms/rhino.md#draw-results), [check results](references/platforms/rhino.md#check-results) |
+| Draw results in SketchUp | [Setup](references/platforms/sketchup.md#setup), [draw results](references/platforms/sketchup.md#draw-results), [check results](references/platforms/sketchup.md#check-results) |
+| Draw results in Blender | [Setup](references/platforms/blender.md#setup), [draw results](references/platforms/blender.md#draw-results), [check results](references/platforms/blender.md#check-results) |
+| Export GeoTIFF, PNG or GLB | [Run results](references/results.md#export), [saved layers](references/saved-city.md#read-and-export) |
+| Set colours and legends | [Shared scales](references/results.md#legends-and-colour-scales), [saved legends](references/saved-city.md#read-the-legend) |
+| Compare options | [Design variants](references/inputs.md#design-variants), [compare maps](references/results.md#compare-designs), [compare sub-areas](references/saved-city.md#compare-sub-areas) |
+| Save or edit a city | [Build](references/saved-city.md#build-the-city), [edit](references/saved-city.md#edit-a-design), [recover](references/saved-city.md#recover-a-save) |
+| Import a run with `take_over` or `takeOver` | [Import a finished run](references/saved-city.md#import-a-finished-run) |
+| Build an app | [Workflow](references/architecture-patterns.md#workflow), [backend and proxy](references/architecture-patterns.md#choose-where-to-run-the-sdk), [browser setup](references/architecture-patterns.md#browser-drawing) |
+| Share a report or build a viewer | [Reports](references/saved-city.md#create-a-report-page), [access](references/saved-city.md#give-read-access), [viewer](references/saved-city.md#build-your-own-viewer) |
 
 Draw the inputs together. Check the site, units, north, heights, layers and time.
 After the run, read the warnings. Check the map against the model before you report numbers.

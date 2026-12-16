@@ -2,24 +2,34 @@
 
 ## Contents
 
-- [Data sources](#data-sources) · [Which analysis uses which layer](#which-analysis-uses-which-layer) · [Coordinates and CRS](#coordinates-and-crs)
+- [Data sources](#data-sources) · [Browser uploads](#platform-browser-uploads) · [Which analysis uses which layer](#which-analysis-uses-which-layer) · [Coordinates and CRS](#coordinates-and-crs)
 - [Buildings and mesh checks](#buildings-and-mesh-checks) · [Trees](#trees) · [Ground materials](#ground-materials)
 - [Installations](#installations) · [Terrain and far context](#terrain-and-far-context) · [LiDAR](#lidar)
 - [Sensors](#sensors) · [Weather and time periods](#weather-and-time-periods) · [Design variants](#design-variants)
 
 ## Data sources
 
-Start with the model the user has, such as BIM, Rhino, IFC or GeoJSON. Use public buildings, trees and ground from Overture or city data to fill gaps. Keep the original object IDs. Record the source, estimated heights and any assumptions about rooms, slabs or location. Separate data collection from conversion. Map each real object to its SDK layer. Check the [result format](results.md) before you choose how to store or display it. For a browser upload, use the [platform formats](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/sample-data/platform-upload).
+Start with the model the user has, such as BIM, Rhino, IFC or GeoJSON. Use public buildings, trees and ground from Overture or city data to fill gaps. Keep the original object IDs. Record the source, estimated heights and any assumptions about rooms, slabs or location. Separate data collection from conversion. Map each real object to its SDK layer. Check the [result format](results.md) before you choose how to store or display it.
 
 Public data can extend to tile edges. A ground polygon can include z. Check tree sizes. To use measured values in a saved city, set `height` and `crownDiameter` in [tree properties](saved-city.md#edit-a-design).
 
-Fetch layers with `infrared-sdk[geodata]`. Record whether heights come from surveys or estimates. Pass the full building result to `update` or an area run to keep its `.origin`. Combine bare maps only in the same frame. Use the keys of `.buildings` for IDs. In Python, use `.total_buildings` for the count. `len(area)` fails.
+In Python, install `infrared-sdk[geodata]`. For Parquet data in TypeScript, install `hyparquet` and `hyparquet-compressors`. Record whether heights come from surveys or estimates. Pass the full building result to `update` or an area run to keep its `.origin`. Combine bare maps only in the same frame. Use the keys of `.buildings` for IDs. In Python, use `.total_buildings` for the count. `len(area)` fails.
 
 | Python `get_area` result | TypeScript call | Data | Count (Python / TypeScript) |
 |---|---|---|---|
 | `AreaBuildings` | `buildings.getBuildingsInArea` | `.buildings` (ID to mesh) | `.total_buildings` / `.totalBuildings` |
 | `AreaVegetation` | `vegetation.getArea` | `.features` | `.total_trees` / `.totalTrees` |
 | `AreaGroundMaterials` | `groundMaterials.getArea` | `.layers` | `.total_features` / `.totalFeatures` |
+
+### Platform browser uploads
+
+Use the [sample files](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/sample-data/platform-upload#prepare-geojson) to check a browser import.
+
+- **Buildings.** Remove `material` and `surface` from building polygons. A non-empty material tag sends a polygon to ground. The importer checks `surface` if `material` is absent. It limits heights to 3–200 m and uses 10 m if it cannot find a height.
+- **Trees.** Use one GeoJSON Point per tree. The importer skips MultiPoint. Supply `height` of 1–30 m and `crownDiameter` of 1–20 m. If either is missing or out of range, the browser sets both to 8 m and 5 m. The [SDK defaults](#trees) are 6 m and 4 m.
+- **OBJ.** In **Review model**, set **Units** first. A unit change restarts classification. Check the up axis, scale and groups before you apply the model.
+- **Size.** Keep each file within 40 MB. A GeoJSON upload can contain up to 100,000 building polygons. The importer keeps up to 10,000 trees and 10,000 ground polygons. Check the counts after it splits MultiPolygons.
+- **Site.** Check the analysis boundary against 6 km² and 128 non-empty tiles. An uploaded site can exceed the area guide and trigger a warning. A run above the tile limit fails.
 
 ## Which analysis uses which layer
 
@@ -29,13 +39,13 @@ Check this table before you change a design. A layer can have no effect without 
 |---|---|---|---|---|---|
 | `buildings` | Yes | Yes | Yes | Yes | Yes (clipped at 100 m) |
 | facade `material` | Yes | Yes | Not read | Facade and roof sensors only | Not read |
-| `roof-material` | See [physics levels](analyses/heat.md#parameters) | Yes | Not read | Surface sensors only | Not read |
-| `vegetation` (trees) | Yes | Yes | Yes | Yes | Obstacles in area runs |
+| `roof-material` | See [physics levels](analyses/heat.md#thermal-comfort-index) | Yes | Not read | Surface sensors only | Not read |
+| `vegetation` (trees) | Yes | Yes | Yes | Yes | Fixed boxes at tree positions for both models |
 | `ground_materials` | Yes (albedo, `irrigated`, `soil-moisture`, `dt-max`) | Yes (reflectance) | Not read | Not read | Not read |
 | `installations` (shape) | Yes, shade | Yes, shade | Yes, shade | Yes, shade | Dropped with warning (`INSTALLATIONS_NOT_SUPPORTED`) |
 | installation `transmittance` | Yes | Yes | Not read (opaque) | Yes | Not read |
 | installation `pv` preset | Shade like an opaque piece | Shade + `pv_yield` | Shade | Shade | Not read |
-| `physics` | [Thermal levels](analyses/heat.md#parameters) | not a field | not a field | not a field | not a field |
+| `physics` | [Thermal levels](analyses/heat.md#thermal-comfort-index) | not a field | not a field | not a field | not a field |
 
 | Analysis | Buildings and materials | Trees and ground | Installations | Terrain and context |
 |---|---|---|---|---|
@@ -57,7 +67,7 @@ Use WGS84 GeoJSON (RFC 7946). Check longitude first. Small projected coordinates
 | `vegetation` | One GeoJSON Point Feature per ID | WGS84 `[lon, lat]` |
 | `ground_materials` | One GeoJSON FeatureCollection per material | WGS84 `[lon, lat]` |
 
-A swapped axis or a model in centimetres can still produce a plausible map. Draw the layers together. Check x east, y north and z up. [Reproject GIS data](#convert-gis-and-cad-data) before you make the meshes. Local mesh coordinates need to stay below 100,000 m in magnitude.
+A swapped axis or a model in centimetres can still produce a plausible map. Draw the layers together. Check x east, y north and z up. [Reproject GIS data](#convert-gis-and-cad-data) before you make the meshes. For binary geometry, each tile-local coordinate must be finite and have an absolute value below 100,000 m after conversion to float32.
 
 - `run_area*` moves the run-frame geometry into each tile for you. Keep your vertices in the run frame.
 - Own sensor points and interior geometry use their own local frame. See [sensors](#sensors) and [rooms](analyses/interior.md).
@@ -128,9 +138,9 @@ It does **not** check:
 
 For a footprint with a positive height, use [Python extrusion](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/python-fastapi/README.md#convert-gis-data-and-extrude-a-footprint). Close one simple ring. Check crossings and repeated vertices. Triangulate concave roofs and floors with constrained Delaunay triangles. Face the roof up, the floor down and walls out. Use two triangles per wall edge. For holes or multiple footprints, use the [cookbook helper](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/python-fastapi/geometry.py).
 
-Give each building its own closed mesh with a bottom face. The wire key is `geometries`. An open shell can pass with `BUILDING_SHELL_NOT_CLOSED`. Check that the coordinates and indices are flat lists. Overlapping copies of the same building can give [zero values on facades](#buildings-and-mesh-checks). For OBJ and glTF, round coordinates before calling `clean_mesh` to join nearly equal vertices. For example, round to centimetres. Clean each building separately.
+Give each building its own closed mesh with a bottom face. The wire key is `geometries`. An open shell can pass with `BUILDING_SHELL_NOT_CLOSED`. Check that the coordinates and indices are flat lists. Overlapping copies of the same building can give [zero values on facades](#how-sensors-and-solids-interact). For OBJ and glTF, round coordinates before calling `clean_mesh` to join nearly equal vertices. For example, round to centimetres. Clean each building separately.
 
-`clean_mesh` joins exact matches, removes bad triangles and corrects winding. Read its report.
+In Python, import `clean_mesh` with `from infrared_sdk.geometry import clean_mesh`. It joins exact matches, removes bad triangles and corrects winding. Read its report.
 
 ### How sensors and solids interact
 
@@ -141,21 +151,21 @@ Give each building its own closed mesh with a bottom face. The wire key is `geom
 
 Overlapping solids give large faces at 0. The causes below are the usual ones.
 
-### 1. Duplicate envelopes
+### Duplicate envelopes
 
 Do not send a coarse block of a building together with its detailed mesh. A coarse block is, for example, an LoD1 box or a footprint extruded to a default height. The block fills the volume of the detailed building, and the detailed facades read 0.
 
 Inspect the overlapping solids. Keep a podium if it has no detailed model.
 
-### 2. Hole filling of open meshes
+### Hole filling of open meshes
 
 Inspect each opening in plan and section. A non-planar edge can cross a facade when you close it with a flat floor. Repair the boundary before you add a face.
 
-### 3. Extending buildings down to the terrain (pedestal)
+### Extending buildings down to the terrain (pedestal)
 
 `terrain_alignment="as-is"` does not extend a building down to the terrain. If you add a pedestal yourself, add it only over open ground. A tower that starts on top of a podium must not get walls down through the podium. Those walls are inside the podium and read 0. See [terrain alignment](#alignment).
 
-### 4. Double shells in source meshes
+### Double shells in source meshes
 
 City models (for example LoD2 or LoD3 towers) can contain a second, overlapping outer shell around slots, fins or balconies. The faces of the inner shell are inside the solid. Their sensors read 0 (correct for that mesh), or the SDK culls them.
 
@@ -188,7 +198,10 @@ If a feature sets both `irrigated` and `soil-moisture`, the moisture value wins.
 
 ![Shade and light through installations](images/installations-section.svg)
 
-The SDK has no canopy or PV object. An installation is a thin two-sided mesh in `installations` (metres, building frame) with an optional `material`: `{"version": 1, "preset": ...}` plus `transmittance` 0–1 for sails and meshes (0 is opaque), or `pv-efficiency` 0–0.4 for panels. Installation presets include `shade-sail-light`, `shade-sail-dark`, `shade-mesh`, `pv`, `metal`, `wood`, `glass`, `green-climbing`. A roof-only preset such as `light-roof` on a facade gives `MATERIAL_ROOF_PRESET_ON_FACADE`.
+Give each installation as a thin mesh in `installations`. Use metres in the building frame.
+For a sail, use triangles that face in both directions. For a [PV panel](analyses/sun-and-solar.md#solar-radiation), one face is sufficient. The model samples both sides.
+To specify a material, set `material` to `{"version": 1, "preset": ...}`.
+Add `transmittance` from 0 to 1 for sails and meshes (0 is opaque), or `pv-efficiency` from 0 to 0.4 for panels. Installation presets include `shade-sail-light`, `shade-sail-dark`, `shade-mesh`, `pv`, `metal`, `wood`, `glass`, `green-climbing`. A roof-only preset such as `light-roof` on a facade gives `MATERIAL_ROOF_PRESET_ON_FACADE`.
 
 ### How installations affect each analysis
 
@@ -203,7 +216,7 @@ If you omit `transmittance`, the preset sets the share of light that passes thro
 | Daylight factor and energy balance | All pieces are opaque and shade the rooms. |
 | Wind speed and pedestrian wind comfort | The SDK removes installations and warns `INSTALLATIONS_NOT_SUPPORTED`. |
 
-- Solar radiation reports `pv_yield` (TS `pvYield`): the yield of each `pv` installation by id and side (`front`, `back`). It is empty when no installation uses the `pv` preset.
+- Solar radiation reports `pv_yield` (TS `pvYield`): the yield of each `pv` installation by id and side (`front`, `back`). The field can be absent if no installation uses the `pv` preset.
 - Give installations in one place: on the call, in layers, or on the request. Two places are refused.
 
 ## Terrain and far context
@@ -355,7 +368,7 @@ A window across the new year is **one** `TimePeriod`: `start_month=12 ... end_mo
 
 - Use the same `TimePeriod` for the weather filter and for the request.
 - An hour range across midnight (`start_hour` greater than `end_hour`, for example 22 to 6) is refused before the run for solar radiation, direct sun hours, daylight availability, UTCI and TCS. `TimePeriod` accepts it at construction, so check the hours yourself before you run. Use two requests (for example 22 to 23 and 0 to 6) or one range inside a day. A weather-only selection (for example for pedestrian wind comfort) accepts it.
-- Direct sun hours on the ground: keep the hours inside daylight ([sun hours](analyses/sun-and-solar.md#direct-sun-hours)).
+- Only hours with the sun above the horizon can count toward direct sun hours ([sun hours](analyses/sun-and-solar.md#direct-sun-hours)).
 - `TimePeriod` is frozen. Build a new one to change it.
 - Impossible dates (31 April, 30 February) raise at construction. A window across the new year is valid. 29 February is accepted.
 - A gap in your EPW inside the window is an error before you pay. Supply the missing readings before the run.
@@ -364,6 +377,9 @@ A window across the new year is **one** `TimePeriod`: `start_month=12 ... end_mo
 
 Field names are Python (`snake_case`). TypeScript uses camelCase where the SDK types the field (`warmUpDays`, `contextReachM`, `energySettings: { uValues: { extWall } }`); some Python fields have no typed TypeScript name yet, so check the TypeScript source before you use one. Material keys are kebab-case keys of a plain object in both SDKs (`"rho-solar"`, `"pv-efficiency"`).
 
-Keep the original model and name each variant. Keep the polygon, station, time and sensor positions fixed. Change one input at a time. To test a sail, add only `installations` to the second run. Draw each layer beside its source. Check scale, north, heights, tree diameters and patch boundaries. For UTCI, `standard` ignores roof material. With `light-paint` the model includes a cooler wall but omits sunlight reflected onto people. Check the [physics tier](analyses/heat.md#parameters) and [panel yield](analyses/sun-and-solar.md#solar-radiation).
+1. Keep the original model. Give each [saved variant](saved-city.md#edit-a-design) a name. Keep the polygon, station, time and sensor positions fixed.
+2. Change one input at a time. To test a sail, add only `installations` to the second run. For trees, check the [layer table](#which-analysis-uses-which-layer). A change in crown size has no effect on wind.
+3. Draw each layer beside its source. Check scale, north, heights, tree diameters and patch boundaries.
+4. Check whether the analysis uses the changed property. For UTCI, `standard` ignores roof material. With `light-paint` the model includes a cooler wall but omits sunlight reflected onto people. Check the [physics tier](analyses/heat.md#thermal-comfort-index) and [panel yield](analyses/sun-and-solar.md#solar-radiation).
 
 See the [Python](python/reference.md#design-variants) and [TypeScript](typescript/reference.md#design-variants) examples. Check warnings for ignored changes. [Compare the maps](results.md#compare-designs) before you report a difference.

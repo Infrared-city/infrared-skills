@@ -24,6 +24,14 @@ the key with `npx wrangler secret put INFRARED_API_KEY`.
 
 ## What the Worker does
 
+The default base URL is `https://api.infrared.city/v2`. To use another
+endpoint, set `INFRARED_BASE_URL` in the Worker variables or in local
+`.dev.vars`. For Vite, set it in the server environment. Use the complete
+URL that Infrared gives you. Leave off `/v2` if the URL has no version.
+Only the public pricing route removes a final version segment.
+Keep `fetch_redirect_error` in the Worker flags so the relay can reject
+redirects when it reads a result.
+
 | Path | Goes to | Notes |
 |---|---|---|
 | `/api/ir/billing/pricing` | `https://api.infrared.city/billing/pricing` | Public price list. No key. |
@@ -76,7 +84,7 @@ layers decide who gets through:
 
 ## Server example
 
-The [Worker proxy](src/proxy.ts) uses the production API.
+The [Worker proxy](src/proxy.ts) uses the production API by default.
 The following example runs the SDK on a Node server.
 
 Give the handler a verified session or `null`.

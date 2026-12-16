@@ -14,7 +14,7 @@ an hourly heat-wave profile.
 
 - [Ground grids](#ground-grids) · [Masks and zeros](#masks-and-zeros) · [Legends and colour scales](#legends-and-colour-scales)
 - [Facades and roofs](#facades-and-roofs) · [Render buffers](#render-buffers) · [Rooms and points](#rooms-and-points)
-- [Browser viewers](#browser-viewers) · [Export](#export) · [Compare designs](#compare-designs)
+- [Browser viewers](#browser-viewers) · [Saved tiles](#saved-value-tiles) · [Export](#export) · [Compare designs](#compare-designs)
 
 ## Ground grids
 
@@ -90,7 +90,7 @@ Never average or interpolate class codes.
 | Solar radiation | Choose one range for the study period in kWh/m². |
 
 The display scale does not limit the input wind speed. See
-[wind inputs](analyses/wind.md#parameters).
+[wind inputs](analyses/wind.md#wind-speed).
 For a [difference map](#compare-designs), use a separate
 scale with zero at the centre.
 
@@ -115,7 +115,9 @@ The cell corners are the centre `+/- 0.5 * grid_size` along each axis.
 Reading `origin` as a corner puts every surface half a cell off, about 1.4 m diagonal at the
 default 2 m grid. The error is uniform, so it looks fine.
 
-In TypeScript, read `SurfaceColumns` with `surfaceValuesF32` and `surfaceHasValue`.
+In TypeScript, get the ID with `surfaceId(columns, row)`. The `ids` string
+holds all IDs together. Read values with `surfaceValuesF32(columns)` and
+check each cell with `surfaceHasValue(columns, cell)`.
 The legacy `vertexValues` requires removed cell triangles and throws on current results.
 When a flow mixes result types, check `SurfaceAnalysisResult` or the
 TypeScript `surface-columns` kind before reading columns.
@@ -141,11 +143,17 @@ On roofs or ground, you can discard missing cells over other valid readings.
 
 `columns.render_buffers()` (TypeScript: `surfaceRenderBuffers(columns)`) gives a few flat arrays
 for deck.gl, three.js or WebGL: outline triangles in cell units, `frames`, `dims`, one value for each
-cell, a validity mask, an `anchor` for the model transform, and `valueMin` and `valueMax`.
+cell, a validity mask and an `anchor` for the model transform.
+Python returns `value_min`, `value_max` and `any_valid`. The
+`SurfaceRenderBuffers.from_kernel` class method builds this result.
+TypeScript returns `valueMin`, `valueMax` and `anyValid`. If no cell is
+valid, both limits are zero.
 The shader finds the cell from the outline point. No mesh for each cell.
 
 - Check the **validity mask**. Zero can be a real value.
 - Draw both faces of every frame.
+- In TypeScript, treat `buffers.outline` and `buffers.outlineOffsets` as read-only. Without a separate layout they are the arrays from `columns`. Copy them with `.slice()` before you edit them or transfer them to a worker.
+- Save any layout bytes before you call `layout.free()` on each TypeScript `FacadeLayout`. Use a `finally` block to release the WebAssembly memory.
 - Keep one run to one site so the corners stay accurate.
 - Save the layout (frames and outline) once for each geometry (`FacadeLayout.to_bytes`) and the values
   for each run (`columns.to_bytes`). Rejoin with `attach_values`, which refuses a mismatch.
@@ -167,8 +175,9 @@ triangle can cover many cells, so vertex colours alone lose detail.
 A surface quad starts at `origin - (u + v) * grid_size / 2` and ends at
 `origin + u * (nu - 0.5) * grid_size + v * (nv - 0.5) * grid_size`.
 Pack surfaces into an atlas. Use separate channels for value and validity.
-For a positive scale starting at zero, R can hold `value / value_max`
-and G can hold 1 for valid cells. Set both to zero for missing cells.
+For a custom two-channel texture, store the value in R and a validity
+flag in G. Skip the value if G is zero. A valid zero has G = 1.
+For saved tiles, use the [tile encoding](#saved-value-tiles) instead.
 Clip to the outline, repeat the edge texels in a one-texel border and
 sample the nearest cell. Keep the original values for picks and export.
 
@@ -192,11 +201,41 @@ See [interior results](analyses/interior.md).
 
 ## Browser viewers
 
-- For one mesh in three.js use a shader with `texelFetch` for each array. A reported test drew 217,083 cells on 10,031 surfaces in 2.7 s.
-- For a saved city, use [the store format](saved-city.md#build-your-own-viewer). NASA 3DTilesRendererJS can load 3D Tiles with `PMTilesOverlay` for maps.
-- CesiumJS supports 3D Tiles and `CustomShader` with `EXT_structural_metadata`. It needs a separate PMTiles reader.
-- Use deck.gl `BitmapLayer` with nearest filtering for one ground map, `TileLayer` for map tiles and `Tile3DLayer` for 3D Tiles. MapLibre can use the PMTiles protocol.
-- See [app architecture](architecture-patterns.md) for workers and access.
+For a local model with z up, set `camera.up.set(0, 0, 1)` before you
+create `OrbitControls`. Set `polygonOffset` on the context material to
+draw it behind the results. This prevents flicker on coincident faces.
+
+In a three.js GLSL3 `ShaderMaterial`, declare `out vec4 fragColor;` in
+the fragment shader and write to it. Use `texelFetch` for exact cell reads.
+A float32 attribute can hold an integer cell index exactly through 2²⁴
+(16,777,216). Split larger meshes into blocks with local indices or use
+integer attributes. One mesh with 217,083 cells on 10,031 surfaces
+took 2.7 s to draw.
+
+### Saved value tiles
+
+Start with the [variant and layer](saved-city.md#build-your-own-viewer).
+The store holds values. Apply the legend in the viewer.
+
+**Ground in MapLibre**
+
+1. In an `addProtocol` handler, open each PMTiles archive in the ground index. Select the archive whose header covers the requested zoom. Call `getZxy(z, x, y)`.
+2. Decode the lossless WebP without colour conversion or alpha premultiplication. Read R and G as bytes. For `value_u16_webp`, use `code = 256 * R + G` (65535 means no data). For `value_u8_webp`, use R (255 means no data).
+3. Read `lo`, `step` and `nodata.code` from `facts.values`. Make missing pixels transparent. For each valid pixel, use `value = lo + step * code`. Apply [the legend](saved-city.md#read-the-legend) and return a PNG. Set `raster-resampling` to `nearest`.
+
+For deck.gl use `BitmapLayer` for one image or `TileLayer` for tiles.
+Use nearest sampling. A `PMTilesOverlay` can display a map on 3D Tiles.
+It needs the same decode and colour steps for these value tiles.
+
+**Facades in three.js**
+
+1. Open the 3D Tiles 1.1 tileset with `TilesRenderer` from `3d-tiles-renderer`. Register `new GLTFExtensionsPlugin({ meshoptDecoder: MeshoptDecoder })` for the compressed GLB meshes.
+2. On `load-model`, read each mesh's `userData.structuralMetadata.textures`. Use the `EXT_structural_metadata` property texture indices for the value and mask. Use nearest sampling, no colour conversion and no mipmaps.
+3. In the shader, check `no_value` and the missing code. For raw PNG bytes, use R for 8 bits or `256 * R + G` for 16 bits. Apply the same scale and legend as for ground. If a reader returns the physical `value`, do not scale it again.
+
+CesiumJS can use a `CustomShader` on the metadata. It needs a separate
+PMTiles reader. For deck.gl, use `Tile3DLayer` with a decoder for the
+value texture. See [browser setup](architecture-patterns.md#browser-drawing).
 
 ## Export
 

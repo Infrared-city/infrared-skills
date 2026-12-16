@@ -8,11 +8,13 @@
 export interface ProxyEnv {
   /** The Infrared API key. A secret: `wrangler secret put INFRARED_API_KEY`. */
   INFRARED_API_KEY: string;
+  /** Complete API base URL supplied by the server operator. */
+  INFRARED_BASE_URL?: string;
   /** Comma-separated extra origins that may call the proxy (the page's own origin always may). */
   ALLOWED_ORIGINS?: string;
 }
 
-const API_ROOT = "https://api.infrared.city";
+const DEFAULT_BASE_URL = "https://api.infrared.city/v2";
 const PRICING = "/billing/pricing";
 const API_PREFIX = "/api/ir/";
 const RELAY_PREFIX = "/api/results/";
@@ -20,7 +22,7 @@ const RELAY_PREFIX = "/api/results/";
  * The only API routes the proxy forwards: the calls the TypeScript SDK makes for
  * area runs, surface (facade) runs and preview. Every other path (account, keys,
  * billing history, ...) gets 403, so a visitor cannot use your key for them.
- * Paths are relative to /v2. Ids and analysis names are plain [A-Za-z0-9_-] only.
+ * Paths are relative to the API base URL. Ids and analysis names are plain [A-Za-z0-9_-] only.
  */
 const ID = "[A-Za-z0-9_-]+";
 const RESULT_PATH = new RegExp(`^/async/jobs/(${ID})/results$`);
@@ -68,13 +70,17 @@ export async function handleProxy(request: Request, env: ProxyEnv): Promise<Resp
   if (origin && !allowed.has(origin)) return json(403, "origin not allowed");
   if (request.method !== "GET" && request.method !== "HEAD" && !origin) return json(403, "missing Origin");
 
+  const baseUrl = (env.INFRARED_BASE_URL?.trim() || DEFAULT_BASE_URL).replace(/\/+$/, "");
   if (isApi) {
     // 2. Route allowlist: forward only the calls the SDK makes. Without it, any
     //    visitor could call every API route as you (the key owner).
     const path = `/${url.pathname.slice(API_PREFIX.length)}`;
     if (!isAllowedRoute(request.method, path)) return json(403, "route not allowed");
     // Pricing is public. It uses the API root and needs no credentials.
-    if (path === PRICING) return fetch(API_ROOT + PRICING, { method: request.method });
+    if (path === PRICING) {
+      const root = baseUrl.replace(/\/v\d+$/, "");
+      return fetch(root + PRICING, { method: request.method });
+    }
     if (!env.INFRARED_API_KEY) return json(500, "INFRARED_API_KEY is not set on the proxy");
     const result = RESULT_PATH.exec(path);
     if (result) {
@@ -82,7 +88,7 @@ export async function handleProxy(request: Request, env: ProxyEnv): Promise<Resp
         headers: { Link: `<${RELAY_ORIGIN}${RELAY_PREFIX}${result[1]}>; rel="results"`, "Cache-Control": "no-store" },
       });
     }
-    const target = `${API_ROOT}/v2${path}${url.search}`;
+    const target = `${baseUrl}${path}${url.search}`;
     const headers = new Headers(request.headers);
     for (const h of ["host", "cookie", "authorization", "origin", "referer"]) headers.delete(h);
     headers.set("X-Api-Key", env.INFRARED_API_KEY);
@@ -101,7 +107,7 @@ export async function handleProxy(request: Request, env: ProxyEnv): Promise<Resp
   const id = url.pathname.slice(RELAY_PREFIX.length);
   if (!new RegExp(`^${ID}$`).test(id)) return json(403, "invalid result ID");
   if (!env.INFRARED_API_KEY) return json(500, "INFRARED_API_KEY is not set on the proxy");
-  const reply = await fetch(`${API_ROOT}/v2/async/jobs/${id}/results`, {
+  const reply = await fetch(`${baseUrl}/async/jobs/${id}/results`, {
     headers: { "X-Api-Key": env.INFRARED_API_KEY }, redirect: "error",
   });
   if (!reply.ok) return reply;

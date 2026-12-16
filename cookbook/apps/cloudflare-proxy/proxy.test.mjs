@@ -33,3 +33,28 @@ test("reject a path in place of an ID and a link outside storage", async (t) => 
   assert.equal((await call("/api/results/example")).status, 502);
   assert.equal(send.mock.callCount(), 1);
 });
+
+for (const [baseUrl, root, pricingRoot] of [
+  [undefined, "https://api.infrared.city/v2", "https://api.infrared.city"],
+  ["https://custom.example/", "https://custom.example", "https://custom.example"],
+  ["https://custom.example/app/v2/", "https://custom.example/app/v2", "https://custom.example/app"],
+]) {
+  test(`route API, pricing and result requests through ${root}`, async (t) => {
+    const send = t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 404 }));
+    const request = (path) => handleProxy(new Request("https://app.example/api/" + path), {
+      ...env, INFRARED_BASE_URL: baseUrl,
+    });
+    await request("ir/async/jobs?ids=example");
+    await request("ir/billing/pricing");
+    await request("results/example");
+    const calls = send.mock.calls.map(({ arguments: args }) => args);
+    assert.deepEqual(calls.map(([url]) => url), [
+      root + "/async/jobs?ids=example",
+      pricingRoot + "/billing/pricing",
+      root + "/async/jobs/example/results",
+    ]);
+    assert.equal(calls[0][1].headers.get("X-Api-Key"), env.INFRARED_API_KEY);
+    assert.equal(calls[1][1].headers, undefined);
+    assert.equal(calls[2][1].redirect, "error");
+  });
+}

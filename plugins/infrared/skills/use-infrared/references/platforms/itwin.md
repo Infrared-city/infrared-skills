@@ -25,6 +25,18 @@ element IDs, units, coordinate frame and changeset with the inputs.
 For each result, store the analysis, cost, unit, legend, tiles and
 bounds. Record why a layer is missing.
 
+- **API keys never go to the frontend, logs, URLs or package.** Anyone
+  who gets a key can use it. Mask secrets in every error before you log
+  it or return it to the frontend. Test with a dummy key.
+- **Sanitise report and SDK HTML with an allow-list.** Scripts can run
+  with the viewer's access. Exclude embedded content, event attributes,
+  script URLs and CSS `url()`.
+- **Undo a partial start.** Serve tiles on loopback with a session token.
+  On startup failure or deactivation, close the server, remove handlers
+  and stop workers. Otherwise they can keep serving data.
+- **Run the type check, tests and lint before every Studio build.**
+  The CLI can write a bundle with type errors.
+
 ## Read the model
 
 Read the open iModel through the backend API. Page this ECSQL query
@@ -53,6 +65,8 @@ ORDER BY g.ECInstanceId
    and mark the entry as unmapped. Keep the element ID for picking.
 5. Clip to the box. Inspect broken ground polygons before you repair them.
 
+- **Use a bare-earth terrain model (DTM).** A surface model (DSM) makes
+  roofs and trees part of the ground.
 - **Neighbours.** For ground analyses, neighbouring buildings go in
   `buildings`, not `context`, or shadows stop at tile edges
   ([terrain and context](../inputs.md#terrain-and-far-context)).
@@ -102,20 +116,6 @@ Use a Node worker in the backend if the SDK cannot start in the renderer.
   `day` and `hour`. See [time windows](../inputs.md#weather-and-time-periods).
 - **Optional token limit.** A wrong time window can spend tokens. For a saved city, `await project.price({ ...inputs, exact: true })` gives `tokens`. Set `maxTokens` if you need a cap.
 
-- **API keys never go to the frontend, logs, URLs or package.** Anyone
-  who gets a key can use it. Mask secrets in every error before you log
-  it or return it to the frontend. Test with a dummy key.
-- **Sanitise report and SDK HTML with an allow-list.** Scripts can run
-  with the viewer's access. Exclude embedded content, event attributes,
-  script URLs and CSS `url()`.
-- **Use a bare-earth terrain model (DTM).** A surface model (DSM) makes
-  roofs and trees part of the ground.
-- **Undo a partial start.** Serve tiles on loopback with a session token.
-  On startup failure or deactivation, close the server, remove handlers
-  and stop workers. Otherwise they can keep serving data.
-- **Run the type check, tests and lint before every Studio build.**
-  The CLI can write a bundle with type errors.
-
 **Save and reopen a project**
 
 - Results belong to the iTwin and iModel; storing the changeset, design
@@ -126,18 +126,18 @@ Use a Node worker in the backend if the SDK cannot start in the renderer.
 
 ## Draw results
 
-- **Ground** results drape on the terrain as an image or tiles. Check the
-  orientation on a known building. See [grid orientation](../results.md#ground-grids).
-- **Facades and roofs** come from the [saved city](../saved-city.md).
-  Check that the renderer supports the tiles. Attach them as a reality model.
+For ground results, draw a textured mesh decoration with depth testing.
+A map overlay can cover the whole iModel, including roofs.
 
-Attach each tileset once per run or layer. Switch visibility when the user
-selects a different hour or scenario. A reality model cannot change colours in place.
-Select by analysis, kind and period. Follow the [layer links](../saved-city.md#build-your-own-viewer).
+For facades and roofs, attach the tileset as a reality model. Select the
+[layer](../saved-city.md#build-your-own-viewer) by analysis, kind and period.
+Attach once per layer key. Keep a count of the views that use the layer.
+Switch visibility when the user selects another hour or scenario.
+Detach the tileset when the last view releases it.
 
 **Ground values**
 
-Use the [grid readers](../results.md) or
+Use the [grid readers](../results.md#ground-grids) or
 [the saved layer](../saved-city.md#build-your-own-viewer).
 XYZ tile rows start in the north. For a drape,
 keep the corners in SW, SE, NE, NW order and check the known building.
@@ -150,8 +150,10 @@ ground footprint. Exclude the fill plane from the mask.
    the same building twice, check for both parent and child tiles.
 2. Check that the renderer supports the exported GLB files. Load
    each shared layout once to limit memory use.
-3. Colour the value texture with the layer legend. Use nearest sampling.
-   For a pick, read the stored value. Display colours can blur.
+3. The host cannot apply a custom shader to a reality model. In the
+   backend, decode the values and apply the layer legend with nearest
+   sampling. Bake the colours into the tiles you serve. Keep the saved
+   values for picking. Display colours can blur.
 4. Read the root `height`. Use `base_m` if supplied. Otherwise add
    `h0_orthometric_m` and the geoid separation `geoid_n_m`. Shift the
    tileset root along local up by the model base height minus this SDK

@@ -25,7 +25,7 @@ See also the [open city example](../vienna-demo/).
 |---|---|---|
 | QGIS, ArcGIS or OSM | GeoJSON (`.geojson` or `.json`) | EPSG:4326, longitude first. Put attributes in `properties`. |
 | Rhino, Grasshopper, Blender or SketchUp | Wavefront OBJ (`.obj`) | Metres, up axis and object names. |
-| [Revit with Dynamo](../../../plugins/infrared/skills/use-infrared/references/platforms/revit-dynamo.md#troubleshooting) | Wavefront OBJ (`.obj`) | Check the ground level, true north and site position. |
+| [Revit with Dynamo](../../../plugins/infrared/skills/use-infrared/references/platforms/revit-dynamo.md#read-the-model) | Wavefront OBJ (`.obj`) | Check the ground level, true north and site position. |
 | Weather station | EnergyPlus weather (`.epw`) | One complete file for the site. |
 
 Convert IFC, shapefiles and native CAD files before upload. You can
@@ -44,7 +44,8 @@ feature. One file can contain all three geometry layers.
 | Point | Tree | `height` and `crownDiameter` in metres |
 | Polygon with a material or surface tag | Ground | `material` set to `water`, `concrete`, `asphalt`, `vegetation` or `soil` |
 
-A building with a non-empty `material` or `surface` string goes to ground.
+The importer checks `material`, then `surface` if `material` is absent.
+A non-empty string sends the polygon to ground.
 Remove both fields from building polygons. The importer splits a
 MultiPolygon into separate features. Use one Point per tree because
 the importer skips MultiPoint.
@@ -94,7 +95,7 @@ classification again. Set the up axis and orientation, then select
 | Every building is 10 m high | Missing height field | Check `properties.height_m` on one feature. |
 | Every tree looks the same | One size field failed | Check both values and use crown diameter. |
 | Buildings appear as trees | Wrong OBJ scale | Check the height of a known object after changing units. |
-| Objects are missing | The draft reached a limit | Check 100,000 buildings, 500 trees and 500 ground polygons. Trees inside the site come first. |
-| The site covers only part of the model | **Fit AOI to model** applies limits | Check the boundary against 6 km² and 128 non-empty tiles. |
+| Objects are missing | The file reached a limit | Check for more than 100,000 building polygons, 10,000 trees or 10,000 ground polygons per upload. Trees inside the site come first. |
+| The site shows an area warning | The analysis area exceeds 6 km² | Check the boundary. A run cannot exceed 128 non-empty tiles. |
 | The upload fails | File too large or wrong format | Check the extension and the 40 MB limit per file. |
 | Weather fails to load | Missing location or dry-bulb data | Use an unedited EPW with a `LOCATION` header and usable hourly readings. |

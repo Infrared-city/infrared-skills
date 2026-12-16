@@ -40,9 +40,9 @@ digits, underscores or hyphens for names. Use `label` for display text.
 Use the site polygon as `city`. Measure meshes in metres from the
 south-west corner of its bounds. The first build fixes this origin.
 Check the [buildings, trees and ground](inputs.md#data-sources)
-against the terrain. Set `h` to the height of model z = 0 above sea level in metres.
+against the terrain.
 See [Python](python/reference.md#saved-city) and [TypeScript](typescript/reference.md#saved-city)
-for build and edit calls. Use the [UTCI](analyses/heat.md) and [sun hours](analyses/sun-and-solar.md#direct-sun-hours) requests for the example.
+for build and edit calls. Use the [UTCI](analyses/heat.md#thermal-comfort-index) and [sun hours](analyses/sun-and-solar.md#direct-sun-hours) requests for the example.
 
 On a new project, omit `payloads` to save only the inputs. This starts no simulation.
 To run a new analysis only on a new variant, pass the original layers to
@@ -79,10 +79,13 @@ The TypeScript project options do not expose these controls.
 unchanged settings and city. Python `update` and `price` refuse
 `context_buffer_m` with a `TypeError`. TypeScript has no such option.
 
-Pass `height` on the first build. Without a base, terrain or height, model z = 0
-defaults to sea level (`HEIGHT_DEFAULT_SEA_LEVEL`). For terrain heights above sea
-level, use `layers={"terrain": terrain}` and `h = 0`. For an ellipsoidal height,
-use `height={"base_m": h}`. `update` and `take_over` inherit the base height.
+Set `height` on the first build. Let `h` be the elevation of model z = 0
+in metres. For a height above sea level (EGM2008), pass
+`height={"h0_orthometric_m": h}`. If the terrain already uses these
+elevations, pass `layers={"terrain": terrain}` and set `h` to 0.
+For a height above the WGS84 ellipsoid, use `height={"base_m": h}`.
+`update` and `take_over` inherit the base height. Without a base, terrain
+or height, the SDK uses sea level (`HEIGHT_DEFAULT_SEA_LEVEL`).
 
 ## Price, cache and repeats
 
@@ -163,7 +166,7 @@ Saved cities do not store PV yield. Read `result.pv_yield` from a solar radiatio
 | `building_means(analysis)` | `buildingMeans(analysis)` | Area-weighted facade means or building energy totals. |
 | `rooms(analysis)` | `rooms(analysis)` | Room results for indoor daylight or energy. |
 | `points("daylight-factor")` | `points("daylight-factor")` | Sensor positions and values. Filter by area, building or room. |
-| `surface_values(analysis, ids)` | `surfaceValues(analysis, ids)` | Pass building IDs from `building_means`. Python raises `ValueError` for an ID with no tile. Each face has an ID (`region`) and NumPy `values` of shape `(nv, nu)`. NaN means no value. |
+| `surface_values(analysis, ids)` | `surfaceValues(analysis, ids)` | Pass building IDs from `building_means`. Python raises `RuntimeError` for an ID with no tile. Each face has an ID (`region`) and NumPy `values` of shape `(nv, nu)`. NaN means no value. |
 | `export_geotiff(analysis, area, path, variant=...)` | `exportGeoTiff({ analysis, area, path })` | Ground raster for an outline or named area. In Node, `path` also writes files. |
 | `export_surfaces(analysis, path)` | `exportSurfaces(analysis, path)` | Coloured GLB files by tile. With building IDs, one file includes the whole matching tiles. |
 | `inputs(area, buffer_m=...)` | `inputs({ area, bufferM })` | Saved input layers and their frame. Change the design and pass the returned object in `edits`. |
@@ -184,7 +187,7 @@ For GLB, use a viewer with meshopt support. Test a sample in your viewer. For ma
 - `protect("park")` in Python guards against accidental changes.
   `on=False` lifts the guard. An explicit `override_protected=True`
   can bypass it. TypeScript has no public `protect` method. Use a read-only
-  storage target (`project_target(..., scope="r")`) to prevent writes.
+  storage target from `await client.storage.projectTarget(site, project, "r")` to prevent writes.
 - `delete_variant("park")` or `deleteVariant("park")` removes the named
   variant. You cannot delete `live` this way.
 - `prune()` lists unused files by default. Review the list before
@@ -266,14 +269,12 @@ values near the tile boundaries. They can differ there.
 | Selected analyses only | `ANALYSIS_NOT_CHOSEN` marks gaps in the other affected layers. An empty edit list fills these gaps too. |
 | Stopped run | In Python, accepted jobs finish and save. Look for `stopped` errors and gaps. Check `updating` if the run stopped between analyses. |
 
-See [viewer layers and legends](#build-your-own-viewer)
-and [report pages](#create-a-report-page).
+## Create a report page
 
 Use Infrared storage for reports and read links. See [Python](python/reference.md#sharing) and [TypeScript](typescript/reference.md#sharing).
 
-## Create a report page
-
-A report opens at `https://<name>.infrared.report`. Choose an available
+A report opens at `https://<name>.infrared.report` after review.
+Wait until `review` clears before you share the URL. Choose an available
 name with lower-case letters, digits and hyphens.
 
 New reports default to public access. The free plan permits only
@@ -284,7 +285,7 @@ Read the password from a secret store. Give it to the reader separately.
 TypeScript uses `reportFromTemplate`. The page loads the first project
 when it opens, so a new variant needs no new publication.
 
-Check `review` with `client.storage.reports()` before you share the page.
+Read `review` with `client.storage.reports()`.
 
 | State | What the reader sees |
 |---|---|
@@ -324,17 +325,31 @@ call `revoke_share` with the old ID until the state is `revoked`.
 
 ## Build your own viewer
 
-1. Start at `project.json`. Follow the variant pointer to the root,
-   then the layer links to the tiles. File names change with content.
-2. Use `role` to distinguish analysis, part, inputs and context. Follow
-   `parent` from a part to its analysis. For view-out, read `target` and `column`.
-   Select one layer by `kind` and `facts` across all parts. Check the
-   analysis, period, unit and [legend](#read-the-legend).
-   If `facts.tiles` is missing, show the reason. Keep links inside the store.
-3. Select `facts.dims` by `climate`, `period` and `scenario`. These distinguish layers. Do not parse the ID or take the first match. A wind scenario can specify reference speed and direction. An automatic heat-wave period is `hottest-7-days`.
-4. Follow `facts.tiles`. Ground maps use Web Mercator and a PMTiles archive of lossless WebP **value** tiles. The viewer applies the colours. For an 8-bit tile read the red channel. Code 255 means no value. For a 16-bit tile read `256 * R + G`. Code 65535 means no value. Decode valid readings as `lo + step * code`.
-5. Facade and wall layers use 3D Tiles 1.1 with GLB value pages. Read the page codec and mask. Apply the layer legend to decoded values. See [iTwin](platforms/itwin.md#draw-results).
-6. The SDK has no typed tile reader. A viewer reads the [store format](https://infrared.city/docs/sdk/#own-viewer). For tables, arrays or exports use [project reads](#read-and-export). Keep zero separate from missing data.
+Follow `project.json` → `v/<variant>.json` → `root` → `layers[].facts.tiles`.
+
+1. Read the site frame in `project.json`. Open the selected variant file, for example `v/live.json`, in the same store. Only the variant file contains the `root` link.
+2. Open that root. Resolve each relative link against the file that contains it. Keep links inside the store. File names can change with content.
+3. Select a layer by `kind`, `facts.role` and `facts.analysis`. For a part, follow `facts.parent` to its analysis. For view-out, read `target` and `column`.
+4. Match `climate`, `period` and `scenario` in `facts.dims`. A wind scenario can give reference speed and direction. An automatic heat-wave period is `hottest-7-days`. Check the unit and [legend](#read-the-legend).
+5. Open `facts.tiles` for that layer. If the link is missing, show the reason. Read the encoding, `lo`, `step` and `nodata.code` from `facts.values`.
+
+**Ground.** The index lists lossless WebP value tiles in Web Mercator.
+Open every PMTiles archive in `files`. One can cover zooms 12–14 and
+another 15–16. Check each header's `minZoom` and `maxZoom` because
+`facts.zooms` can omit levels. For `value_u16_webp`, read the pixel bytes
+as `code = 256 * R + G`. Skip 65535. Use `value = lo + step * code`.
+
+**Facades and walls.** The link opens a 3D Tiles 1.1 tileset. Each GLB
+uses `EXT_meshopt_compression` and `KHR_materials_unlit`. Its
+`EXT_structural_metadata` property texture holds `value` and the
+`no_value` mask. For `value_u8_png`, use R and skip 255. For
+`value_u16_png`, `code_bytes` gives the high and low bytes. Decode as
+for 16-bit ground tiles. A nonzero mask means there is no reading.
+Apply the legend in a shader. See the [viewer recipes](results.md#saved-value-tiles)
+and the [iTwin alternative](platforms/itwin.md#draw-results).
+
+The SDK has no typed tile reader. A viewer reads the files directly.
+For tables, arrays or exports use [project reads](#read-and-export).
 
 ## Read the legend
 

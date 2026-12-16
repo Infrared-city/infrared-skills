@@ -5,7 +5,7 @@ import { Readable } from "node:stream";
 import { defineConfig, loadEnv, type Plugin } from "vite";
 import { handleProxy } from "../cloudflare-proxy/src/proxy.ts";
 
-function infraredProxy(apiKey: string): Plugin {
+function infraredProxy(apiKey: string, baseUrl?: string): Plugin {
   return {
     name: "infrared-proxy",
     configureServer(server) {
@@ -20,7 +20,7 @@ function infraredProxy(apiKey: string): Plugin {
           ...(hasBody ? { duplex: "half" } : {}),
         } as RequestInit);
         try {
-          const response = await handleProxy(request, { INFRARED_API_KEY: apiKey });
+          const response = await handleProxy(request, { INFRARED_API_KEY: apiKey, INFRARED_BASE_URL: baseUrl });
           if (!response) return next();
           // Node's fetch already decoded the body: drop the encoding headers.
           const headers = Object.fromEntries([...response.headers].filter(
@@ -39,7 +39,7 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), ""); // .env file + shell environment
   if (!env.INFRARED_API_KEY) console.warn("INFRARED_API_KEY is not set: runs will fail.");
   return {
-    plugins: [infraredProxy(env.INFRARED_API_KEY ?? "")],
+    plugins: [infraredProxy(env.INFRARED_API_KEY ?? "", env.INFRARED_BASE_URL)],
     build: { target: "es2022" }, // top-level await
     // The SDK loads its WASM core from a URL; do not pre-bundle it.
     optimizeDeps: { exclude: ["@infrared-city/infrared-sdk"] },

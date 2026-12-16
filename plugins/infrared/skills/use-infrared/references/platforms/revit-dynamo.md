@@ -27,6 +27,11 @@ The Revit steps are not yet tested in a real run. Revit cannot run natively on m
    in the host model. Include the link instance ID in each building ID.
    Two copies of the same link can have the same element IDs.
 
+**Export an OBJ for the platform**
+
+Clip basements at ground level so the lowest point does not lift the
+building. Follow the [OBJ checks for platform uploads](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/sample-data/platform-upload#check-an-obj).
+
 ## Coordinates
 
 1. Check **Manage > Location**. A template can still have its default
@@ -82,14 +87,6 @@ token estimate. It starts no simulation.
 
 ## Draw results
 
-For transient results use the Analysis Visualization Framework (AVF).
-Register an `AnalysisResultSchema` with `SpatialFieldManager` and call
-`UpdateSpatialFieldPrimitive`. Store N measurements at each point and
-switch with `CurrentMeasurement`. Restore the display from saved values
-when the view reopens. For about a million faces, consider `DirectContext3D`.
-Use `View.SetElementOverrides` or a colour fill scheme for rooms.
-Revit has no native 3D Tiles reader.
-
 For a ground map, call `ground_cells(result, site)` in Python. It returns
 a value and four corners in site metres for each valid cell. The order
 is south-west, south-east, north-east, north-west. See [masks and zeros](../results.md#masks-and-zeros).
@@ -100,10 +97,23 @@ at each corner. For [facades and roofs](../results.md#facades-and-roofs),
 use the surface frames and keep the building IDs.
 
 Group the faces by colour. Build a mesh for each colour and put the meshes
-in a [DirectShape](https://help.autodesk.com/cloudhelp/2025/ENU/Revit-API/files/Revit_API_Developers_Guide/Revit_Geometric_Elements/Revit_API_Revit_Geometric_Elements_DirectShape_html.html).
+in a [DirectShape](https://help.autodesk.com/cloudhelp/2026/ENU/Revit-API-MainReference/files/html/bfbd137b-c2c2-71bb-6f4a-992d0dcf6ea8.htm).
 Set `ApplicationId` for the tool and `ApplicationDataId` for the result.
 Exclude these shapes from future selections. Put the legend in a drafting
 view and update it in place to keep its position on a sheet.
+
+**Transient display alternative**
+
+For the Analysis Visualization Framework (AVF), set the number of
+measurements when you create the `SpatialFieldManager`. This count is
+fixed for that manager. Register an `AnalysisResultSchema` and call
+`UpdateSpatialFieldPrimitive` with that many measurements per point.
+Use `CurrentMeasurement` to show one at a time. Restore the display
+from saved values when the view reopens.
+
+For about a million faces, consider `DirectContext3D`. For rooms, try
+`View.SetElementOverrides` or a colour fill scheme. The display methods in this section
+are not yet tested in Revit. Convert 3D Tiles before import.
 
 ## Check results
 
@@ -117,9 +127,4 @@ Verify the document and revision before restoring a result.
 | You cannot pick a wall | A result covers it. Hide the result for the pick and restore visibility in a `finally` block, even if the user cancels. |
 | The map has a hole across the site | A road or floor went into `buildings`. Separate ground from buildings. For a Toposolid, keep only the [upper surface](../inputs.md#terrain-and-far-context). |
 | The grid misses the walls | Check the [grid placement](../results.md#ground-grids) and the inverse link transform. |
-| One colour covers the whole map | Check the values against the legend. If the bins differ but the faces share a material, use one `TessellatedShapeBuilder` per colour. Check the result in a Shaded view. |
-
-**Export an OBJ for the platform**
-
-Clip basements at ground level so the lowest point does not lift the
-building. Follow the [OBJ checks for platform uploads](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/sample-data/platform-upload#check-an-obj).
+| One colour covers the whole map | Check the values against the legend. If the bins differ but the faces share a material, try one `TessellatedShapeBuilder` per colour. This method is untested. Check the result in a Shaded view. |

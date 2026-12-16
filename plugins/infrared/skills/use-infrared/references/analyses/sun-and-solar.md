@@ -7,7 +7,7 @@
 
 Use the analysis ID as `analysis_type` or `analysisType`.
 See [site layers](../inputs.md#which-analysis-uses-which-layer), [time windows](../inputs.md#weather-and-time-periods)
-and [results](../results.md). For code see [Python](../python/reference.md) and [TypeScript](../typescript/reference.md).
+and [results](../results.md#facades-and-roofs). For code see [Python](../python/reference.md#sun-and-solar) and [TypeScript](../typescript/reference.md#sun-and-solar).
 
 ## Sky view factor
 
@@ -96,7 +96,7 @@ Use identical buildings and polygon to attach [wall temperatures](heat.md#wall-s
 Keep at most 16 targets per tile across both kinds. Check `VIEW_TARGET_OUT_OF_REACH`.
 Increasing feature reach alone can omit intervening obstacles. Include them in `context_geometry`
 and extend `context_reach_m`. Target count and sensor spacing affect the plan.
-See [View-out](https://infrared.city/docs/sdk/#view-out).
+See the view-out calls in [Python](../python/reference.md#view-out) and [TypeScript](../typescript/reference.md#view-out).
 
 ## Direct sun hours
 
@@ -121,8 +121,8 @@ Use [terrain and context](../inputs.md#terrain-and-far-context) for relief and d
 
 ### Time period
 
-Include both hours on each selected date. On ground grids night hours count as sun.
-Keep the whole daily window above the horizon on every date. Check this if the maximum equals the window length.
+The daily window includes the start and end hours on each selected date.
+Only hours with the sun above the horizon can count as direct sun.
 
 ### Outputs
 
@@ -166,7 +166,8 @@ Night hours are removed. A day is valid. Use a season to see the effect of winte
 
 ### Outputs
 
-The share of time with enough daylight in percent for each cell or point. Polar night gives 0% and `DAYLIGHT_NO_SUN_HOURS`.
+The share of time with enough daylight in percent for each cell or point. If the sun stays below the horizon for the full window, all values are 0 %.
+Check for `DAYLIGHT_NO_SUN_HOURS`.
 
 ### How to read
 
@@ -235,4 +236,4 @@ Without a PV installation there is no panel yield.
 
 Energy differs from power in W/m² and from hours of sun. Check location, season and window length before you infer shade.
 Draw panels and buildings together. Check both panel positions and clearance above the roof.
-See [PV yield](https://infrared.city/docs/sdk/#pv-yield).
+See the [Python panel example](../python/reference.md#sun-and-solar) and [TypeScript panel example](../typescript/reference.md#sun-and-solar).

@@ -261,7 +261,7 @@ so check the shade from the shape separately.
 
 - An out-of-range latitude raises `PolygonValidationError`. Swapped values within range can give `NO_BUILDINGS_AT_PLACE`. Check the site and `result.bounds` even without a warning.
 - Use degrees Celsius. Fahrenheit inputs can produce clamped UTCI hours. Confirm weather station distance and wind directions.
-- Inspect [ground overlaps](inputs.md#ground-materials), [installation effects](inputs.md#installations) and the [thermal tier](analyses/heat.md#parameters).
+- Inspect [ground overlaps](inputs.md#ground-materials), [installation effects](inputs.md#installations) and the [thermal tier](analyses/heat.md#thermal-comfort-index).
 - If an input had no effect, correct it before you compare variants.
 - Inspect stored results and the affected orientations before you submit another job.
 

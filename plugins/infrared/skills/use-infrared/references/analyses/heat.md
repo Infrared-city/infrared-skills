@@ -6,7 +6,7 @@
 
 Use the analysis ID as `analysis_type` or `analysisType`.
 See [site layers](../inputs.md#which-analysis-uses-which-layer), [time windows](../inputs.md#weather-and-time-periods)
-and [results](../results.md). For code see [Python](../python/reference.md) and [TypeScript](../typescript/reference.md).
+and [results](../results.md#ground-grids). For code see [Python](../python/reference.md#heat) and [TypeScript](../typescript/reference.md#heat).
 
 ## Thermal comfort index
 
@@ -83,16 +83,22 @@ The ground map gives mean UTCI in °C over the selected hours.
 
 Check the distribution by ground material and shade before you choose a threshold.
 
-| UTCI (C) | Stress class |
+Each range includes its lower limit and excludes its upper limit.
+
+| UTCI (°C) | Stress class |
 |---|---|
-| above 38 | Strong to extreme heat stress |
+| 46 or more | Extreme heat stress |
+| 38 to 46 | Very strong heat stress |
 | 32 to 38 | Strong heat stress |
 | 26 to 32 | Moderate heat stress |
 | **9 to 26** | **No thermal stress** |
 | 0 to 9 | Slight cold stress |
-| below 0 | Moderate to extreme cold stress |
+| −13 to 0 | Moderate cold stress |
+| −27 to −13 | Strong cold stress |
+| −40 to −27 | Very strong cold stress |
+| below −40 | Extreme cold stress |
 
-Check the [thermal inputs](#parameters).
+Check the [thermal inputs](#thermal-comfort-index).
 Compare areas with the same ground material and shade.
 
 ### Limits
@@ -109,22 +115,22 @@ Use `thermal-comfort-statistics` (TCS) to find how often people experience one U
 
 ### Inputs
 
-Use the [UTCI site layers and weather](#inputs).
+Use the [UTCI site layers and weather](#thermal-comfort-index).
 
 ### Parameters
 
-Use `TcsModelBaseRequest` and `TcsModelRequest`. Apply the [thermal fields](#parameters).
+Use `TcsModelBaseRequest` and `TcsModelRequest`. Apply the [thermal fields](#thermal-comfort-index).
 Supply one `subtype` per call. Wire values are `thermal-comfort`, `heat-stress` and `cold-stress`.
 
 | `TcsSubtype` | Counts the hours with |
 |---|---|
-| `thermal_comfort` | UTCI from 9 to 26 C |
-| `heat_stress` | UTCI of 26 C or more |
-| `cold_stress` | UTCI of 9 C or less |
+| `thermal_comfort` | UTCI of at least 9 °C and below 26 °C |
+| `heat_stress` | UTCI of 26 °C or more |
+| `cold_stress` | UTCI below 9 °C |
 
 ### Time period
 
-Use the [UTCI window and history rules](#time-period). Keep weather and hours fixed across designs.
+Use the [UTCI window and history rules](#thermal-comfort-index). Keep weather and hours fixed across designs.
 
 ### Outputs
 
@@ -136,7 +142,7 @@ Read the percentage against the window length. Run three requests to see all thr
 
 ### Limits
 
-A uniform 100% can hide differences. Check the warnings and use [UTCI class hours](#outputs)
+A uniform 100% can hide differences. Check the warnings and use [UTCI class hours](#thermal-comfort-index)
 to examine other thresholds. There are no facade or point sensors.
 
 ## Wall surface temperature
@@ -147,17 +153,17 @@ Use experimental `wall-surface-temperature` to find walls that heat the street, 
 
 ### Inputs
 
-Use the [UTCI inputs](#inputs). Include wall materials, green facades, installations and trees.
+Use the [UTCI inputs](#thermal-comfort-index). Include wall materials, green facades, installations and trees.
 
 ### Parameters
 
 Use `WallSurfaceTemperatureBaseRequest` and `WallSurfaceTemperatureRequest`.
-Apply the [shared thermal parameters](#parameters) with the same weather builder.
+Apply the [shared thermal parameters](#thermal-comfort-index) with the same weather builder.
 The model supplies wall groups automatically.
 
 ### Time period
 
-Use the [UTCI window](#time-period). The daily profile covers 24 hours.
+Use the [UTCI window](#thermal-comfort-index). The daily profile covers 24 hours.
 
 ### Outputs
 
@@ -184,4 +190,4 @@ instead of cut pieces.
 For a saved city, run `update` directly. You cannot import this result
 with `take_over`.
 
-See [Wall surface temperature](https://infrared.city/docs/sdk/#wall-surface-temperature).
+See the wall examples in [Python](../python/reference.md#heat) and [TypeScript](../typescript/reference.md#heat).
