@@ -193,7 +193,9 @@ For a saved city, select the [layer](saved-city.md#build-your-own-viewer)
 first. A PMTiles protocol or `PMTilesOverlay` alone cannot colour the
 ground values. Decode each WebP and apply the legend. For facades, load
 the 3D Tiles with meshopt support and use a shader on the property
-texture. See the [ground and facade recipes](results.md#saved-value-tiles).
+texture. For one scene without a ground tileset, place the decoded
+ground mosaic on a quad under the facades. See the [one-scene recipe](results.md#saved-value-tiles)
+and [sensor and zone colours](results.md#browser-viewers).
 
 ## Workers
 

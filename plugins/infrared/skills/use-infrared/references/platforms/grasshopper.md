@@ -152,14 +152,16 @@ For a large facade, draw the outline and use a texture for the cells.
 This avoids two triangles per cell.
 
 1. Give `facade_atlas` the render buffers, colour table and limits.
-   Use 256 RGB colours and one extra colour for missing data.
+   Call `images, pages = facade_atlas(buf, viridis_lut(), lo, hi)`.
+   The [texture helper](snippets/grasshopper_texture.py) returns a
+   `(257, 3)` table of `uint8` RGB values. Row 256 is grey for missing data.
 2. For each page, save the image with `write_png`. Pass its positions
    and texture coordinates to `page_mesh(frame, pos, uv)`.
 
 **Preview and bake**
 
-The frame and texture helpers work in Python. The conduit and bake
-steps are not yet tested in Rhino.
+The [atlas and PNG preview](rhino.md#draw-results) with `IRConduit` was
+tested in Rhino 8 on Mac. Baking and `DrawMeshFalseColors` are untested.
 Grasshopper preview shows vertex colours. For textures, use one
 `IRConduit` per component and Rhino's Rendered mode. Empty and disable
 the old conduit before you enable a replacement.
@@ -177,7 +179,10 @@ Use the [Rhino output tag](rhino.md#troubleshooting) to exclude baked meshes fro
 it calls `DrawMeshFalseColors`.
 Use an unwelded mesh with `VertexColors.Count == Vertices.Count`.
 For a new run with the same layout, keep the mesh and replace the colours.
-Rhino imports glTF directly. Decode 3D Tiles and PMTiles outside Rhino.
+
+Rhino 8 cannot import the [compressed SDK GLB](../saved-city.md#read-and-export)
+directly. Decode it first with `gltf-transform` or `gltfpack`, or use the
+render buffers and atlas. Decode 3D Tiles and PMTiles outside Rhino.
 
 ## Check results
 

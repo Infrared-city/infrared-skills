@@ -15,6 +15,11 @@ Public data can extend to tile edges. A ground polygon can include z. Check tree
 
 In Python, install `infrared-sdk[geodata]`. For Parquet data in TypeScript, install `hyparquet` and `hyparquet-compressors`. Record whether heights come from surveys or estimates. Pass the full building result to `update` or an area run to keep its `.origin`. Combine bare maps only in the same frame. Use the keys of `.buildings` for IDs. In Python, use `.total_buildings` for the count. `len(area)` fails.
 
+`client.buildings.get_area(polygon)` returns buildings for each whole 512 m tile.
+A small polygon can thus give a large context model. The surface results
+cover only buildings in the polygon. A selected building can extend past
+the boundary. Match results by building ID. Keep the other buildings as context.
+
 | Python `get_area` result | TypeScript call | Data | Count (Python / TypeScript) |
 |---|---|---|---|
 | `AreaBuildings` | `buildings.getBuildingsInArea` | `.buildings` (ID to mesh) | `.total_buildings` / `.totalBuildings` |

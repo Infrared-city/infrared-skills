@@ -325,6 +325,7 @@ def main():
     if args.trees:
         add_trees(args.trees, co[:, :2].min(0) - 400, co[:, :2].max(0) + 400)
     centre = Vector(co.mean(0).tolist())
+    extent = float(np.ptp(co[:, :2], axis=0).max())
     sc, cam = setup_scene(centre)
 
     top = co[np.argmax(co[:, 2])]
@@ -337,7 +338,7 @@ def main():
             sc,
             cam,
             os.path.join(args.out, f"{a.slug}_hero.png"),
-            hero + Vector((210, -330, 260)),
+            hero + Vector((0.35, -0.55, 0.45)) * extent,
             hero,
             32,
         )
@@ -345,7 +346,7 @@ def main():
             sc,
             cam,
             os.path.join(args.out, f"{a.slug}_aerial.png"),
-            centre + Vector((0, -380, 900)),
+            centre + Vector((0, -0.6, 1.4)) * extent,
             centre,
             35,
         )

@@ -177,7 +177,18 @@ Cells outside the polygon or under masked buildings or roads contain NaN.
 Python returns a `GisRaster` with file paths, `units`, `size` and `bounds`.
 Read its `path` with rasterio to get an array.
 
-For GLB, use a viewer with meshopt support. Test a sample in your viewer. For maps, check the exported outline against the site.
+Use the exact facade layer ID, for example
+`project.export_surfaces("sky-view-factors:surfaces", path)`.
+The ID `sky-view-factors` selects the ground layer in this example.
+`surface_values` returns face values without geometry or frames.
+You need a matching layout to place the cells.
+
+The GLB from `export_surfaces` requires `EXT_meshopt_compression` and
+`KHR_mesh_quantization`. It also contains `EXT_structural_metadata`.
+Rhino 8 and Blender 4.5 cannot import this file directly. Decode it first
+with `gltf-transform` or `gltfpack`. Check the colours and scale after
+conversion. For a run, use [render buffers](results.md#render-buffers)
+to keep the cell layout and values. For maps, check the outline against the site.
 
 ## Manage variants
 
@@ -340,7 +351,8 @@ another 15–16. Check each header's `minZoom` and `maxZoom` because
 as `code = 256 * R + G`. Skip 65535. Use `value = lo + step * code`.
 
 **Facades and walls.** The link opens a 3D Tiles 1.1 tileset. Each GLB
-uses `EXT_meshopt_compression` and `KHR_materials_unlit`. Its
+needs a reader for `EXT_meshopt_compression` and `KHR_mesh_quantization`.
+The material uses `KHR_materials_unlit`. Its
 `EXT_structural_metadata` property texture holds `value` and the
 `no_value` mask. For `value_u8_png`, use R and skip 255. For
 `value_u16_png`, `code_bytes` gives the high and low bytes. Decode as

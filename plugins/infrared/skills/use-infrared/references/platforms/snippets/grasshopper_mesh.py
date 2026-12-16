@@ -5,7 +5,6 @@ from __future__ import annotations
 import ctypes
 from typing import Any
 
-import clr
 import numpy as np
 import Rhino
 import Rhino.Geometry as rg
@@ -83,7 +82,7 @@ def net_array(src: np.ndarray, clr_type: type) -> Any:
         or src.shape[1] != width
         or src.dtype != dtype
         or not src.flags.c_contiguous
-        or Marshal.SizeOf(clr.GetClrType(clr_type)) != src.strides[0]
+        or Marshal.SizeOf(clr_type) != src.strides[0]
     ):
         raise ValueError("Array layout does not match the Rhino type")
     arr = System.Array.CreateInstance(clr_type, len(src))

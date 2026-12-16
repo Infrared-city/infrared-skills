@@ -11,6 +11,19 @@ from typing import Any
 import numpy as np
 
 
+def viridis_lut() -> np.ndarray:
+    """Approximate viridis with five stops. Index 256 is grey for missing data."""
+    stops = np.array(
+        [[68, 1, 84], [59, 82, 139], [33, 145, 140], [94, 201, 98], [253, 231, 37]]
+    )
+    lut = np.empty((257, 3), dtype=np.uint8)
+    steps = np.linspace(0, 1, len(stops))
+    for channel in range(3):
+        lut[:256, channel] = np.interp(np.linspace(0, 1, 256), steps, stops[:, channel])
+    lut[256] = (128, 128, 128)
+    return lut
+
+
 def surface_up(buf: Any) -> np.ndarray:
     """z part of the unit normal of each surface."""
     fr = buf.frames.reshape(-1, 9)

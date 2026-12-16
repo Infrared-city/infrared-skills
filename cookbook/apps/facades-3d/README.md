@@ -17,7 +17,12 @@ Move the pointer over a wall to see the value of that cell.
 ## Run it
 
 Follow the [browser app setup](../README.md#run-a-browser-app).
-Change the site with `?lon=..&lat=..` in the URL. The panel shows the sensor count and estimate.
+Set the south-west corner in degrees. Set the width east (`w`), height north
+(`h`) and cell size (`grid`) in metres. For example, append
+`?lon=16.3712&lat=48.2078&w=300&h=250&grid=1.5` to the URL.
+The default site spans 0.002° east and 0.0013° north. The default cell
+size is 3 m. Use positive dimensions and a cell size of at least 0.25 m.
+Check the cell size, sensor count and estimate in the panel before you run.
 The app uses the nearest station within 100 km. Check the station and [time period](../../../plugins/infrared/skills/use-infrared/references/inputs.md#daily-hours) for your site.
 
 ## Files

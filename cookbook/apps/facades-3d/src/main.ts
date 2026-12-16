@@ -7,7 +7,8 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import coreUrl from "@infrared-city/infrared-sdk/core.wasm?url";
 import {
-  InfraredClient, initializeCore, legendRange, surfaceRenderBuffers, surfaceValuesF32,
+  InfraredClient, initializeCore, legendRange, localToLonLat, lonLatToLocal,
+  surfaceRenderBuffers, surfaceValuesF32,
   type SurfaceColumns, type SurfaceRenderBuffers,
 } from "@infrared-city/infrared-sdk";
 import type { Polygon } from "@infrared-city/infrared-sdk/tiling";
@@ -17,20 +18,32 @@ import { cellFromHit, cellInfo } from "./sample.ts";
 import { SOLAR, rampTable, renderLegend } from "./ramp.ts";
 import { relayUrl } from "../../cloudflare-proxy/src/proxy.ts";
 
-// ---- The site: a small box in central Vienna. Change it with ?lon=..&lat=.. ----
+const $ = (id: string) => document.getElementById(id)!;
+const status = (text: string) => ($("status").textContent = text);
+
+// Keep the original site bounds unless the URL gives dimensions in metres.
+await initializeCore({ url: new URL(coreUrl, location.href) });
 const params = new URLSearchParams(location.search);
 const lon = Number(params.get("lon") ?? 16.3712);
 const lat = Number(params.get("lat") ?? 48.2078);
+const [defaultWidth, defaultHeight] = lonLatToLocal([lon, lat], lon + 0.002, lat + 0.0013);
+const width = Number(params.get("w") ?? defaultWidth);
+const height = Number(params.get("h") ?? defaultHeight);
+const grid = Number(params.get("grid") ?? 3);
+if (![width, height, grid].every(Number.isFinite) || width <= 0 || height <= 0 || grid < 0.25) {
+  const message = "Use positive w and h in metres and a grid of at least 0.25 m.";
+  status(message);
+  throw new Error(message);
+}
+const [east, north] = localToLonLat([lon, lat], width, height);
 const polygon: Polygon = {
   type: "Polygon",
-  coordinates: [[[lon, lat], [lon + 0.002, lat], [lon + 0.002, lat + 0.0013], [lon, lat + 0.0013], [lon, lat]]],
+  coordinates: [[[lon, lat], [east, lat], [east, north], [lon, north], [lon, lat]]],
 };
 // Summer, daytime hours. One window; it may also wrap the year (Dec-Feb).
 const period = { start: { month: 6, day: 1, hour: 6 }, end: { month: 8, day: 31, hour: 20 } };
 
-const $ = (id: string) => document.getElementById(id)!;
-const status = (text: string) => ($("status").textContent = text);
-$("site").textContent = `${lat.toFixed(4)} N, ${lon.toFixed(4)} E · June to August · 3 m cells`;
+$("site").textContent = `Lat ${lat.toFixed(4)}, lon ${lon.toFixed(4)} · June to August · ${grid} m cells`;
 
 // ---- three.js scene: Z is up, x = east, y = north, metres from the polygon's SW corner ----
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -39,18 +52,19 @@ renderer.setSize(innerWidth, innerHeight);
 $("scene").appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xf4f5f7);
-const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 1, 5000);
+const extent = Math.max(width, height, 60);
+const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 1, Math.max(5000, extent * 6));
 camera.up.set(0, 0, 1);
-camera.position.set(640, -420, 520);
 const controls = new OrbitControls(camera, renderer.domElement);
-controls.target.set(250, 250, 0);
+controls.target.set(width / 2, height / 2, 0);
+camera.position.set(0.9, -1.5, 1.2).multiplyScalar(extent).add(controls.target);
 controls.update();
 scene.add(new THREE.HemisphereLight(0xffffff, 0xb0b4bb, 2.2));
 const sun = new THREE.DirectionalLight(0xffffff, 1.4);
 sun.position.set(300, -400, 600);
 scene.add(sun);
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), new THREE.MeshLambertMaterial({ color: 0xeceef1 }));
-ground.position.set(250, 250, -0.05);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(width + 3000, height + 3000), new THREE.MeshLambertMaterial({ color: 0xeceef1 }));
+ground.position.set(width / 2, height / 2, -0.05);
 scene.add(ground);
 addEventListener("resize", () => {
   camera.aspect = innerWidth / innerHeight;
@@ -60,7 +74,6 @@ addEventListener("resize", () => {
 renderer.setAnimationLoop(() => renderer.render(scene, camera));
 
 // The proxy adds the key and reads result files on the server.
-await initializeCore({ url: new URL(coreUrl, location.href) });
 const client = new InfraredClient({
   baseUrl: `${location.origin}/api/ir`,
   auth: async () => ({}),
@@ -80,7 +93,7 @@ const weatherData = await client.weather.filterWeatherData(stations[0].uuid, { p
 const input = {
   analysisType: "solar-radiation",
   analysisSurfaces: "all",        // facades and roofs; the ground grid is not computed
-  surfaceGridSize: 3,             // cell size in metres: bigger = fewer sensors
+  surfaceGridSize: grid,          // cell size in metres: bigger = fewer sensors
   latitude: lat, longitude: lon, dateFilters: { period }, weatherData,
 } as const;
 
