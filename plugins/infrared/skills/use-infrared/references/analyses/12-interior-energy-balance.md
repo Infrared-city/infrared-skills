@@ -48,8 +48,8 @@ Default window: the hottest 7 days of the weather (at most 31 days, `"MM-DD"`).
 Options: `night_ventilation`, `solar_shading`, `cooling` (a room unit), `layers`, `comfort`.
 Per room you get the peak air, operative, SET, PET and UTCI temperatures, hours over 26 and 31 C,
 hot nights, CIBSE TM59 night hours and EN 16798 adaptive hours. The annual values are empty.
-A run with more than 25 million hourly values (rooms x hours x 7) has no hourly profile
-(`ENERGY_HEATWAVE_HOURLY_CAPPED`): give a shorter window or a smaller area.
+A job with more than 5,000 rooms has the summary of each room, but no hourly profile
+(`ENERGY_HEATWAVE_HOURLY_CAPPED`): give a smaller area.
 
 ## Rules and limits
 
