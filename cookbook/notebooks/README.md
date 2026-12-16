@@ -1,12 +1,18 @@
 # Notebooks
 
+Open a notebook on GitHub to see the saved maps and 3D views. You can read the results without an API key.
+
+- [Amsterdam](09_all_analyses.ipynb) shows eight analyses of the same 1.5 km × 1.5 km district.
+- [Rotterdam](08_scale_and_cost.ipynb) shows how the SDK joins 16 tiles into one 2 km × 2 km map.
+- [Vienna](04_solar_facades_3d.ipynb) shows summer solar radiation on roofs and facades in 3D.
+
 Run the notebooks in any order. The map helpers are in [`ir_plot.py`](ir_plot.py).
 
 | # | Notebook | Question | Analyses | City |
 |---|---|---|---|---|
 | 00 | [`00_quickstart`](00_quickstart.ipynb) | How much open sky do people see in the streets? | Sky view factor | Hamburg |
 | 01 | [`01_design_variants`](01_design_variants.ipynb) | Which of four designs stays coolest on a hot afternoon? (your own GeoJSON model) | UTCI | Vienna |
-| 02 | [`02_summer_heat`](02_summer_heat.ipynb) | How much do street trees and light paving cool a dense block? | UTCI, thermal comfort statistics | Barcelona |
+| 02 | [`02_summer_heat`](02_summer_heat.ipynb) | How do street trees and light paving change heat stress? | UTCI, thermal comfort statistics | Barcelona |
 | 03 | [`03_wind_comfort`](03_wind_comfort.ipynb) | Where is it too windy to sit, stand or walk? | Wind speed, pedestrian wind comfort | New York |
 | 04 | [`04_solar_facades_3d`](04_solar_facades_3d.ipynb) | Which facades and roofs of a dense block get the most sun in summer? (3D) | Solar radiation on facades and roofs | Vienna |
 | 05 | [`05_sensors_3d`](05_sensors_3d.ipynb) | How much daylight reaches facades and a park, at points you choose? (3D) | Daylight availability on own sensor points | Vienna |
