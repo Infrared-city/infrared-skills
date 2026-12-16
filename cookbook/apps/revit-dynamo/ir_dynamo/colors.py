@@ -26,7 +26,8 @@ Range (``RANGE_MODES``, the modes of ``infrared_sdk.legend``):
 * ``"platform"`` (default in Revit): what the platform draws. The registry's fixed range
   (``registry_fixed_range``: UTCI, wind speed) when there is one, else the
   trimmed range. Example: wind speed is always 0..20 m/s there, so a 5 m/s
-  inflow shows in the three lowest (blue) colours only.
+  inflow shows in the three lowest (blue) colours only;
+* an own range, ``"0..20"`` (``legend_range.own_range``): the same for every result drawn with it.
 
 The kernel colours a grid over the registry ``steps`` if the config has them,
 else over the 2nd to 98th percentile of the grid's finite cells (SDK 1.0.0
@@ -52,6 +53,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 
 from . import variants
+from .legend_range import DEFAULT_RANGE_MODE, RANGE_MODES, own_range, parse_range_mode  # noqa: F401
 from .png import decode_png  # noqa: F401  (part of this module's API)
 
 try:  # the SDK is there in a real run; the pure functions work without it
@@ -68,8 +70,6 @@ except ImportError:  # pragma: no cover
 RAMP_SIZE = 512  # under the 960 px cap of the renderer: one pixel per value
 MAX_BINS = 32  # a registry scale with more colours is treated as a gradient
 FALLBACK_BINS = 10
-RANGE_MODES = ("trimmed", "exact", "platform")
-DEFAULT_RANGE_MODE = "platform"
 # Offline fallback, low -> high (viridis stops).
 GRADIENT = [(68, 1, 84), (59, 82, 139), (33, 145, 140), (94, 201, 98), (253, 231, 37)]
 
@@ -224,24 +224,14 @@ def fallback_legend(analysis_type: str, low: float, high: float) -> Legend:
     return Legend(analysis_type, bins, ramp, ramp_bin, "fallback")
 
 
-def parse_range_mode(text: Any) -> str:
-    """``"trimmed"``, ``"exact"`` or ``"platform"``; empty gives ``DEFAULT_RANGE_MODE``.
-
-    Raises
-    ------
-    ValueError
-        For any other text.
-    """
-    mode = str(text or "").strip().lower() or DEFAULT_RANGE_MODE
-    if mode not in RANGE_MODES:
-        raise ValueError("legend must be one of %s, not %r." % (", ".join(RANGE_MODES), text))
-    return mode
-
-
 def _measured_range(
     mode: str, values: Any, low: Optional[float], high: Optional[float]
 ) -> Tuple[Optional[float], Optional[float]]:
-    """The range in a measured mode. The SDK computes the "trimmed" percentiles."""
+    """The range in a measured mode. The SDK computes the "trimmed" percentiles.
+    An own range ("0..20") is the range itself."""
+    own = own_range(mode)
+    if own:
+        return own
     if mode == "trimmed" and values is not None and len(values):
         grid = np.asarray(values, dtype=np.float64).reshape(1, -1)
         found = legend_range(grid, "trimmed")

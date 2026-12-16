@@ -109,10 +109,10 @@ class _Writer(object):
         self.stream.Close()
 
 
-def write_buildings(job, shapes, md5):
-    """``(items, left out)``: ``buildings.v/.f`` written, ``items`` = ``[{name, nv, nf}]``."""
-    vertices = _Writer(os.path.join(job, "buildings.v"), md5)
-    faces = _Writer(os.path.join(job, "buildings.f"), md5)
+def write_meshes(job, name, shapes, md5):
+    """``(items, left out)``: ``<name>.v/.f`` written, ``items`` = ``[{name, nv, nf}]``."""
+    vertices = _Writer(os.path.join(job, name + ".v"), md5)
+    faces = _Writer(os.path.join(job, name + ".f"), md5)
     listed, skipped = [], 0
     try:
         for k, geometry in enumerate(shapes):
@@ -125,7 +125,7 @@ def write_buildings(job, shapes, md5):
             tri = mesh.Faces.ToIntArray(True)
             vertices.write(xyz, 4)
             faces.write(tri, 4)
-            listed.append({"name": "gh-%d" % k, "nv": len(xyz) // 3, "nf": len(tri) // 3})
+            listed.append({"name": "%s-%d" % ("gh" if name == "buildings" else name, k), "nv": len(xyz) // 3, "nf": len(tri) // 3})
     finally:
         vertices.close()
         faces.close()
@@ -204,3 +204,30 @@ def rings(geometry, tolerance):
         elif isinstance(geometry, rg.Mesh):
             found = [list(p) for p in (geometry.GetNakedEdges() or [])]
     return [[[p.X, p.Y, p.Z] for p in r] for r in found if r]
+
+
+def request(job, inputs, tolerance, md5):
+    """Every input as ``ir_rhino.own_inputs.assemble`` takes it; the meshes go into files of ``job``.
+
+    ``inputs``: ``{name: value}`` of the component (geometry, trees, terrain, gnd_*, ...)."""
+    from .rules import GROUND_INPUTS
+
+    buildings, skipped = write_meshes(job, "buildings", geometries(inputs.get("geometry")), md5)
+    terrain, terrain_skipped = write_meshes(job, "terrain", geometries(inputs.get("terrain")), md5)
+    out = {
+        "buildings": buildings, "skipped": skipped, "describe": describe(inputs.get("geometry")),
+        "terrain": terrain, "terrain_skipped": terrain_skipped,
+        "trees": [raw_tree(g) for g in geometries(inputs.get("trees"))],
+        "ground": [rings(g, tolerance) for g in geometries(inputs.get("ground"))],
+        "materials": [str(unwrap(m)) for m in items(inputs.get("material")) if m is not None],
+        "ground_sets": {},
+        "epw": "".join(str(unwrap(p)) for p in items(inputs.get("epw"))[:1] if p is not None),
+        "tree_type": [str(unwrap(v)) for v in items(inputs.get("tree_type")) if v is not None],
+    }
+    for name in ("tree_height", "tree_crown"):
+        out[name] = [float(unwrap(v)) for v in items(inputs.get(name)) if v is not None]
+    for name in GROUND_INPUTS:
+        patches = geometries(inputs.get(name))
+        if patches:
+            out["ground_sets"][name[len("gnd_"):]] = [rings(g, tolerance) for g in patches]
+    return out

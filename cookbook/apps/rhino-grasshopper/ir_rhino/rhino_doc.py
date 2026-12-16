@@ -356,9 +356,12 @@ def add_context(doc: Any, soups_model: Dict[str, List[float]], label: str) -> Tu
     return new_id, len(soups_model)
 
 
-def add_result(doc: Any, tri_model: np.ndarray, rgb: np.ndarray, target: str, label: str) -> Any:
+def add_result(
+    doc: Any, tri_model: np.ndarray, rgb: np.ndarray, target: str, label: str, info: Optional[Dict[str, str]] = None
+) -> Any:
     """Add one mesh with a colour per triangle; hide the earlier results of ``target``.
 
+    ``info``: attribute user text of the mesh (the command, the CSV of its values).
     Returns the id of the new object.
     """
     import Rhino  # type: ignore
@@ -374,6 +377,8 @@ def add_result(doc: Any, tri_model: np.ndarray, rgb: np.ndarray, target: str, la
     attributes.Name = "%s - %s" % (target, label)
     attributes.SetUserString(TAG, "result")
     attributes.SetUserString(TARGET_TAG, target)
+    for name, value in (info or {}).items():
+        attributes.SetUserString("infrared_" + name, value)
     new_id = _added(doc.Objects.AddMesh(mesh, attributes), "%s result" % target)
     doc.Views.Redraw()
     return new_id

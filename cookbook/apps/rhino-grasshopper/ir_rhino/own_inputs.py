@@ -5,8 +5,13 @@
   of its width and depth).
 * A ground patch is a closed curve, a surface / polysurface (the outline of
   each face that is not vertical) or a mesh (its outlines). Holes are filled.
-  Its material comes from the ``material`` input: one text for every patch,
-  or one per patch.
+  Its material comes from the input it is connected to (``gnd_asphalt``, ``gnd_water``, ...),
+  or from the ``material`` input: one text for every patch, or one per patch.
+* ``tree_height``, ``tree_crown`` (metres) and ``tree_type`` (broadleaf, conifer, columnar,
+  palm or a species such as ``Quercus robur``): one for all trees or one for each tree. They
+  win over the size of the geometry.
+
+``assemble`` makes the arguments of a run from all inputs as plain data.
 
 The output is what ``ir_dynamo.own_layers`` takes. Rhino import inside the
 functions: the module loads without Rhino.
@@ -15,6 +20,7 @@ functions: the module loads without Rhino.
 from __future__ import annotations
 
 import math
+import os
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
@@ -23,6 +29,10 @@ from ir_dynamo import own_layers
 
 from .site import Site, model_to_site_m
 
+NO_GEOMETRY = (
+    "Error: connect solids or meshes to the input geometry (it holds %s). Without own buildings, "
+    "use the public ones: svf lat 48.2085 lon 16.3721 radius 300"
+)
 MIN_AREA_M2 = 0.01  # a ring smaller than this in plan (a vertical face) is left out
 
 
@@ -79,11 +89,15 @@ def ground(
     geometries: Sequence[Any], materials: Sequence[Any], site: Site, tolerance: float
 ) -> Tuple[Dict[str, List[List[Tuple[float, float]]]], int]:
     """``({material: [ring, ...]}, items left out)``. ValueError for a bad material input."""
-    rings = [
+    return ground_from_rings(raw_rings(geometries, tolerance), materials, site)
+
+
+def raw_rings(geometries: Sequence[Any], tolerance: float) -> List[List[List[Tuple[float, float, float]]]]:
+    """The outlines of each ground item as plain ``(x, y, z)`` model points."""
+    return [
         [[(p.X, p.Y, p.Z) for p in r] for r in _rings(g, tolerance)] if g is not None else []
         for g in geometries
     ]
-    return ground_from_rings(rings, materials, site)
 
 
 def ground_from_rings(
@@ -99,7 +113,8 @@ def ground_from_rings(
     if not names:
         raise ValueError(
             "connect the material input: one of %s, one for every ground item or one for "
-            "each." % ", ".join(own_layers.MATERIALS)
+            "each. Or use the inputs gnd_asphalt, gnd_concrete, gnd_soil, gnd_vegetation and "
+            "gnd_water instead of ground and material." % ", ".join(own_layers.MATERIALS)
         )
     if len(names) not in (1, len(items)):
         raise ValueError(
@@ -167,14 +182,87 @@ def trees(geometries: Sequence[Any], site: Site) -> Tuple[List[own_layers.Tree],
     return trees_from_raw([raw_tree(g) if g is not None else None for g in geometries], site)
 
 
-def trees_from_raw(raws: Sequence[Any], site: Site) -> Tuple[List[own_layers.Tree], int]:
-    """``trees`` on ``raw_tree`` data. No Rhino."""
+def trees_from_raw(
+    raws: Sequence[Any],
+    site: Site,
+    heights: Sequence[Any] = (),
+    crowns: Sequence[Any] = (),
+    kinds: Sequence[Any] = (),
+) -> Tuple[List[own_layers.Tree], int]:
+    """``trees`` on ``raw_tree`` data, with the inputs of size and type. No Rhino."""
+    n = len(raws)
+    height_of = _sizes("tree_height", heights, n)
+    crown_of = _sizes("tree_crown", crowns, n)
+    kind_of = [str(k).strip() for k in _per_tree("tree_type", kinds, n)]
     out: List[own_layers.Tree] = []
     skipped = 0
-    for raw in raws:
+    for k, raw in enumerate(raws):
         tree = tree_from_raw(raw, site)
         if tree is None:
             skipped += 1
-        else:
-            out.append(tree)
+            continue
+        x, y, height, crown = tree
+        size = (x, y, height_of[k] if height_of else height, crown_of[k] if crown_of else crown)
+        out.append(size + ((kind_of[k],) if kind_of and kind_of[k] else ()))
     return out, skipped
+
+
+def _per_tree(name: str, values: Sequence[Any], count: int) -> List[Any]:
+    """``values`` as one per tree; empty when there is none. ValueError for another number."""
+    given = list(values or ())
+    if not given or not count:
+        return []
+    if len(given) not in (1, count):
+        raise ValueError(
+            "%s has %d value(s) for %d tree(s): give one for all, or one for each." % (name, len(given), count)
+        )
+    return given * count if len(given) == 1 else given
+
+
+def _sizes(name: str, values: Sequence[Any], count: int) -> List[float]:
+    out = []
+    for value in _per_tree(name, values, count):
+        try:
+            size = float(value)
+        except (TypeError, ValueError):
+            size = float("nan")
+        if not 0.0 < size < 200.0:
+            raise ValueError("%s: write metres above 0, not %r." % (name, value))
+        out.append(size)
+    return out
+
+
+def assemble(raw: Dict[str, Any], site: Site) -> Tuple[Dict[str, List[float]], Dict[str, Any], List[str]]:
+    """``(buildings_m, own, notes)`` of every input (``gh_inputs.read``, or the Rhino 7 job).
+
+    ``own`` goes to ``core.analyse``: ``trees_m``, ``ground_m``, ``terrain_m``, ``epw``.
+    ValueError for an input to correct.
+    """
+    trees_m, trees_skipped = trees_from_raw(
+        raw.get("trees") or [], site, raw.get("tree_height") or (), raw.get("tree_crown") or (),
+        raw.get("tree_type") or (),
+    )
+    ground_m, ground_skipped = ground_from_rings(raw.get("ground") or [], raw.get("materials") or [], site)
+    for material, patches in (raw.get("ground_sets") or {}).items():
+        more, skipped = ground_from_rings(patches, [material], site)
+        ground_skipped += skipped
+        for name, rings in more.items():
+            ground_m.setdefault(name, []).extend(rings)
+    epw = str(raw.get("epw") or "").strip().strip('"')
+    if epw and not os.path.isfile(epw):
+        raise ValueError("epw: there is no file %s." % epw)
+    notes = []
+    for count, name, want in (
+        (raw.get("skipped"), "geometry", "not a solid or mesh"),
+        (raw.get("terrain_skipped"), "terrain", "not a surface or mesh"),
+        (trees_skipped, "trees", "not a point, circle, solid or mesh"),
+        (ground_skipped, "ground", "no closed outline that is not vertical"),
+    ):
+        if count:
+            notes.append("Left out %d input(s) of %s: %s." % (int(count), name, want))
+
+    def metres(soups: Optional[Dict[str, List[float]]]) -> Dict[str, List[float]]:
+        return {k: model_to_site_m(v, site).tolist() for k, v in (soups or {}).items()}
+
+    own = {"trees_m": trees_m, "ground_m": ground_m, "terrain_m": metres(raw.get("terrain")), "epw": epw}
+    return metres(raw.get("buildings")), own, notes

@@ -59,3 +59,38 @@ def test_payloads_for_every_analysis_that_needs_no_weather() -> None:
     for surface, label in cases:
         out = run.run_analysis(surface, label, SOUPS, 16.371, 48.208, client=client)
         assert out["ran"] is False
+
+
+class ContextClient(FakeClient):
+    """Adds one public building, one public tree, and keeps the payload of the preview."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        soup = {"coordinates": [0, 0, 0, 5, 0, 0, 0, 5, 0, 0, 0, 9], "indices": [0, 1, 2, 0, 1, 3, 1, 2, 3, 0, 2, 3]}
+        self.buildings = SimpleNamespace(get_area=lambda *a, **k: SimpleNamespace(buildings={"p": soup}))
+        tree = {"type": "Feature", "geometry": {"type": "Point", "coordinates": [16.371, 48.208]}, "properties": {}}
+        self.vegetation = SimpleNamespace(
+            get_area=lambda *a, **k: SimpleNamespace(features={"t": tree}, failed_tiles=[])
+        )
+
+    def preview_area(self, polygon, **kw):
+        self.kw = kw
+        return super().preview_area(polygon, **kw)
+
+
+TERRAIN = {"t": [-400, -400, 50, 400, -400, 50, 400, 400, 50, -400, -400, 50, 400, 400, 50, -400, 400, 50]}
+
+
+def test_radius_analyses_the_public_buildings_without_own_ones() -> None:
+    client = ContextClient()
+    out = run.run_analysis("ground", "svf", {}, 16.371, 48.208, client=client, radius_m=100, return_context=True)
+    assert out["tokens"] == 10 and len(out["context_m"]) == 1
+    assert any(w.startswith("Area: 200 x 200 m (radius 100 m") for w in out["warnings"])
+
+
+def test_public_trees_and_buildings_stand_on_the_terrain() -> None:
+    out = run.run_analysis("ground", "svf", {"b": box_soup(-10, -10, 50, 20, 20, 15)}, 16.371, 48.208,
+                           client=ContextClient(), fetch_context=True, terrain_m=TERRAIN, return_context=True)
+    assert out["trees_z"] == pytest.approx([50.0])
+    context = next(iter(out["context_m"].values()))
+    assert min(context[2::3]) == pytest.approx(50.0)

@@ -68,6 +68,27 @@ def test_a_mesh_file_has_one_group_per_colour_with_its_own_faces(tmp_path: Path)
     assert worker.write_mesh(str(tmp_path), "none", None, None) is None
 
 
+def test_tree_sizes_types_terrain_and_grounds_come_together(tmp_path: Path) -> None:
+    site = Site(16.37, 48.2, 0.0, (0.0, 0.0, 0.0), 0.001)
+    square = [[[0, 0, 0], [10000, 0, 0], [10000, 10000, 0], [0, 10000, 0]]]
+    epw = tmp_path / "own.epw"
+    epw.write_text("x")
+    raw = {"buildings": {"a": [0, 0, 0, 1000, 0, 0, 0, 1000, 0]}, "terrain": {"t": [0, 0, 0, 1000, 0, 0, 0, 1000, 0]},
+           "trees": [["p", 0, 0, 0], ["c", 0, 0, 0, 1500]], "tree_height": [12], "tree_type": ["conifer", "Quercus robur"],
+           "ground": [square], "materials": ["water"], "ground_sets": {"water": [square], "asphalt": [square]},
+           "epw": '"%s"' % epw, "skipped": 2, "terrain_skipped": 1}
+    buildings, own, notes = own_inputs.assemble(raw, site)
+    assert buildings["a"] == own["terrain_m"]["t"] == pytest.approx([0, 0, 0, 1, 0, 0, 0, 1, 0])
+    assert own["trees_m"][0] == pytest.approx((0, 0, 12.0, None, "conifer"))
+    assert own["trees_m"][1][2:] == (12.0, pytest.approx(3.0), "Quercus robur")  # the crown stays of the circle
+    assert {m: len(r) for m, r in own["ground_m"].items()} == {"water": 2, "asphalt": 1}
+    assert own["epw"] == str(epw) and len(notes) == 2
+    for wrong, message in (({"tree_height": [1, 2, 3]}, "3 value"), ({"tree_crown": [-1]}, "above 0"),
+                           ({"epw": "C:/none.epw"}, "no file")):
+        with pytest.raises(ValueError, match=message):
+            own_inputs.assemble(dict(raw, **wrong), site)
+
+
 def _job(tmp_path: Path, command: str) -> Path:
     np.asarray(BOX_V, dtype="<f4").tofile(tmp_path / "buildings.v")
     np.asarray(BOX_F, dtype="<i4").tofile(tmp_path / "buildings.f")
@@ -80,7 +101,7 @@ def _job(tmp_path: Path, command: str) -> Path:
 
 def test_the_buildings_files_give_the_triangles(tmp_path: Path) -> None:
     job = _job(tmp_path, "svf")
-    soups = worker.read_buildings(str(job), [{"name": "gh-0", "nv": 8, "nf": 12}])
+    soups = worker.read_meshes(str(job), "buildings", [{"name": "gh-0", "nv": 8, "nf": 12}])
     xyz = np.asarray(soups["gh-0"]).reshape(-1, 3, 3)
     assert xyz.shape == (12, 3, 3) and xyz[0].tolist() == [[0, 0, 0], [20, 0, 0], [20, 20, 0]]
 
@@ -112,3 +133,49 @@ def test_a_bad_command_is_an_error_line(tmp_path: Path) -> None:
     response = worker.handle(json.loads((job / "request.json").read_text()), str(job), str(tmp_path))
     assert response["message"] == "error" and response["lines"][0].startswith("Command error")
     assert worker.flags(response["lines"])[0][0] == "error"
+
+
+def test_a_paid_result_is_saved_and_never_paid_twice(tmp_path: Path, monkeypatch: Any) -> None:
+    paid: List[str] = []
+
+    def run(surface: str, analysis: str, buildings: Any, lon: float, lat: float, **kw: Any) -> Dict[str, Any]:
+        out = {"status": "Done.", "warnings": [], "tokens": 10, "ran": False, "title": "SVF", "unit": "%",
+               "analysis_type": "sky-view-factors"}
+        if not kw["preview_only"]:
+            paid.append(surface)
+            kw["on_status"]("job ids: abc, def")
+            out.update(ran=True, result={"kind": "points", "points": [[0, 0, 0], [1, 0, 0]], "values": [10.0, 60.0],
+                                         "cell_m": 1.0, "legend_min": 10.0, "legend_max": 60.0})
+        return out
+
+    monkeypatch.setattr("ir_dynamo.run.run_analysis", run)
+    monkeypatch.setattr("ir_rhino.entry.LOG_FILE", str(tmp_path / "runs.log"))
+    monkeypatch.setattr("ir_rhino.saved.FOLDER", str(tmp_path / "results"))
+
+    def solve(command: str, mode: str, state: str) -> Dict[str, Any]:
+        job = _job(tmp_path, command)
+        request = dict(json.loads((job / "request.json").read_text()), mode=mode, button=True)
+        return worker.handle(request, str(job), str(tmp_path / state))
+
+    first = solve("svf", "preview", "one")
+    assert not paid and "is_result" not in first
+    done = solve("svf run", "run", "one")
+    assert paid == ["ground"] and done["is_result"] and done["complete"]
+    assert "[ground] Jobs: abc, def" in done["lines"]
+    table = next((tmp_path / "results").glob("*-ground.csv")).read_text(encoding="utf-8-sig").splitlines()
+    assert table == ["x,y,z,value (%)", "0.0000,0.0000,0.0000,10", "1.0000,0.0000,0.0000,60"]
+    # The same inputs: the kept result, also in a new component (its own state), with a new legend.
+    for command, mode, state in (("svf run", "run", "one"), ("svf", "preview", "one"), ("svf run", "run", "two"),
+                                 ("svf legend 0-80", "preview", "two"), ("show-last", "preview", "three")):
+        again = solve(command, mode, state)
+        assert again["is_result"] and again["values"]["count"] == 2, command
+    assert paid == ["ground"]
+    # Its file deleted: the same inputs run again.
+    for path in (tmp_path / "results").iterdir():
+        path.unlink()
+    solve("svf run", "run", "one")
+    assert paid == ["ground", "ground"]
+
+
+def test_a_note_is_a_remark_and_not_a_warning() -> None:
+    assert worker.flags(["[ground] Note: the ground materials (water 1) are not used here."])[0][0] == "remark"

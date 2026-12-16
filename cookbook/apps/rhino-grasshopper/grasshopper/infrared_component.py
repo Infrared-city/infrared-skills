@@ -1,8 +1,14 @@
 #! python3
 # The code of the Infrared component (a Grasshopper "Script" component, Python 3).
 # Inputs: geometry (List Access), command (Item Access).
-# Optional inputs: preview (Item Access, a Boolean Toggle: True = free preview, False = run,
-# paid); trees, ground, material (List Access). Leave out any you do not need.
+# Optional inputs (leave out any you do not need):
+#   run (Item Access, a Button): one press starts one run (paid); without it a free preview.
+#   preview (Item Access, a Boolean Toggle): the older way. True = free preview, False = run.
+#   trees, tree_height, tree_crown (metres), tree_type (List Access): one value or one per tree.
+#   terrain (List Access): surfaces or meshes of the ground.
+#   gnd_asphalt, gnd_concrete, gnd_soil, gnd_vegetation, gnd_water (List Access): the ground
+#   materials; or ground with material (List Access, one text or one per item).
+#   epw (Item Access, text): the path of your own weather file.
 # Outputs: mesh, context, values, legend, log, vegetation, materials, and optionally
 # legend_bar (the colour scale beside the result), legend_at, legend_tags, legend_size
 # (wire these three to a Text Tag 3D component: Location, Text, Size).
@@ -30,10 +36,13 @@ if DEV and not busy:  # development: load the current code on each solve, never 
 
 from ir_rhino import gh  # noqa: E402
 
+MORE = ["terrain", "tree_height", "tree_crown", "tree_type", "epw",
+        "gnd_asphalt", "gnd_concrete", "gnd_soil", "gnd_vegetation", "gnd_water"]
 _inputs = globals()  # an input that is not on the component is not defined
 _out = gh.solve(
     ghenv, geometry, command,  # noqa: F821
     _inputs.get("trees"), _inputs.get("ground"), _inputs.get("material"),
+    dict((k, _inputs.get(k)) for k in MORE),
 )
 mesh, context, values, legend, log, vegetation, materials = _out[:7]
 legend_bar, legend_at, legend_tags, legend_size = _out[7:] or (None, [], [], 1.0)

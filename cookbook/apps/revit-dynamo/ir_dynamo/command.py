@@ -16,6 +16,7 @@ Words (any order, any case; see ``help_lines``)::
     wind 5 270 (or wind 5 W, speed 5, direction 270)            wind analysis only
     gradient   context   lat 48.2 lon 16.37   run               the rest
     model   margin 100                                          what gets a result, the area
+    grid 1   radius 300   legend 0-20                           facade cells, no own buildings, own range
 """
 
 from __future__ import annotations
@@ -52,6 +53,8 @@ VALUE_WORDS = {  # the word -> the field its next word sets
     "speed": "wind_speed",
     "direction": "wind_direction",
     "margin": "margin",
+    "grid": "grid",
+    "radius": "radius",
     "dir": "wind_direction",
 }
 DEFAULT_MONTHS, DEFAULT_HOURS = "6-8", "8-18"
@@ -92,6 +95,8 @@ class Command:
     paid: bool = False
     scope: str = ""  # "": the selection; "model": every building element; select: "link"
     margin: str = ""  # metres around the selection; "": the default of the run
+    grid: str = ""  # metres per facade cell; "": the default of the run
+    radius: str = ""  # metres around lat and lon, without own buildings (Rhino)
 
     @property
     def text(self) -> str:
@@ -114,6 +119,7 @@ class Command:
             words += ["months", self.months, "hours", self.hours]
         if self.surfaces != "all":
             words += ["surfaces", self.surfaces]
+        words += ["grid", self.grid] * bool(self.grid) + ["radius", self.radius] * bool(self.radius)
         words += [self.scope] * bool(self.scope) + (["margin", self.margin] if self.margin else [])
         words += self._look() + (["context"] if self.fetch_context else []) + self._place()
         return " ".join(words + ["run" if self.paid else "preview"])
@@ -273,6 +279,9 @@ def _resolve(found: Dict[str, Any]) -> Command:
         raise ValueError("surfaces must be one of %s, not %r." % (", ".join(SURFACE_VALUES), surfaces))
     if surfaces != "all" and target == "ground":
         raise ValueError("surfaces (%s) is for facades only; the target is ground." % surfaces)
+    grid = cv.checked_number(found.pop("grid", None), "grid", *cv.GRID_M)
+    if grid and target == "ground":
+        raise ValueError("grid is for facades only; the ground grid of the SDK is fixed. Remove it.")
     command = Command(
         "analysis",
         analysis=label,
@@ -286,6 +295,8 @@ def _resolve(found: Dict[str, Any]) -> Command:
         paid=found.pop("cost", "preview") == "run",
         scope=found.pop("scope", ""),
         margin=cv.checked_margin(found.pop("margin", None)),
+        grid=grid,
+        radius=cv.checked_number(found.pop("radius", None), "radius", *cv.RADIUS_M),
         **_look_and_place(found),
     )
     return command

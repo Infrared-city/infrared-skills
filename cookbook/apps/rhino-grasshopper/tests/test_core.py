@@ -125,3 +125,24 @@ def test_the_legend_bar_stands_west_of_the_result_and_its_context_highest_on_top
     classes = Legend("pedestrian-wind-comfort", bins, np.array([0.0, 1.0]), np.array([0, 1]), "registry",
                      ("A", "B"))
     assert [t[3] for t in legend_bar(classes, "", "pwc, ground", extent)["texts"]] == ["A", "B", "pwc, ground"]
+
+
+def test_the_new_inputs_reach_the_run_and_the_words_are_of_rhino() -> None:
+    seen: List[Dict[str, Any]] = []
+    own = {"b1": box_soup(-10, -10, 0, 20, 20, 15)}
+    site = Site(16.37, 48.2)
+    lines, _ = core.analyse(command.parse("svf facades grid 1"), own, site, epw="a.epw", terrain_m={"t": [0.0] * 9},
+                            run=_fake_run(seen))
+    assert seen[0]["grid_m"] == 1.0 and seen[0]["terrain_m"] and seen[0]["epw"] == ""
+    assert any(line.startswith("Note: the epw file is not used here") for line in lines)
+    core.analyse(command.parse("utci"), own, site, epw="a.epw", run=_fake_run(seen))
+    core.analyse(command.parse("svf radius 300"), {}, site, run=_fake_run(seen))
+    assert seen[1]["epw"] == "a.epw" and seen[1]["radius_m"] is None and seen[2]["radius_m"] == 300.0
+    assert "Toposolid" not in core.rhino_words("above it. Model the site as a Toposolid to place them on it.")
+
+
+def test_the_help_is_about_rhino() -> None:
+    from ir_rhino.help_text import help_lines
+
+    text = "\n".join(help_lines())
+    assert "Revit" not in text and "radius 300" in text and "pwc" in text and "legend 0-20" in text

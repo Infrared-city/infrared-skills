@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from ir_dynamo import frame as frame_mod
-from ir_dynamo import own_layers
+from ir_dynamo import own_layers, terrain
 
 LON, LAT = 16.3721, 48.2085
 
@@ -41,9 +41,9 @@ def test_an_unknown_material_is_refused() -> None:
 
 def test_ground_materials_warn_outside_the_thermal_analyses() -> None:
     ground = {"water": [[(0.0, 0.0), (1.0, 0.0), (1.0, 1.0)]]}
-    assert own_layers.notes("sky-view-factors", [], ground)[0].startswith("Warning: ground materials")
+    assert own_layers.notes("sky-view-factors", [], ground)[0].startswith("Note: the ground materials")
     assert own_layers.notes("thermal-comfort-index", [(0, 0, None, None)], ground) == [
-        "Trees: 1 (0 with a size from the geometry; the others 6 m high, 4 m crown).",
+        "Trees: 1 (0 with their own size; the others 6 m high, 4 m crown).",
         "Ground materials: water 1. Where two overlap, one of them is used.",
     ]
 
@@ -58,3 +58,20 @@ def test_public_layers_take_the_own_features_and_come_back_for_the_view() -> Non
     assert np.allclose(view["water"][0][0][:3], [[0, 0], [10, 0], [10, 10]], atol=1e-6)
     trees = own_layers.display_trees(f, own_layers.trees_geojson(f, [(5.0, -3.0, None, 9.0)]))
     assert np.allclose(trees, [[5.0, -3.0, 6.0, 9.0]], atol=1e-6)
+
+
+def test_a_tree_type_or_a_species_goes_to_the_sdk() -> None:
+    out = own_layers.trees_geojson(_frame(), [(0, 0, None, None, "Conifer"), (0, 0, None, None, "Quercus_robur")])
+    assert out["tree-0"]["properties"]["tree-type"] == "conifer"
+    assert out["tree-1"]["properties"]["species"] == "Quercus robur"
+    assert own_layers.tree_kind("generic") == {}
+
+
+def test_trees_stand_on_the_terrain() -> None:
+    f = _frame()
+    tri = np.array([[[-50, -50, 100], [50, -50, 100], [50, 50, 110]], [[-50, -50, 100], [50, 50, 110], [-50, 50, 110]]],
+                   dtype=np.float64)
+    trees = own_layers.trees_geojson(f, [(0.0, 0.0, None, None), (500.0, 0.0, None, None)])
+    out = own_layers.seat_trees(f, trees, terrain.Sampler(tri), 100.0)
+    assert out["tree-0"]["geometry"]["coordinates"][2] == pytest.approx(5.0, abs=1e-3)
+    assert out["tree-1"]["geometry"]["coordinates"][2] == 0.0  # outside: the lowest terrain point

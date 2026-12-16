@@ -13,8 +13,8 @@ It writes, next to this file:
   component of Rhino 9 with ``infrared_component.py``.
 
 Each file has the component with its inputs and outputs, a ``buildings`` geometry
-parameter wired to ``geometry``, a command panel (``svf``), a Boolean Toggle on
-``preview`` (True: the free preview; switch it to False to run, paid), a panel on
+parameter wired to ``geometry``, a command panel (``svf``), a Button on ``run`` (one press
+starts one paid run), a panel with example commands (not wired), two notes, a panel on
 ``log``, a panel on ``legend`` (its text) and a Text Tag 3D component on ``legend_at``,
 ``legend_tags`` and ``legend_size``: the tags of the colour scale that ``legend_bar`` draws
 beside the result. Saved by Rhino 8, so Rhino 8 reads them as its own. Run it again whenever the
@@ -34,10 +34,18 @@ LOG = os.path.join(HERE, "make_gh_files.log")
 INPUTS = [  # name, list access, GhPython type hint (NewStrHint = str)
     ("geometry", True, "NoChangeHint"),
     ("command", False, "NewStrHint"),
-    ("preview", False, "NoChangeHint"),
+    ("run", False, "NoChangeHint"),
+    ("terrain", True, "NoChangeHint"),
     ("trees", True, "NoChangeHint"),
-    ("ground", True, "NoChangeHint"),
-    ("material", True, "NewStrHint"),
+    ("tree_height", True, "NoChangeHint"),
+    ("tree_crown", True, "NoChangeHint"),
+    ("tree_type", True, "NewStrHint"),
+    ("gnd_asphalt", True, "NoChangeHint"),
+    ("gnd_concrete", True, "NoChangeHint"),
+    ("gnd_soil", True, "NoChangeHint"),
+    ("gnd_vegetation", True, "NoChangeHint"),
+    ("gnd_water", True, "NoChangeHint"),
+    ("epw", False, "NewStrHint"),
 ]
 OUTPUTS = ["mesh", "context", "values", "legend", "log", "vegetation", "materials", "legend_bar",
            "legend_at", "legend_tags", "legend_size"]
@@ -46,10 +54,32 @@ NOTE = (
     "1. Right-click 'buildings' > Set Multiple Geometries (or wire your own).\n"
     "2. The model needs a location (EarthAnchorPoint), or add lat and lon:\n"
     "   svf lat 48.2085 lon 16.3721\n"
-    "3. preview True: a free preview of the cost. Switch it to False to run (paid).\n"
-    "   To run again: True, then False. A file opened with False does not run.\n"
-    "   'help' lists every word. The API key: %USERPROFILE%\\.infrared\\api_key.txt\n"
-    "Optional inputs: trees (points, circles, solids), ground + material (utci, tcs)."
+    "3. Read the free preview of the cost in the log. Press the run button once to run (paid).\n"
+    "   The same inputs never cost twice: the result is kept, also after Rhino was closed\n"
+    "   (%USERPROFILE%\\.infrared\\results, with a CSV of the values). A new legend is free.\n"
+    "   'help' lists every word. The API key: %USERPROFILE%\\.infrared\\api_key.txt"
+)
+INPUT_NOTE = (
+    "Optional inputs\n"
+    "terrain: surfaces or meshes. Wind and pwc do not use it.\n"
+    "trees: points (6 m high, 4 m crown), circles (crown = diameter) or solids (their size).\n"
+    "tree_height, tree_crown: metres. tree_type: broadleaf, conifer, columnar, palm, or a\n"
+    "  species (Quercus robur). One value for all trees, or one for each tree.\n"
+    "gnd_asphalt ... gnd_water: closed curves, surfaces or meshes of that material\n"
+    "  (several in one input are fine). Only utci and tcs use them.\n"
+    "epw: the path of your own weather file (solar, pwc, utci, tcs)."
+)
+EXAMPLES = (
+    "svf context lat 48.2085 lon 16.3721\n"
+    "svf lat 48.2085 lon 16.3721 radius 300\n"
+    "solar both context\n"
+    "sun-hours months 6-8 hours 9-17\n"
+    "daylight facades grid 1\n"
+    "wind 5 270 context\n"
+    "pwc lawson-2001 context\n"
+    "utci months jun-aug hours 12-15 legend 20-40\n"
+    "tcs months 6-8 context\n"
+    "show-last legend trimmed"
 )
 
 lines = []
@@ -123,7 +153,7 @@ def make(GH, kind, component_name, code_file, out_file, rhino):
         code = handle.read()
     doc = GH.Kernel.GH_Document()
     comp = _proxy(GH, component_name).CreateInstance()
-    _place(doc, comp, 400, 200)
+    _place(doc, comp, 620, 200)
     if kind == "gh7":
         comp.Code = code
     else:
@@ -133,33 +163,40 @@ def make(GH, kind, component_name, code_file, out_file, rhino):
     comp.Attributes.ExpireLayout()
     comp.Attributes.PerformLayout()
 
-    geometry = _place(doc, GH.Kernel.Parameters.Param_Geometry(), 200, 150)
+    geometry = _place(doc, GH.Kernel.Parameters.Param_Geometry(), 200, 90)
     geometry.Name = geometry.NickName = "buildings"
-    command = _place(doc, GH.Kernel.Special.GH_Panel(), 120, 200)
+    command = _place(doc, GH.Kernel.Special.GH_Panel(), 80, 130)
     command.NickName = "command"
     command.UserText = "svf"
-    command.Attributes.Bounds = System.Drawing.RectangleF(80, 190, 200, 40)
-    toggle = _place(doc, GH.Kernel.Special.GH_BooleanToggle(), 200, 250)
-    toggle.NickName = "preview"
-    toggle.Value = True
-    log = _place(doc, GH.Kernel.Special.GH_Panel(), 620, 150)
+    command.Attributes.Bounds = System.Drawing.RectangleF(80, 130, 200, 40)
+    button = _place(doc, GH.Kernel.Special.GH_ButtonObject(), 190, 200)
+    button.NickName = "run"
+    examples = _place(doc, GH.Kernel.Special.GH_Panel(), -60, 260)
+    examples.NickName = "example commands (copy one line)"
+    examples.UserText = EXAMPLES
+    examples.Properties.Multiline = False
+    examples.Attributes.Bounds = System.Drawing.RectangleF(-60, 260, 340, 220)
+    log = _place(doc, GH.Kernel.Special.GH_Panel(), 860, 60)
     log.NickName = "log"
-    log.Attributes.Bounds = System.Drawing.RectangleF(620, 120, 420, 320)
-    note = _place(doc, GH.Kernel.Special.GH_Scribble(), 80, 20)
+    log.Attributes.Bounds = System.Drawing.RectangleF(860, 60, 420, 340)
+    note = _place(doc, GH.Kernel.Special.GH_Scribble(), -60, -90)
     note.Text = NOTE.format(rhino=rhino)
     note.Font = System.Drawing.Font("Arial", 9.0)
+    inputs_note = _place(doc, GH.Kernel.Special.GH_Scribble(), -60, 510)
+    inputs_note.Text = INPUT_NOTE
+    inputs_note.Font = System.Drawing.Font("Arial", 9.0)
 
     names_in = [p.Name for p in comp.Params.Input]
     names_out = [p.Name for p in comp.Params.Output]
     comp.Params.Input[names_in.index("geometry")].AddSource(geometry)
     comp.Params.Input[names_in.index("command")].AddSource(command)
-    comp.Params.Input[names_in.index("preview")].AddSource(toggle)
+    comp.Params.Input[names_in.index("run")].AddSource(button)
     log.AddSource(comp.Params.Output[names_out.index("log")])
-    legend_text = _place(doc, GH.Kernel.Special.GH_Panel(), 620, 460)
+    legend_text = _place(doc, GH.Kernel.Special.GH_Panel(), 860, 420)
     legend_text.NickName = "legend"
-    legend_text.Attributes.Bounds = System.Drawing.RectangleF(620, 460, 420, 200)
+    legend_text.Attributes.Bounds = System.Drawing.RectangleF(860, 420, 420, 200)
     legend_text.AddSource(comp.Params.Output[names_out.index("legend")])
-    tags = _place(doc, _proxy(GH, "Text Tag 3D").CreateInstance(), 680, 700)
+    tags = _place(doc, _proxy(GH, "Text Tag 3D").CreateInstance(), 920, 690)
     tags_in = dict((p.Name, p) for p in tags.Params.Input)
     say("Text Tag 3D: %s, inputs %s" % (tags.GetType().FullName, sorted(tags_in)))
     for want, output in (("Location", "legend_at"), ("Text", "legend_tags"), ("Size", "legend_size")):

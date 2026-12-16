@@ -262,6 +262,8 @@ def _analysis(cmd: Any, elements: Any) -> List[str]:
         site.lon, site.lat, site.source, math.degrees(site.true_north_rad),
     )  # fmt: skip
     lines = payloads.default_location_note(site.lat, site.lon, site.source)
+    if cmd.radius:
+        lines.append("Warning: radius is for Rhino and Grasshopper; the selection is analysed.")
     lines += [location, "Terrain: %d element(s) with geometry." % len(terrain_m)] + skipped
     outs: Dict[str, Dict[str, Any]] = {}
     for surface in to_run:
@@ -282,6 +284,7 @@ def _analysis(cmd: Any, elements: Any) -> List[str]:
                 wind_speed=float(cmd.wind_speed),
                 wind_direction=int(round(float(cmd.wind_direction))),
                 surfaces=cmd.surfaces,
+                grid_m=float(cmd.grid) if cmd.grid else payloads.DEFAULT_GRID_M,
                 on_status=lambda text, s=surface: _progress("%s: %s" % (s, text)),
             )
             _progress("%s: done" % surface)

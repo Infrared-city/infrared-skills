@@ -6,7 +6,8 @@
 The Rhino 9 AI panel calls it through ``run_python``; the ScriptEditor the same
 way. Each call is one press of Run: ``run`` in the command pays tokens.
 Order: the command -> the objects -> the site -> ``ir_dynamo`` (preview or run)
--> a coloured mesh on the layer ``Infrared``.
+-> a coloured mesh on the layer ``Infrared``. A paid result is also saved (``saved``: a
+CSV of the values and a file that ``show-last`` draws again for free).
 """
 
 from __future__ import annotations
@@ -15,16 +16,15 @@ import datetime
 import os
 import time
 import traceback
-from typing import Any, Iterable, List, Optional
+from typing import Any, Dict, Iterable, List, Optional
 
 from ir_dynamo import command as command_line
-from ir_dynamo import command_help, summary
 
-from . import core, rhino_doc, shapes
+from . import core, gh, gh_results, help_text, rhino_doc, saved, shapes
 from .site import model_to_site_m, site_m_to_model
 
 LOG_FILE = os.path.join(os.path.expanduser("~"), ".infrared", "rhino-runs.log")
-NOT_YET = ("show-last", "export-obj", "clear", "select", "set-key")
+NOT_YET = ("export-obj", "clear", "select", "set-key")
 _START = [0.0]
 
 
@@ -63,19 +63,20 @@ def run(command: Any = "", objects: Optional[Iterable[Any]] = None, doc: Any = N
 def _run(command: Any, objects: Optional[Iterable[Any]], doc: Any) -> List[str]:
     text = str(command or "").strip()
     if not text:
-        return ["The command is empty. For example: svf"] + command_help.help_lines()
+        return ["The command is empty. For example: svf"] + help_text.help_lines()
     try:
         cmd = command_line.parse(text)
     except ValueError as error:
         return ["Command error: %s" % error, "Command: %s" % text]
     if cmd.action == "help":
-        return command_help.help_lines()
+        return help_text.help_lines()
     cmd = shapes.with_look(cmd, text)
     if cmd.action in NOT_YET:
         return ["Command: %s" % cmd.text, "%s is not in the Rhino version yet." % cmd.action]
     _progress("command: %s" % cmd.text)
     try:
-        lines = _analysis(cmd, objects, doc or rhino_doc.active_doc())
+        doc = doc or rhino_doc.active_doc()
+        lines = _show_last(cmd, text, doc) if cmd.action == "show-last" else _analysis(cmd, objects, doc)
     except (ValueError, RuntimeError, OSError) as error:
         lines = ["Error: %s" % error]
     return core.finish(cmd, lines)
@@ -89,18 +90,25 @@ def _analysis(cmd: Any, objects: Optional[Iterable[Any]], doc: Any) -> List[str]
     lon = float(cmd.lon) if cmd.lon else None
     site = rhino_doc.read_site(doc, lat, lon)
     buildings, notes = rhino_doc.collect(doc, objects, cmd.scope)
-    if not buildings:
+    if not buildings and not cmd.radius:
         return notes + [
             "No building geometry found. Select the buildings (solids, polysurfaces, meshes) "
-            "and run again, or add the word model to analyse every object."
+            "and run again, or add the word model to analyse every object. Without own buildings: "
+            "svf lat 48.2085 lon 16.3721 radius 300."
         ]
 
     def to_site(soups: dict) -> dict:
         return {k: model_to_site_m(v, site).tolist() for k, v in soups.items()}
 
     _progress("geometry read: %d building object(s)" % len(buildings))
-    lines, outs = core.analyse(cmd, to_site(buildings), site, say=_progress)
-    lines += notes
+    buildings_m = to_site(buildings)
+    key = gh._key(buildings_m, site, gh_results.base_of(cmd))
+    if cmd.paid:
+        kept = gh_results.restore(saved.find(key), cmd)
+        if gh_results.matches(kept, cmd, key) and gh_results.reusable(kept):
+            return kept["lines"][1:] + kept["legend"] + [gh_results.kept_note(kept)] + _draw(doc, kept)
+    lines, outs = core.analyse(cmd, buildings_m, site, say=_progress)
+    lines += [] if cmd.radius and not buildings else notes
     stamp = datetime.datetime.now().strftime("%Y-%m-%d %H.%M")
     context = next((o["context_m"] for o in outs.values() if o.get("context_m")), {})
     if context:  # drawn in the free preview too: the user sees the city before paying
@@ -109,20 +117,35 @@ def _analysis(cmd: Any, objects: Optional[Iterable[Any]], doc: Any) -> List[str]
         context_id, count = rhino_doc.add_context(doc, model, "%s (%s)" % (cmd.text, stamp))
         lines.append("Drew %d public building(s) of context in grey on the layer %s::%s (object %s)."
                      % (count, rhino_doc.LAYER, rhino_doc.CONTEXT_LAYER, context_id))
-    for surface, out in outs.items():
-        if not out.get("ran"):
-            continue
-        _progress("%s: drawing %d values" % (surface, len(out["result"]["values"])))
-        tri_m, rgb, legend, colour_notes = shapes.coloured(out["result"], out["analysis_type"], cmd.legend, cmd.gradient)
-        tri_model = site_m_to_model(tri_m.reshape(-1), site).reshape(-1, 3, 3)
+    if any(out.get("ran") for out in outs.values()):
+        kept = gh_results.keep(cmd, outs, lines, site, key)  # saved before it is drawn
+        return kept["lines"][1:] + kept["legend"] + _draw(doc, kept)
+    return lines
+
+
+def _draw(doc: Any, kept: Dict[str, Any]) -> List[str]:
+    """Add the kept results as meshes; the lines. A mesh that fails keeps the others."""
+    lines = []
+    stamp = datetime.datetime.now().strftime("%Y-%m-%d %H.%M")
+    for (surface, _, analysis_type, _), (tri, rgb) in zip(kept["results"], kept["tris"]):
+        info = {"command": kept["text"]}
+        if kept.get("file"):
+            info["values"] = "%s-%s.csv" % (kept["file"][:-len(saved.ENDING)], surface)
+        _progress("%s: drawing %d triangles" % (surface, len(tri)))
         try:
-            new_id = rhino_doc.add_result(doc, tri_model, rgb, surface, "%s (%s)" % (cmd.text, stamp))
+            new_id = rhino_doc.add_result(doc, tri, rgb, surface, "%s (%s)" % (kept["text"], stamp), info)
         except RuntimeError as error:  # keep the paid lines and the other target
             lines.append("Error on %s: %s" % (surface, error))
             continue
         lines.append("Drew %s on %s: %d triangles, layer %s, object %s. Use a Shaded or Rendered view."
-                     % (out["title"], surface, len(tri_model), rhino_doc.LAYER, new_id))
-        lines += colour_notes
-        lines += summary.value_lines(out["result"], surface, out["unit"])
-        lines += summary.legend_count_lines(legend, out["result"]["values"], out["unit"], cmd.legend)
+                     % (analysis_type, surface, len(tri), rhino_doc.LAYER, new_id))
     return lines
+
+
+def _show_last(cmd: Any, text: str, doc: Any) -> List[str]:
+    """Draw the last saved result again. Free."""
+    look = cmd if set(text.lower().split()) & {"legend", "gradient"} else None
+    kept = gh_results.restore(saved.newest(), look)
+    if not kept:
+        return ["There is no saved result in %s yet." % saved.FOLDER]
+    return ["Result of: " + kept["text"]] + kept["lines"][1:] + kept["legend"] + _draw(doc, kept)

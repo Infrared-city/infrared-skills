@@ -3,7 +3,8 @@
 Both come in the Revit frame (metres, origin = site location, x east, y true
 north), like the buildings:
 
-* trees: ``[(x, y, height_m, crown_m), ...]``; ``crown_m`` is the crown DIAMETER.
+* trees: ``[(x, y, height_m, crown_m), ...]``; ``crown_m`` is the crown DIAMETER. A fifth
+  item, when there is one, is the tree type or species (``tree_kind``).
 * ground: ``{material: [ring, ...]}``, a ring is ``[(x, y), ...]`` (closed or not).
 
 The SDK takes trees as GeoJSON Points (``height``, ``crownDiameter``) and the
@@ -13,18 +14,23 @@ analyses (UTCI, TCS) read the ground materials.
 
 from __future__ import annotations
 
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
 from . import frame as frame_mod
+from . import terrain as terrain_mod
 
 MATERIALS = ("asphalt", "concrete", "soil", "vegetation", "water")
 THERMAL = ("thermal-comfort-index", "thermal-comfort-statistics")
 TREE_HEIGHT_M = 6.0  # the SDK default for a tree without a size
 TREE_CROWN_M = 4.0
 
-Tree = Tuple[float, float, Optional[float], Optional[float]]
+# The crown shapes of the SDK ("tree-type"); any other text is sent as the species, and the SDK
+# takes the shape from its genus (the first word). It knows about 70 genera; another one is broadleaf.
+TREE_TYPES = ("broadleaf", "conifer", "columnar", "palm")
+
+Tree = Sequence[Any]  # x, y, height or None, crown diameter or None[, tree type or species]
 Ring = Sequence[Tuple[float, float]]
 
 
@@ -38,10 +44,19 @@ def material_name(text: str) -> str:
     return name
 
 
+def tree_kind(text: Any) -> Dict[str, str]:
+    """The SDK property of a tree type (``conifer``) or a species (``Quercus robur``)."""
+    name = " ".join(str(text or "").replace("_", " ").split())
+    if not name or name.lower() == "generic":
+        return {}
+    return {"tree-type": name.lower()} if name.lower() in TREE_TYPES else {"species": name}
+
+
 def trees_geojson(frame: frame_mod.SiteFrame, trees_m: Sequence[Tree]) -> Dict[str, dict]:
     """``{tree-N: GeoJSON Point Feature}`` for the ``vegetation`` layer."""
     out: Dict[str, dict] = {}
-    for k, (x, y, height, crown) in enumerate(trees_m):
+    for k, tree in enumerate(trees_m):
+        x, y, height, crown = tree[:4]
         lon, lat = frame_mod.to_lonlat(frame, x, y)
         out["tree-%d" % k] = {
             "type": "Feature",
@@ -49,6 +64,7 @@ def trees_geojson(frame: frame_mod.SiteFrame, trees_m: Sequence[Tree]) -> Dict[s
             "properties": {
                 "height": float(height) if height else TREE_HEIGHT_M,
                 "crownDiameter": float(crown) if crown else TREE_CROWN_M,
+                **tree_kind(tree[4] if len(tree) > 4 else None),
             },
         }
     return out
@@ -80,17 +96,20 @@ def notes(sdk_type: str, trees_m: Sequence[Tree], ground_m: Dict[str, Sequence[R
     if trees_m:
         sized = sum(1 for t in trees_m if t[2] or t[3])
         lines.append(
-            "Trees: %d (%d with a size from the geometry; the others %.0f m high, %.0f m crown)."
+            "Trees: %d (%d with their own size; the others %.0f m high, %.0f m crown)."
             % (len(trees_m), sized, TREE_HEIGHT_M, TREE_CROWN_M)
         )
+        kinds = sorted({str(t[4]) for t in trees_m if len(t) > 4 and tree_kind(t[4])})
+        if kinds:
+            lines.append("Tree types: %s." % ", ".join(kinds))
     if ground_m:
         counts = ", ".join("%s %d" % (m, len(r)) for m, r in sorted(ground_m.items()))
         if sdk_type in THERMAL:
             lines.append("Ground materials: %s. Where two overlap, one of them is used." % counts)
         else:
             lines.append(
-                "Warning: ground materials (%s) have no effect on this analysis; only utci and "
-                "tcs read them." % counts
+                "Note: the ground materials (%s) are not used here; only utci and tcs read them."
+                % counts
             )
     return lines
 
@@ -104,6 +123,26 @@ def merge_layers(public: Optional[Dict[str, dict]], own: Optional[Dict[str, dict
             if features:
                 out.setdefault(name, {"type": "FeatureCollection", "features": []})["features"] += features
     return out or None
+
+
+def seat_trees(
+    frame: frame_mod.SiteFrame, vegetation: Optional[Dict[str, dict]], sampler: terrain_mod.Sampler, z_offset: float
+) -> Optional[Dict[str, dict]]:
+    """Each tree as a Point ``[lon, lat, z]`` on the terrain.
+
+    The run sends the scene with every height as given (``as-is``): a tree with no z then
+    stands at z = 0, under the terrain (the SDK warning ``TREES_WITHOUT_Z``). A tree outside
+    the terrain stands at z = 0, the lowest terrain point. A polygon tree becomes a point.
+    """
+    where = {k: np.mean(np.asarray(p), axis=0) for k, p in
+             ((k, _outer_points(f.get("geometry") or {})) for k, f in (vegetation or {}).items()) if p}
+    if not where:
+        return vegetation
+    z = sampler.z_at(frame_mod.from_lonlat(frame, np.asarray(list(where.values())))) - z_offset
+    out = dict(vegetation or {})
+    for (name, (lon, lat)), height in zip(where.items(), np.where(np.isfinite(z), z, 0.0)):
+        out[name] = dict(out[name], geometry={"type": "Point", "coordinates": [float(lon), float(lat), float(height)]})
+    return out
 
 
 def _size(properties: dict, key: str, default: float) -> float:

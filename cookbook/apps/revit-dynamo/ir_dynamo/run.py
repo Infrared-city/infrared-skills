@@ -14,16 +14,14 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
-from . import env, grid_check, meshes, own_layers, payloads, results, settings, variants
+from . import env, grid_check, meshes, own_layers, payloads, public_context, results, settings, variants
 from . import terrain as terrain_mod
 from . import frame as frame_mod
 
 DEFAULT_BUFFER_M = {"ground": 30.0, "facades": 5.0}
 # Terrain triangles this far outside the run area are kept (shade, slope at the edge).
 TERRAIN_MARGIN_M = 20.0
-# The public ground materials take about a minute to read (an Overture read, 61-89 s
-# for a 80 m area in Vienna on 2026-11-20); the SDK default of 60 s stopped it.
-GROUND_READ_TIMEOUT_S = 240
+JOBS = "job ids: "  # the start of the progress line with the server jobs of a paid run
 # A ground run warns (also in the free preview) when this share of the area is
 # under buildings: ground sheets sent as buildings gave a wind run without values.
 COVERED_WARN = 0.8
@@ -82,6 +80,8 @@ def _scene(
             sampler = terrain_mod.Sampler(every)
             z_offset = float(every[:, :, 2].min())
             ground = meshes.build_terrain(frame, tris, z_offset)
+    if not buildings_m:  # radius: only public buildings
+        return {}, ground, sampler, z_offset, warnings
     buildings, z_offset, notes = meshes.build_buildings(frame, buildings_m, z_offset, sampler)
     warnings += notes
     lowest = min(float(terrain_mod.triangles(f)[:, :, 2].min()) for f in buildings_m.values())
@@ -120,6 +120,8 @@ def run_analysis(
     on_status: Optional[Callable[[str], None]] = None,
     client: Optional[Any] = None,
     return_context: bool = False,
+    epw: str = "",
+    radius_m: Optional[float] = None,
 ) -> Dict[str, Any]:
     """Preview the cost of one analysis, or run it and return the result.
 
@@ -162,7 +164,8 @@ def run_analysis(
         it the ground is Revit z = 0. Wind and PWC do not take terrain (a warning says so).
     trees_m : list, optional
         Own trees: ``[(x, y, height_m, crown_diameter_m), ...]`` in the Revit frame;
-        a size of None or 0 is the default (6 m, 4 m). See ``own_layers``.
+        a size of None or 0 is the default (6 m, 4 m); a fifth item is the tree type or
+        species. See ``own_layers``.
     ground_m : dict, optional
         Own ground materials: ``{material: [[(x, y), ...], ...]}`` in the Revit frame,
         material one of ``own_layers.MATERIALS``. Only utci and tcs read them.
@@ -176,6 +179,11 @@ def run_analysis(
         with ``fetch_context``, the public buildings in ``out["context_m"]``
         (``{id: flat triangles}``, Revit-frame metres), for a host that draws
         them. Revit does not; Rhino does.
+    epw : str
+        The path of the user's own EPW file, for the analyses that read weather.
+    radius_m : float, optional
+        Without ``buildings_m``: analyse the public buildings in a square of this half
+        width around the location (``fetch_context`` is then on).
 
     Returns
     -------
@@ -203,7 +211,12 @@ def run_analysis(
 
         client = InfraredClient(api_key=env.read_api_key())
     try:
-        bbox = meshes.soup_bbox(buildings_m)
+        alone = bool(radius_m) and not buildings_m
+        if alone:
+            half, buffer_m, fetch_context = float(radius_m), 0.0, True
+            bbox = (-half, -half, half, half)
+        else:
+            bbox = meshes.soup_bbox(buildings_m)
         buffer = DEFAULT_BUFFER_M[surface] if buffer_m is None else float(buffer_m)
         if fetch_context and buffer_m is None:
             buffer = frame_mod.fill_buffer(site_lon, site_lat, bbox, buffer, row.sdk_type)
@@ -213,6 +226,8 @@ def run_analysis(
         )
         warnings.insert(
             0,
+            "Area: %.0f x %.0f m (radius %.0f m around the location)." % (frame.size_m + (float(radius_m),))
+            if alone else
             "Area: %.0f x %.0f m (the selection and a margin of %.0f m%s)."
             % (frame.size_m[0], frame.size_m[1], buffer,
                "; set it with the word margin" if buffer_m is None else ""),
@@ -223,43 +238,15 @@ def run_analysis(
         if row.needs_period:
             warnings += settings.window_note(row, months, hours)
         if fetch_context:
-            say("reading public buildings")
-            fetched = client.buildings.get_area(
-                frame.polygon, analysis_type=row.sdk_type
-            )
-            buildings, added = meshes.merge_context(buildings, dict(fetched.buildings))
-            warnings.append(
-                "%d public building(s) added as context. The result covers them too, "
-                "inside the area." % added
-            )
-            if ground:
-                warnings.append(
-                    "Public context buildings stand at z = 0 of the SDK (the lowest "
-                    "terrain point), not on the terrain."
-                )
-            say("reading public trees")
-            public_trees = client.vegetation.get_area(frame.polygon, analysis_type=row.sdk_type)
-            vegetation = {**dict(public_trees.features), **(vegetation or {})} or None
-            warnings.append("%d public tree(s) added as context." % len(public_trees.features))
-            failed = len(public_trees.failed_tiles)
-            if row.sdk_type in own_layers.THERMAL:
-                say("reading public ground materials (about a minute)")
-                public_ground = client.ground_materials.get_area(
-                    frame.polygon, analysis_type=row.sdk_type, timeout=GROUND_READ_TIMEOUT_S
-                )
-                materials = own_layers.merge_layers(dict(public_ground.layers), materials)
-                failed += len(public_ground.failed_tiles)
-                warnings.append(
-                    "%d public ground-material area(s) added as context (%s)."
-                    % (public_ground.total_features, ", ".join(sorted(public_ground.layers)) or "none")
-                )
-            else:
-                warnings.append("Public ground materials are not read: only utci and tcs use them.")
-            if failed:
-                warnings.append(
-                    "Warning: some public trees or ground materials could not be read (%d failed tile(s))."
-                    % failed
-                )
+            buildings, vegetation, materials = public_context.add(
+                client, frame, row.sdk_type, buildings, vegetation, materials,
+                sampler=sampler if ground else None, z_offset=z_offset, say=say, warnings=warnings,
+            )  # fmt: skip
+            if not buildings:
+                raise ValueError("There is no public building within %.0f m of the location." % float(radius_m or 0))
+        on_terrain = bool(ground) and not row.no_terrain and sampler is not None
+        if on_terrain:
+            vegetation = own_layers.seat_trees(frame, vegetation, sampler, z_offset)
         if surface == "ground":
             covered = grid_check.covered_share(buildings, frame.size_m)
             if covered >= COVERED_WARN:
@@ -284,6 +271,7 @@ def run_analysis(
             ground_geometry=ground or None,
             client=client,
             notes=warnings,
+            epw=epw,
         )
         preview = client.preview_area(
             frame.polygon,
@@ -313,11 +301,21 @@ def run_analysis(
             "ground_m": own_layers.display_ground(frame, materials) if return_context else {},
             "layers_z": z_offset,
         }
+        if return_context and on_terrain:  # the height of each tree, to draw it on the terrain
+            xy = np.asarray(out["trees_m"], dtype=np.float64).reshape(-1, 4)[:, :2]
+            z = sampler.z_at(xy)
+            out["trees_z"] = np.where(np.isfinite(z), z, z_offset).tolist()
         if preview_only:
             out["status"] = "Preview only: %s. Add the word run to the command to run it." % cost
             return out
 
+        known: List[str] = []
+
         def progress(state: Any) -> None:
+            jobs = sorted(str(k) for k in (getattr(state, "job_states", None) or {}))
+            if jobs != known:  # in the log early: a run that fails later can still be found
+                known[:] = jobs
+                say(JOBS + ", ".join(jobs))
             say("server %d/%d jobs" % (state.succeeded, state.total))
 
         say("running: %s" % cost)

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import os
 from typing import Any, Dict, List, Literal, Optional
 
 from infrared_sdk import (
@@ -97,6 +98,25 @@ def _distance_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     return 2.0 * 6371.0 * math.asin(math.sqrt(min(1.0, a)))
 
 
+def _own_weather(path: str, lat: float, lon: float, notes: Optional[List[str]]) -> Any:
+    """The SDK document of the user's EPW file; ValueError when it cannot be used."""
+    from infrared_sdk import parse_epw
+
+    name = os.path.basename(path)
+    if not os.path.isfile(path):
+        raise ValueError("epw: there is no file %s." % path)
+    try:
+        weather = parse_epw(path)
+    except ValueError as error:
+        raise ValueError("epw: %s cannot be used: %s" % (name, error))
+    if notes is not None:
+        where = dict(weather.location)
+        row = {"fileName": name, "location_data": where} if where.get("city") else {"fileName": name}
+        notes.append(station_line(row, lat, lon).replace("Weather: station ", "Weather: your EPW file %s, " % name
+                                                        if where.get("city") else "Weather: your EPW file "))
+    return weather
+
+
 def _weather_rows(
     client: Any, lat: float, lon: float, period: TimePeriod, notes: Optional[List[str]] = None
 ) -> Any:
@@ -130,6 +150,7 @@ def build_payload(
     ground_geometry: Optional[Dict[str, dict]] = None,
     client: Optional[Any] = None,
     notes: Optional[List[str]] = None,
+    epw: str = "",
 ) -> Any:
     """Build the SDK request for one analysis.
 
@@ -160,10 +181,12 @@ def build_payload(
     notes : list of str, optional
         Gets the ``station_line`` of the weather station, for the analyses
         that read weather.
+    epw : str
+        The path of the user's own EPW file. Empty: the nearest public station.
     """
     request = _request(
         analysis, surface, lat, lon, months, hours, surfaces, grid_m,
-        wind_speed, wind_direction, client, notes,
+        wind_speed, wind_direction, client, notes, epw,
     )  # fmt: skip
     if not ground_geometry:
         return request
@@ -196,6 +219,7 @@ def _request(
     wind_direction: int,
     client: Optional[Any],
     notes: Optional[List[str]] = None,
+    epw: str = "",
 ) -> Any:
     extra = _surface_fields(surfaces, grid_m) if surface == "facades" else {}
     period = (
@@ -218,9 +242,12 @@ def _request(
         )
     if client is None:
         raise ValueError("%s reads weather; pass a client." % analysis.title)
-    rows = _weather_rows(client, lat, lon, period, notes)
+    # A WeatherDocument or the records of a station: the SDK builders take both.
+    rows = _own_weather(epw, lat, lon, notes) if epw else _weather_rows(client, lat, lon, period, notes)
     location = Location(latitude=lat, longitude=lon)
     if analysis.key == "pwc":
+        if epw:
+            rows = rows.filter_hours(period)
         # Hourly wind observations of the window, paired by position.
         return PwcModelRequest(
             analysis_type=kind,

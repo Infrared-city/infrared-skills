@@ -1,10 +1,10 @@
-# Recipe: Infrared in Rhino 9 (Python, AI, no Grasshopper)
+# Recipe: Infrared in Rhino and Grasshopper (one command line)
 
-Run an Infrared analysis on Rhino objects with one call: `ir_rhino.entry.run("svf")`. It reads the selected objects, previews or runs the analysis with the SDK, and adds the result to the document as a coloured mesh on the layer `Infrared`. No Grasshopper and no plugin.
+Run an Infrared analysis on Rhino objects with one call: `ir_rhino.entry.run("svf")`. It reads the selected objects, previews or runs the analysis with the SDK, and adds the result to the document as a coloured mesh on the layer `Infrared`. No plugin. In Grasshopper (Rhino 7, 8 and 9) one script component takes the same command line: see [Grasshopper component](#grasshopper-component).
 
 Use it from the Rhino ScriptEditor (Python 3), from the Rhino 9 AI panel, or from Claude Code connected to Rhino with `MCPConnect` (the Rhino MCP tool `run_python`). Do not write your own SDK code in Rhino for these analyses: the library already handles units, the site frame, true north, ground sheets, foundations, terrain rules, the platform colours and the warnings. It is the Rhino twin of the Revit app ([`revit-dynamo.md`](revit-dynamo.md)) and takes the same command line.
 
-Status (December 2026): first version, Rhino 9 (CPython 3.13), SDK 1.3.0. The library refuses another SDK version. It runs from a clone of this repo: [`cookbook/apps/rhino-grasshopper`](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/rhino-grasshopper) and the shared core `ir_dynamo` in `cookbook/apps/revit-dynamo`. A self-installing release, Rhino 8 and a Grasshopper component come later.
+Status (December 2026): first version, SDK 1.3.0. The call below is for Rhino 9 (CPython 3.13); the component is for Rhino 7, 8 and 9 on Windows. The library refuses another SDK version. It runs from a clone of this repo: [`cookbook/apps/rhino-grasshopper`](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/rhino-grasshopper) and the shared core `ir_dynamo` in `cookbook/apps/revit-dynamo`.
 
 ## 1. Install (development)
 
@@ -43,21 +43,35 @@ with contextlib.redirect_stderr(sys.stdout):  # see the note below
 - The word `model` sends every object of the model.
 - Every call writes its lines to `~/.infrared/rhino-runs.log`, with live progress lines.
 
-### Grasshopper component (development)
+### Grasshopper component
 
-A Python 3 Script component with the code of [`grasshopper/infrared_component.py`](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/rhino-grasshopper/grasshopper). Inputs: `geometry` (List, the SDK `buildings`), `command` (Item). The surroundings come from the word `context` (the public buildings), as on the platform. Optional, List Access, add only the ones you need:
+Open the ready file for your Rhino in [`grasshopper/`](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/rhino-grasshopper/grasshopper): `infrared-rhino7.gh`, `infrared-rhino8.gh` or `infrared-rhino9.gh`. It has the component, a `run` button, a panel with example commands, and notes. The libs zip for each Rhino comes from `build_libs.py`.
 
-- `trees`: points (6 m high, 4 m crown), circles (crown = the diameter) or solids (height and crown from the bounding box).
-- `ground` + `material`: closed curves, surfaces or meshes, and `asphalt`, `concrete`, `soil`, `vegetation` or `water` (one text for all, or one per item). Holes are filled. Only `utci` and `tcs` read them; other analyses warn.
+| Input | What |
+|---|---|
+| `geometry` | Solids or meshes: the SDK `buildings`. Leave it empty with the word `radius`. |
+| `command` | The command line of section 3, without `run`. |
+| `run` | A Button. One press starts one paid run. Without a press it is a free preview, or the kept result. |
+| `terrain` | Surfaces or meshes. Trees and public buildings stand on it. `wind` and `pwc` do not use it. |
+| `trees` | Points (6 m high, 4 m crown), circles (crown = the diameter) or solids (their size). |
+| `tree_height`, `tree_crown` | Metres. One value for all trees, or one for each tree. They win over the geometry. |
+| `tree_type` | `broadleaf`, `conifer`, `columnar`, `palm`, or a species (`Quercus robur`). The SDK takes the shape from the genus; an unknown genus is broadleaf. |
+| `gnd_asphalt`, `gnd_concrete`, `gnd_soil`, `gnd_vegetation`, `gnd_water` | Closed curves, surfaces or meshes of that material, several in one input. Holes are filled. Only `utci` and `tcs` read them. |
+| `epw` | The path of your own weather file, for `solar`, `pwc`, `utci` and `tcs`. Without it: the nearest public station. |
 
-Without these inputs no trees and no ground materials are sent: the result is the same as before.
+A component of an earlier version keeps working: `ground` + `material`, the `preview` toggle (False = run), and the word `run` in the command.
+
+### Paid results are kept
+
+Each paid run writes two files to `~/.infrared/results`: the result, and a CSV (x, y, z in model units, and the value). The log gives the paths and the server job ids. The same geometry, inputs, command and SDK version show the kept result again for free, also after a restart. A new `legend` or `gradient` is free too. To run the same inputs again, delete the file. `show-last` draws the last result.
 
 ## 3. Commands
 
 The same command line as the Revit app. Words in any order:
 
 - Analysis: `svf`, `solar`, `sun-hours`, `daylight`, `wind 5 270` (m/s, the direction it comes from), `pwc` (+ criterion), `tcs` (+ subtype), `utci`.
-- Target: `ground`, `facades` or `both`. Values: `months 6-8`, `hours 8-18`, `legend exact`, `gradient`.
+- Target: `ground`, `facades` or `both`. Values: `months 6-8`, `hours 8-18`, `gradient`, `legend exact` (or `trimmed`, `platform`, or your own range: `legend 0-20`), `grid 1` (metres for each facade cell, default 2).
+- `radius 300`: without own buildings, the public buildings in a square of 300 m on each side of the location.
 - The area is always the default: the selection and 30 m (ground) or 5 m (facades); with `context`, about 500 m wide for the same cost. `margin` is not in the Rhino version: it gives a warning and the default area.
 - `context`: add the public buildings around the site. `help`: every word.
 - Location: the EarthAnchorPoint of the model (`EarthAnchorPoint` command). Without it, add `lat 48.2085 lon 16.3721` (the position of the model origin).
@@ -69,7 +83,8 @@ The same command line as the Revit app. Words in any order:
 2. **Check the area line** (`Area: 75 x 75 m`). An area of only `60 x 60 m` with the margin of 30 m means the selection is close to 0 m wide: the model is likely in millimetres and the object was drawn as if in metres. Ask the user.
 3. **Read the warnings and say them.** They come first in the output: the location, flat ground sheets left out, a ground covered by buildings, far weather stations.
 4. After a run, the mesh is on the layer `Infrared`, and earlier results of the same target are hidden. Explain the values from the lines `Result values on …` and the legend bins. Interpretation: [`../interpretation/`](../interpretation/).
-5. Not in this version: `show-last`, `export-obj`, `clear`, `select`, `set-key`, terrain input, a legend object. Do not offer them.
+5. The values are in the CSV that the log names. Read that file; do not run again to get the numbers.
+6. Not in this version: `export-obj`, `clear`, `select`, `set-key`. The Rhino call (not the component) also has no input for trees, terrain, ground materials or an EPW file. Do not offer them.
 
 ## 5. Where it runs
 

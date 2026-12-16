@@ -7,11 +7,15 @@ from typing import Optional
 COMPASS = {"n": 0, "ne": 45, "e": 90, "se": 135, "s": 180, "sw": 225, "w": 270, "nw": 315}
 DEFAULT_WIND_SPEED, DEFAULT_WIND_DIRECTION = 5.0, 270.0
 MAX_MARGIN_M = 2000.0
+GRID_M = (0.25, 20.0)  # the SDK takes facade cells of at least 0.25 m
+RADIUS_M = (20.0, 2000.0)
 
 EXAMPLES = {
     "months": "months 6-8 or months jun-aug",
     "hours": "hours 9-17",
-    "legend": "legend exact (platform, trimmed or exact)",
+    "legend": "legend exact (platform, trimmed, exact, or your own range: legend 0-20)",
+    "grid": "grid 1 (metres per facade cell)",
+    "radius": "radius 300 (metres around lat and lon)",
     "surfaces": "surfaces roofs (facades, roofs or all)",
     "lat": "lat 48.2085",
     "lon": "lon 16.3721",
@@ -75,6 +79,16 @@ def checked_direction(text: Optional[str]) -> float:
             "or N, NE, E, SE, S, SW, W, NW." % text
         )
     return value % 360.0
+
+
+def checked_number(text: Optional[str], name: str, low: float, high: float) -> str:
+    """``"2"`` or ``"2m"`` -> ``"2"``; empty for no word. ValueError outside ``low`` .. ``high``."""
+    if text is None:
+        return ""
+    value = speed(text[:-1] if text.endswith("m") else text)
+    if value is None or not low <= value <= high:
+        raise ValueError("%s %r: write metres, %g to %g, for example %s." % (name, text, low, high, EXAMPLES[name]))
+    return num(value)
 
 
 def checked_margin(text: Optional[str]) -> str:

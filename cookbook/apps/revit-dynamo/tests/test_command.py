@@ -148,3 +148,14 @@ def test_select_picks_in_revit() -> None:
         c.parse("svf link")
     with pytest.raises(ValueError, match="cannot run together"):
         c.parse("select svf")
+
+
+def test_grid_radius_and_an_own_legend_range() -> None:
+    cmd = c.parse("svf facades grid 1m legend 0-20")
+    assert (cmd.grid, cmd.legend) == ("1", "0..20") and c.parse(cmd.text) == cmd
+    cmd = c.parse("svf lat 48.2 lon 16.3 radius 300 legend -10..40")
+    assert (cmd.radius, cmd.legend) == ("300", "-10..40") and c.parse(cmd.text) == cmd
+    for line, message in (("svf grid 1", "facades only"), ("svf facades grid 0.1", "0.25"),
+                          ("svf radius 5", "radius"), ("svf legend 20-0", "higher")):
+        with pytest.raises(ValueError, match=message):
+            c.parse(line)

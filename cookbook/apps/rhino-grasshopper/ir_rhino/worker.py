@@ -8,10 +8,12 @@ way in and out differs.
 
 The job folder::
 
-    request.json   mode ("preview" or "run"), command, anchor, the item counts of
-                   the buildings, trees (``own_inputs.raw_tree``), ground rings, materials
+    request.json   mode ("preview" or "run"), button (the component has a run button), command,
+                   anchor, and the inputs as ``own_inputs.assemble`` takes them: the item counts
+                   of the buildings and the terrain, trees, ground rings, materials, epw
     buildings.v    float32 x, y, z of the vertices of every building, model units
     buildings.f    int32 a, b, c of the triangles, per building from 0
+    terrain.v/.f   the same for the terrain
     progress.txt   the last progress line (written here, read by the component)
     response.json  lines, legend, tokens, message, and the meshes below
     <name>.v/.f    a mesh: per colour group float64 x, y, z (3 per triangle) and
@@ -29,25 +31,26 @@ import json
 import os
 import pickle
 import traceback
+from dataclasses import replace
 from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 
 from ir_dynamo import command as command_line
-from ir_dynamo import command_help, summary
+from ir_dynamo import summary
 
-from . import core, gh, gh_results, layer_shapes, own_inputs, rhino_doc, shapes
-from .site import model_to_site_m, site_from_anchor
+from . import core, gh, gh_results, help_text, layer_shapes, own_inputs, rhino_doc, saved, shapes
+from .site import site_from_anchor
 
 KEPT = "kept.pkl"
 
 
-def read_buildings(job: str, items: List[Dict[str, Any]]) -> Dict[str, List[float]]:
-    """``{name: flat x, y, z of each triangle}`` in model units, from ``buildings.v/.f``."""
+def read_meshes(job: str, name: str, items: List[Dict[str, Any]]) -> Dict[str, List[float]]:
+    """``{name: flat x, y, z of each triangle}`` in model units, from ``<name>.v/.f``."""
     if not items:
         return {}
-    xyz = np.fromfile(os.path.join(job, "buildings.v"), dtype="<f4").astype(np.float64).reshape(-1, 3)
-    faces = np.fromfile(os.path.join(job, "buildings.f"), dtype="<i4").reshape(-1, 3)
+    xyz = np.fromfile(os.path.join(job, name + ".v"), dtype="<f4").astype(np.float64).reshape(-1, 3)
+    faces = np.fromfile(os.path.join(job, name + ".f"), dtype="<i4").reshape(-1, 3)
     out: Dict[str, List[float]] = {}
     v0 = f0 = 0
     for item in items:
@@ -141,23 +144,19 @@ def prepare(request: Dict[str, Any], job: str) -> Tuple[Any, Any, Any, Any, List
         float(anchor.get("lat", 0.0)), tuple(anchor.get("north", (0.0, 1.0))), tuple(anchor.get("base", (0, 0, 0))),
         float(cmd.lat) if cmd.lat else None, float(cmd.lon) if cmd.lon else None,
     )
-    buildings = read_buildings(job, request.get("buildings") or [])
-    if not buildings:
-        raise ValueError("connect solids or meshes to the input geometry (it holds %s)."
-                         % request.get("describe", "nothing"))
-    tree_list, trees_skipped = own_inputs.trees_from_raw(request.get("trees") or [], site)
-    ground_m, ground_skipped = own_inputs.ground_from_rings(
-        request.get("ground") or [], request.get("materials") or [], site
-    )
-    own = {"trees_m": tree_list, "ground_m": ground_m}
-    buildings_m = {k: model_to_site_m(v, site).tolist() for k, v in buildings.items()}
-    skipped = int(request.get("skipped", 0))
-    notes = ["Left out %d input(s) of geometry: not a solid or mesh." % skipped] if skipped else []
-    if trees_skipped:
-        notes.append("Left out %d input(s) of trees: not a point, circle, solid or mesh." % trees_skipped)
-    if ground_skipped:
-        notes.append("Left out %d input(s) of ground: no closed outline that is not vertical." % ground_skipped)
-    return cmd, site, buildings_m, own, notes
+    raw = dict(request, buildings=read_meshes(job, "buildings", request.get("buildings") or []),
+               terrain=read_meshes(job, "terrain", request.get("terrain") or []))
+    if not raw["buildings"] and not cmd.radius:
+        raise ValueError((own_inputs.NO_GEOMETRY % request.get("describe", "nothing"))[len("Error: "):])
+    return (cmd, site) + own_inputs.assemble(raw, site)
+
+
+def _show(job: str, kept: Dict[str, Any], notes: List[str], response: Dict[str, Any]) -> Dict[str, Any]:
+    """The response that draws a kept result. ``is_result``: the component keeps it as its result."""
+    _results(job, kept, response)
+    response.update(lines=kept["lines"] + gh_results.layer_lines(kept) + notes, message="done",
+                    text=kept["text"], is_result=True, complete=bool(kept.get("complete")))
+    return response
 
 
 def handle(request: Dict[str, Any], job: str, state: str) -> Dict[str, Any]:
@@ -169,18 +168,24 @@ def handle(request: Dict[str, Any], job: str, state: str) -> Dict[str, Any]:
     except ValueError as error:
         return dict(response, lines=["Command error: %s" % error], message="error")
     if cmd.action == "help":
-        return dict(response, lines=command_help.help_lines())
-    if cmd.action != "analysis":
+        return dict(response, lines=help_text.help_lines())
+    if cmd.action not in ("analysis", "show-last"):
         return dict(response, lines=["%s is not in the Grasshopper version yet." % cmd.action])
 
     from ir_dynamo import env
 
     env.setup()
+    if cmd.action == "show-last":
+        look = cmd if set(text.lower().split()) & {"legend", "gradient"} else None
+        kept = gh_results.restore(saved.newest(), look)
+        if not kept:
+            return dict(response, lines=["There is no saved result in %s yet." % saved.FOLDER], message="no result")
+        return _show(job, kept, [], response)
     try:
         cmd, site, buildings_m, own, notes = prepare(request, job)
     except ValueError as error:
         return dict(response, lines=["Command: %s" % cmd.text, "Error: %s" % error], message="error")
-    key = gh._key(buildings_m, site, shapes.without_look(cmd).text, own)
+    key = gh._key(buildings_m, site, gh_results.base_of(cmd), own)
 
     def say(line: str) -> None:
         try:
@@ -189,7 +194,21 @@ def handle(request: Dict[str, Any], job: str, state: str) -> Dict[str, Any]:
         except OSError:
             pass
 
-    if request.get("mode") != "run":
+    paid = request.get("mode") == "run"
+    if paid or request.get("button"):
+        # A result of exactly these inputs, the last one or a saved one: shown again, free.
+        kept = _load_kept(state)
+        if not gh_results.matches(kept, cmd, key):
+            kept = gh_results.restore(saved.find(key), cmd)
+        if gh_results.matches(kept, cmd, key) and gh_results.reusable(kept):
+            look = replace(cmd, paid=True)
+            if kept["text"] != look.text:
+                notes = gh_results.colour(kept, look, site) + ["Coloured again with legend %s%s: free, no run." % (
+                    cmd.legend, " gradient" if cmd.gradient else "")] + notes
+            notes.append(gh_results.kept_note(kept))
+            _save_kept(state, kept)
+            return _show(job, kept, notes, response)
+    if not paid:
         lines, outs = core.analyse(cmd, buildings_m, site, say=say, **own)
         preview = {"layers": gh_results.layers_model(outs, site)}
         response["tokens"] = sum(int(o.get("tokens", 0)) for o in outs.values())
@@ -199,31 +218,10 @@ def handle(request: Dict[str, Any], job: str, state: str) -> Dict[str, Any]:
         _layers(job, preview, response)
         return response
 
-    kept = _load_kept(state)
-    if kept and kept.get("base") == shapes.without_look(cmd) and kept.get("key") == key:
-        # Only the legend or the gradient changed: colour the kept result again, free.
-        notes = gh_results.colour(kept, cmd, site) + ["Coloured again with legend %s%s: free, no run." % (
-            cmd.legend, " gradient" if cmd.gradient else "")] + notes
-        kept["lines"] = [line for line in kept.get("lines", []) if not line.startswith("Coloured again")]
-    else:
-        kept = {"key": key, "text": cmd.text, "base": shapes.without_look(cmd), "results": [],
-                "tris": [], "values": [], "legend": [], "context": None}
-        lines, outs = core.analyse(cmd, buildings_m, site, say=say, **own)
-        kept["context"] = gh_results.context_model(outs, site)
-        kept["layers"] = gh_results.layers_model(outs, site)
-        for surface, out in outs.items():
-            if out.get("ran"):
-                kept["results"].append((surface, out["result"], out["analysis_type"], out["unit"]))
-                lines += summary.value_lines(out["result"], surface, out["unit"])
-        lines += gh_results.colour(kept, cmd, site)
-        stamp = datetime.datetime.now().strftime("%Y-%m-%d %H.%M")
-        kept["lines"] = core.finish(cmd, lines) + ["Run: %s" % stamp]
+    lines, outs = core.analyse(cmd, buildings_m, site, say=say, **own)
+    kept = gh_results.keep(cmd, outs, lines, site, key)
     _save_kept(state, kept)
-    _results(job, kept, response)
-    response["lines"] = kept["lines"] + gh_results.layer_lines(kept) + notes
-    response["message"] = "done"
-    response["text"] = cmd.text
-    return response
+    return _show(job, kept, notes, response)
 
 
 def main(job: str, state: str) -> int:
@@ -258,13 +256,15 @@ def handle_logged(request: Dict[str, Any], job: str, state: str) -> Dict[str, An
 
 
 def flags(lines: List[str]) -> List[List[str]]:
-    """``[[level, line], ...]``: the error and warning balloons of the component, as ``gh._message``."""
+    """``[[level, line], ...]``: the balloons (error, warning, remark) of the component, as ``gh._message``."""
     out = []
     for line in lines:
         if line.startswith("Command error") or line.startswith("  Error") or line.startswith("Error"):
             out.append(["error", line.strip()])
         elif summary.is_warning(line) and not line.startswith("Warnings ("):
             out.append(["warning", line.strip()])
+        elif summary.is_note(line):
+            out.append(["remark", line.strip()])
     return out
 
 

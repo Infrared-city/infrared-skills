@@ -141,6 +141,14 @@ def is_warning(line: str) -> bool:
     return text.startswith(WARNING_STARTS) or " Warning: " in text
 
 
+def is_note(line: str) -> bool:
+    """True for a line that only informs (``Note: ...``), with or without its target in front."""
+    text = line.strip()
+    if text.startswith("[") and "] " in text:
+        text = text.split("] ", 1)[1]
+    return text.startswith("Note:")
+
+
 def warnings_first(lines: Sequence[str]) -> List[str]:
     """The Watch text with its warnings and errors in a block at the top.
 

@@ -3,7 +3,16 @@
 from __future__ import annotations
 
 from ir_rhino.gh import decide
-from ir_rhino7.rules import for_toggle, preview_input, to_run_hint, with_preview
+from ir_rhino7.rules import (
+    BUTTON,
+    decide_button,
+    for_toggle,
+    preview_input,
+    run_input,
+    same_document,
+    to_run_hint,
+    with_preview,
+)
 
 
 def test_a_preview_is_free_and_runs_on_every_change() -> None:
@@ -85,3 +94,35 @@ def test_the_preview_lines_point_to_the_input() -> None:
 def test_nothing_starts_while_a_run_is_going() -> None:
     assert decide("svf", "wind run", paid=True, running=True) == "wait"
     assert decide("svf run", "svf", paid=False, running=True) == "wait"
+
+
+def test_one_press_of_the_run_button_pays_once() -> None:
+    was, kept, actions = None, False, []
+    for pressed in (False, True, False, False, True, False):  # opened; press, release; new inputs do not matter
+        action = decide_button(was, pressed, False, kept, kept)
+        actions.append(action)
+        kept = kept or action == "run"
+        was = pressed
+    assert actions == ["preview", "run", "show", "show", "show", "show"]
+    assert decide_button(None, True, False, False, False) == "preview"  # saved with True: opening is free
+    assert decide_button(True, True, False, False, False) == "preview"  # held, with a new command
+    assert decide_button(False, True, True, False, False) == "wait"
+    assert decide_button(False, True, False, True, False) == "run"  # a target of the kept run failed
+
+
+def test_the_run_input_and_its_words() -> None:
+    assert run_input(_Component(_Param("run", []))) is None and run_input(_Component(_Param("run", [True]))) is True
+    assert "press the run button" in to_run_hint(BUTTON)
+    assert for_toggle(["To run it (paid): svf ground run"], BUTTON) == ["To run it (paid): press the run button."]
+    assert with_preview("show-last", False) == "show-last"
+
+
+def test_a_file_opened_again_forgets_the_last_solve() -> None:
+    component = _Component()
+    state = {"seen": "svf", "pressed": False, "result": 1}
+    component.OnPingDocument = lambda: type("D", (), {"RuntimeID": 7})()
+    same_document(component, state)
+    assert state["pressed"] is False
+    component.OnPingDocument = lambda: type("D", (), {"RuntimeID": 8})()
+    same_document(component, state)
+    assert "seen" not in state and "pressed" not in state and state["result"] == 1

@@ -2,47 +2,55 @@
 
 The ``.gh`` file holds one Python 3 Script component that calls::
 
-    mesh, context, values, legend, log = gh.solve(ghenv, geometry, command, trees, ground, material)
+    out = gh.solve(ghenv, geometry, command, trees, ground, material, more)
 
 Inputs: ``geometry`` (List Access, Breps or Meshes: the SDK ``buildings``), ``command``
-(Item Access, text). The surroundings come from ``context`` (the public buildings). Optional (List Access): ``trees`` (points, circles or
-solids), ``ground`` (closed curves, surfaces or meshes) and ``material`` (one of
-asphalt, concrete, soil, vegetation, water; one for all or one per ground item),
-see ``own_inputs``. Outputs: ``mesh``, ``context``, ``values``, ``legend``, ``log``,
-``vegetation`` (the trees sent, one mesh), ``materials`` (the ground materials sent,
-one coloured mesh per material), and the colour scale beside the result: ``legend_bar``
-(a mesh), ``legend_at``, ``legend_tags`` and ``legend_size`` for a Text Tag 3D component
-(``legend_outputs``).
+(Item Access, text). The surroundings come from the word ``context`` (the public
+buildings). Optional, see ``own_inputs``: ``trees`` (points, circles or solids) with
+``tree_height``, ``tree_crown`` and ``tree_type``; ``terrain`` (surfaces or meshes);
+``gnd_asphalt`` ... ``gnd_water`` (closed curves, surfaces or meshes), or ``ground`` with
+``material``; ``epw`` (the path of an own weather file). ``more`` holds them by name.
+Outputs: ``mesh``, ``context``, ``values``, ``legend``, ``log``, ``vegetation`` (the trees
+sent, one mesh), ``materials`` (the ground materials sent, one coloured mesh per material),
+and the colour scale beside the result: ``legend_bar`` (a mesh), ``legend_at``,
+``legend_tags`` and ``legend_size`` for a Text Tag 3D component (``legend_outputs``).
 
-The rules that keep a paid run from running twice are in ``decide`` (pure, tested):
+What starts a paid run (pure rules, tested: ``decide`` and ``ir_rhino7.rules``):
 
-* a free preview runs when the geometry or the command changes;
-* the optional Boolean input ``preview`` (a Boolean Toggle): True = the free preview,
-  False = run (paid); it replaces the word ``run`` of the command
-  (``ir_rhino7.rules.with_preview``), so switching it to False is a change of the text;
-* a paid run starts only when the command text CHANGES to one with ``run``. A
-  change of the geometry, a slider, or opening the file never starts one; the
-  first solve after the file opens has no earlier text, so it never runs;
-* the run and the preview work in a background thread (network and numpy
-  only). When one is done, the component is solved again and shows it. A
-  command typed meanwhile is read then (a solve that waits does not count as seen).
+* the input ``run`` (a Button): one press, one run. Otherwise the component shows a free
+  preview, or the kept result when there is one of exactly these inputs;
+* or, without it, the input ``preview`` (a Boolean Toggle): True = the free preview,
+  False = run. It replaces the word ``run`` of the command;
+* or, without both, the word ``run`` of the command. In these two, a paid run starts only
+  when the command text CHANGES to one with ``run``: never by new geometry or a slider.
+
+Opening a file never starts a run. A paid result is saved on disk (``saved``): the same
+inputs show it again for free, also after Rhino was closed.
+
+The run and the preview work in a background thread (network and numpy only). When one
+is done, the component is solved again and shows it. A command typed meanwhile is read
+then (a solve that waits does not count as seen).
 """
 
 from __future__ import annotations
 
 import datetime
 import hashlib
+import os
 import traceback
+from dataclasses import replace
 from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 
 from ir_dynamo import command as command_line
-from ir_dynamo import command_help, summary
-from ir_rhino7.rules import for_toggle, preview_input, to_run_hint, with_preview
+from ir_dynamo import summary
+from ir_rhino7.rules import (
+    BUTTON, decide_button, for_toggle, preview_input, run_input, same_document, to_run_hint, with_preview,
+)
 
-from . import gh_results, own_inputs, rhino_doc, shapes
-from .site import Site, model_to_site_m
+from . import gh_inputs, gh_results, help_text, own_inputs, rhino_doc, saved, shapes
+from .site import Site
 
 STATE_KEY = "infrared-gh-v1"  # change it when the kept state changes shape
 
@@ -73,97 +81,27 @@ def _state(component: Any) -> Dict[str, Any]:
     return sc.sticky[key]
 
 
-def _items(value: Any) -> List[Any]:
-    """An input as a list: Item Access gives one object, List Access a list."""
-    if value is None:
-        return []
-    if isinstance(value, (list, tuple)):
-        return list(value)
-    if hasattr(value, "Count") and hasattr(value, "__iter__") and not hasattr(value, "ObjectType"):
-        return list(value)  # a .NET list
-    return [value]
-
-
-def _unwrap(item: Any) -> Any:
-    """The Rhino geometry inside a Grasshopper wrapper (GH_Brep, GH_Mesh, ...)."""
-    for name in ("ScriptVariable",):
-        if hasattr(item, name) and not hasattr(item, "ObjectType"):
-            try:
-                return getattr(item, name)()
-            except Exception:
-                pass
-    if hasattr(item, "Value") and not hasattr(item, "ObjectType"):
-        return item.Value
-    return item
-
-
-def _by_id(item: Any, doc: Any) -> Any:
-    """The geometry of an id. The script component gives referenced geometry as an id
-    in its own document (``ghdoc``), not in the Rhino document: ``coercegeometry``
-    looks in the current script document, then the Rhino document is tried."""
-    import System  # type: ignore
-
-    try:
-        import rhinoscriptsyntax as rs  # type: ignore
-
-        found = rs.coercegeometry(item, False)
-        if found is not None:
-            return found
-    except Exception:
-        pass
-    obj = doc.Objects.FindId(System.Guid(str(item)))
-    return obj.Geometry if obj is not None else None
-
-
-def describe(value: Any) -> str:
-    """What an input holds, for an error line: count and type names."""
-    items = _items(value)
-    names = sorted({type(_unwrap(i)).__name__ for i in items if i is not None})
-    return "%d item(s)%s" % (len(items), (": " + ", ".join(names)) if names else "")
-
-
-def _geometries(items: Any, doc: Any) -> List[Any]:
-    """The Rhino geometry of each input item (None where an id finds nothing)."""
-    import System  # type: ignore
-
-    out = []
-    for item in _items(items):
-        item = _unwrap(item) if item is not None else None
-        if isinstance(item, System.Guid) or type(item).__name__ in ("Guid", "UUID"):
-            item = _by_id(item, doc)
-        out.append(item)
-    return out
-
-
-def _soups(items: Any, doc: Any, prefix: str) -> Tuple[Dict[str, List[float]], int]:
-    """Flat triangles in model units per item, and the number of items left out."""
-    import System  # type: ignore
-
-    out: Dict[str, List[float]] = {}
-    skipped = 0
-    for k, item in enumerate(_items(items)):
-        if item is None:
-            continue
-        item = _unwrap(item)
-        geometry = item
-        if isinstance(item, System.Guid) or type(item).__name__ in ("Guid", "UUID"):
-            geometry = _by_id(item, doc)
-        soup = rhino_doc.triangles(geometry) if geometry is not None else None
-        if soup:
-            out["%s-%d" % (prefix, k)] = soup
-        else:
-            skipped += 1
-    return out, skipped
-
-
 def _key(buildings: Dict[str, List[float]], site: Site, text: str, own: Any = None) -> str:
+    """The key of one set of inputs: the same key, the same result (``saved`` files use it too)."""
     digest = hashlib.sha1(text.encode("utf-8"))
-    digest.update(repr(own).encode("utf-8"))  # trees and ground: plain tuples and dicts
+    own = dict(own or {})
+    terrain, epw = own.pop("terrain_m", None) or {}, own.get("epw")
+    digest.update(repr(sorted(own.items())).encode("utf-8"))  # trees and ground: plain tuples and dicts
+    digest.update(_sdk_version().encode("utf-8"))  # a new SDK can give another result
+    if epw:
+        digest.update(repr((os.path.getsize(epw), os.path.getmtime(epw))).encode("utf-8"))
     digest.update(repr((site.lon, site.lat, site.north_rad, site.base, site.unit_m)).encode("utf-8"))
-    for name in sorted(buildings):
-        digest.update(name.encode("utf-8"))
-        digest.update(np.asarray(buildings[name], dtype=np.float64).round(4).tobytes())
+    for soups in (buildings, terrain):
+        for name in sorted(soups):
+            digest.update(name.encode("utf-8"))
+            digest.update(np.asarray(soups[name], dtype=np.float64).round(4).tobytes())
     return digest.hexdigest()
+
+
+def _sdk_version() -> str:
+    import infrared_sdk
+
+    return str(getattr(infrared_sdk, "__version__", ""))
 
 
 def _message(component: Any, text: str, lines: List[str]) -> None:
@@ -176,6 +114,8 @@ def _message(component: Any, text: str, lines: List[str]) -> None:
             component.AddRuntimeMessage(level.Error, line.strip())
         elif summary.is_warning(line) and not line.startswith("Warnings ("):
             component.AddRuntimeMessage(level.Warning, line.strip())
+        elif summary.is_note(line):
+            component.AddRuntimeMessage(level.Remark, line.strip())
 
 
 def _log(lines: List[str]) -> None:
@@ -187,10 +127,10 @@ def _log(lines: List[str]) -> None:
 
 
 def solve(ghenv: Any, geometry: Any, command: Any, trees: Any = None, ground: Any = None,
-          material: Any = None) -> Tuple[Any, ...]:
+          material: Any = None, more: Optional[Dict[str, Any]] = None) -> Tuple[Any, ...]:
     """One solve: ``(mesh, context, values, legend, log, vegetation, materials)``. Logged."""
     try:
-        out = _solve(ghenv, geometry, command, trees, ground, material)
+        out = _solve(ghenv, geometry, command, trees, ground, material, more or {})
     except Exception:
         _log(["Unexpected error:", traceback.format_exc()])
         raise
@@ -238,116 +178,149 @@ def legend_outputs(bar: Optional[Dict[str, Any]]) -> Tuple[Any, List[Any], List[
     return bar["mesh"], at, [t[3] for t in bar["texts"]], float(bar["size"])
 
 
-def _solve(ghenv: Any, geometry: Any, command: Any, trees: Any = None, ground: Any = None,
-           material: Any = None) -> Tuple[Any, ...]:
+def _nothing(component: Any, message: str, lines: List[str]) -> Tuple[Any, ...]:
+    _message(component, message, lines)
+    return None, None, [], [], lines
+
+
+def _kept_out(kept: Optional[Dict[str, Any]], lines: List[str]) -> Tuple[Any, ...]:
+    """The outputs of a kept result (empty without one)."""
+    meshes, context = gh_results.meshes(kept)
+    trees_mesh, ground = gh_results.layer_meshes(kept)
+    return (meshes, context, (kept or {}).get("values", []), (kept or {}).get("legend", []), lines, trees_mesh,
+            ground)
+
+
+def _show_last(component: Any, state: Dict[str, Any], cmd: Any, text: str) -> Tuple[Any, ...]:
+    """The last paid result of any component, read from its file. Free."""
+    path = saved.newest()
+    look = cmd if set(text.lower().split()) & {"legend", "gradient"} else None
+    if state.get("last") != (path, cmd.text):
+        state["last"] = (path, cmd.text)
+        state["last_kept"] = gh_results.restore(path, look)
+    kept = state.get("last_kept")
+    if not kept:
+        return _nothing(component, "no result", ["There is no saved result in %s yet." % saved.FOLDER])
+    state["result"] = kept
+    out = _kept_out(kept, [])
+    _message(component, "done", kept["lines"])
+    return out[:4] + (kept["lines"] + gh_results.layer_lines(kept),) + out[5:]
+
+
+def _solve(ghenv: Any, geometry: Any, command: Any, trees: Any, ground: Any, material: Any,
+           more: Dict[str, Any]) -> Tuple[Any, ...]:
     component = ghenv.Component
     state = _state(component)
-    toggle = preview_input(component)
-    text = with_preview(str(command or "").strip(), toggle)
-    seen = state.get("seen")  # set only by a solve that reaches decide, see below
-    kept = state.get("result")
+    same_document(component, state)
+    pressed = run_input(component)
+    button = pressed is not None
+    was, state["pressed"] = state.get("pressed"), pressed
+    toggle = BUTTON if button else preview_input(component)
+    text = with_preview(str(command or "").strip(), True if button else toggle)
+    seen = None if button else state.get("seen")  # set only by a solve that reaches decide, see below
     if not text:
-        _message(component, "", [])
-        return None, None, [], [], ["The command is empty. For example: svf"] + command_help.help_lines()
+        return _nothing(component, "", ["The command is empty. For example: svf"] + help_text.help_lines())
     try:
         cmd = command_line.parse(text)
     except ValueError as error:
-        lines = ["Command error: %s" % error]
-        _message(component, "error", lines)
-        return None, None, [], [], lines
+        return _nothing(component, "error", ["Command error: %s" % error])
     if cmd.action == "help":
-        return None, None, [], [], command_help.help_lines()
-    if cmd.action != "analysis":
+        return None, None, [], [], help_text.help_lines()
+    if cmd.action not in ("analysis", "show-last"):
         return None, None, [], [], ["%s is not in the Grasshopper version yet." % cmd.action]
-    cmd = shapes.with_look(cmd, text)
 
     from ir_dynamo import env
 
     env.setup()
+    if cmd.action == "show-last":
+        state["seen"] = None
+        return _show_last(component, state, cmd, text)
+    cmd = shapes.with_look(cmd, text)
     doc = rhino_doc.active_doc()
+    head = ["Command: %s" % cmd.text]
     try:
         site = rhino_doc.read_site(doc, float(cmd.lat) if cmd.lat else None, float(cmd.lon) if cmd.lon else None)
     except ValueError as error:
-        lines = ["Command: %s" % cmd.text, "Error: %s" % error]
-        _message(component, "no location", lines)
-        return None, None, [], [], lines
-    buildings, skipped = _soups(geometry, doc, "gh")
-    if not buildings:
-        lines = ["Command: %s" % cmd.text,
-                 "Error: connect solids or meshes to the input geometry (it holds %s)." % describe(geometry)]
-        _message(component, "no geometry", lines)
-        return None, None, [], [], lines
+        return _nothing(component, "no location", head + ["Error: %s" % error])
+    raw = gh_inputs.read(doc, geometry, trees, ground, material, more)
+    if not raw["buildings"] and not cmd.radius:
+        return _nothing(component, "no geometry", head + [own_inputs.NO_GEOMETRY % raw["describe"]])
     try:
-        tree_list, trees_skipped = own_inputs.trees(_geometries(trees, doc), site)
-        ground_m, ground_skipped = own_inputs.ground(
-            _geometries(ground, doc), [_unwrap(m) for m in _items(material)], site, doc.ModelAbsoluteTolerance
-        )
+        buildings_m, own, notes = own_inputs.assemble(raw, site)
     except ValueError as error:
-        lines = ["Command: %s" % cmd.text, "Error: %s" % error]
-        _message(component, "ground error", lines)
-        return None, None, [], [], lines
-    own = {"trees_m": tree_list, "ground_m": ground_m}
-    buildings_m = {k: model_to_site_m(v, site).tolist() for k, v in buildings.items()}
-    key = _key(buildings_m, site, shapes.without_look(cmd).text, own)  # the legend changes no result
-    notes = ["Left out %d input(s) of geometry: not a solid or mesh." % skipped] if skipped else []
-    if trees_skipped:
-        notes.append("Left out %d input(s) of trees: not a point, circle, solid or mesh." % trees_skipped)
-    if ground_skipped:
-        notes.append("Left out %d input(s) of ground: no closed outline that is not vertical." % ground_skipped)
+        return _nothing(component, "input error", head + ["Error: %s" % error])
+    key = _key(buildings_m, site, gh_results.base_of(cmd), own)  # the legend changes no result
+
+    # A result of exactly these inputs: the last one, or one that was saved earlier.
+    kept = state.get("result")
+    running = bool(state.get("running"))
+    if not running and not gh_results.matches(kept, cmd, key):
+        found = gh_results.restore(saved.find(key), cmd)
+        if gh_results.matches(found, cmd, key):
+            kept = state["result"] = found
+    same = gh_results.matches(kept, cmd, key)
+    complete = same and gh_results.reusable(kept)
 
     # A solve stopped by an error above (no geometry, no location), or one that waits for a
     # run or a preview, does not count as seen: "run" typed before the geometry is connected,
     # or during a preview, then runs when the component can.
-    action = decide(seen, text, cmd.paid, bool(state.get("running")))
-    if action != "wait":
-        state["seen"] = text
-    if action == "run" and kept and kept.get("base") == shapes.without_look(cmd) and kept.get("key") == key:
-        # Only the legend or the gradient changed: colour the kept result again, free.
-        notes += gh_results.colour(kept, cmd, site) + ["Coloured again with legend %s%s: free, no run." % (
-            cmd.legend, " gradient" if cmd.gradient else "")]
-        action = "show"
+    if button:
+        rising = bool(pressed) and was is False
+        if running and rising and state.get("job") == "preview":
+            state["queued"] = key  # pressed during the free preview: the run starts after it
+        elif not running and state.pop("queued", None) == key:
+            was, pressed = False, True
+        action = decide_button(was, pressed, running, same, complete)
+        cmd = replace(cmd, paid=action in ("run", "show"))
+        state["seen"] = None  # the button taken away later: the word run in the command must not pay
+    else:
+        action = decide(seen, text, cmd.paid, running)
+        if action != "wait":
+            state["seen"] = text
+        if action == "run" and complete:
+            action = "show"
     if action == "wait":
-        meshes, context = gh_results.meshes(kept)
-        trees_mesh, ground = gh_results.layer_meshes(kept)
-        lines = ["Running: %s. %s" % (state.get("running_text", ""), state.get("progress", "")),
-                 "The result comes here when it is done; Rhino stays usable."]
         _message(component, "running...", [])
-        return (meshes, context, (kept or {}).get("values", []), (kept or {}).get("legend", []), lines,
-                trees_mesh, ground)
+        return _kept_out(kept, ["Running: %s. %s" % (state.get("running_text", ""), state.get("progress", "")),
+                                "The result comes here when it is done; Rhino stays usable."])
     if action == "run":
-        state.update(running=True, running_text=cmd.text, progress="starting")
+        state.update(running=True, job="run", running_text=cmd.text, progress="starting")
         gh_results.thread(gh_results.work, state, cmd, buildings_m, own, site, key, component)
         _message(component, "running...", [])
-        meshes, context = gh_results.meshes(kept)
-        trees_mesh, ground = gh_results.layer_meshes(kept)
-        return meshes, context, [], [], ["Command: %s" % cmd.text, "Running in the background..."], trees_mesh, ground
+        out = _kept_out(kept, ["Command: %s" % cmd.text, "Running in the background..."])
+        return out[:2] + ([], []) + out[4:]
     if action in ("show", "blocked"):
+        if same and kept["results"] and kept.get("text") != cmd.text:
+            # Only the legend or the gradient changed: colour the kept result again, free.
+            notes += gh_results.colour(kept, cmd, site) + ["Coloured again with legend %s%s: free, no run." % (
+                cmd.legend, " gradient" if cmd.gradient else "")]
         lines = list((kept or {}).get("lines") or ["Command: %s" % cmd.text])
-        if action == "blocked":
+        if same:
+            if complete:
+                notes.append(gh_results.kept_note(kept))
+        elif action == "blocked":
             lines.append("Not run: the file was opened %s. %s" % (
                 "with preview False" if toggle is not None else "with run in the command", to_run_hint(toggle)))
         elif not kept or kept.get("text") != cmd.text:  # kept: the normalised text
             lines.append("Not run: this command has no result yet. " + to_run_hint(toggle))
-        elif kept.get("key") != key:
+        else:
             lines.append("Warning: the geometry or the location changed after this run; the result is of "
                          "the earlier one. " + to_run_hint(toggle))
-        meshes, context = gh_results.meshes(kept)
-        trees_mesh, ground = gh_results.layer_meshes(kept)
         _message(component, "done" if kept else "not run", lines)
-        return (meshes, context, (kept or {}).get("values", []), (kept or {}).get("legend", []),
-                lines + gh_results.layer_lines(kept) + notes, trees_mesh, ground)
+        out = _kept_out(kept, [])
+        return out[:4] + (lines + gh_results.layer_lines(kept) + notes,) + out[5:]
 
     # preview: free, once per geometry and command, in the background
     if state.get("preview_key") != key:
-        state.update(running=True, running_text="%s (free preview)" % cmd.text, progress="starting")
+        state.update(running=True, job="preview", running_text="%s (free preview)" % cmd.text, progress="starting")
         gh_results.thread(gh_results.preview_work, state, cmd, buildings_m, own, site, key, component)
         _message(component, "preview...", [])
         return None, None, [], [], ["Command: %s" % cmd.text, "Free preview in the background..."], None, []
     preview = state["preview"]
     if "context_mesh" not in preview:
         preview["context_mesh"] = gh_results.context_mesh(preview["context"])
-    trees_mesh, ground = gh_results.layer_meshes(preview)
+    trees_mesh, ground_meshes = gh_results.layer_meshes(preview)
     _message(component, "preview: %d tokens" % preview["tokens"], preview["lines"])
     lines = for_toggle(preview["lines"], toggle)
     return (None, preview["context_mesh"], [], [], lines + gh_results.layer_lines(preview) + notes,
-            trees_mesh, ground)
+            trees_mesh, ground_meshes)
