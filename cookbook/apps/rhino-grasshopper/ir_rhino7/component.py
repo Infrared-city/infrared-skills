@@ -46,6 +46,15 @@ def _start(component, state, mode, text, request, job):
     _poll_later(component)
 
 
+def _document_name(component):
+    """The file of the Grasshopper document (or its name before it is saved): the name of an export."""
+    try:
+        doc = component.OnPingDocument()
+        return str(doc.FilePath or doc.DisplayName or "")
+    except Exception:
+        return ""
+
+
 def _poll_later(component):
     import Grasshopper  # noqa
 
@@ -182,8 +191,10 @@ def _solve(ghenv, command, inputs):
         shutil.rmtree(job)
     os.makedirs(job)
     md5 = MD5.Create()
-    request = dict(read.request(job, inputs, tolerance, md5), command=text, button=button, anchor=read.anchor(doc))
-    extra = json.dumps(dict((k, v) for k, v in request.items() if k not in ("command", "button")), sort_keys=True)
+    request = dict(read.request(job, inputs, tolerance, md5), command=text, button=button, anchor=read.anchor(doc),
+                   toggle=toggle if toggle != BUTTON else None, document=_document_name(component))
+    extra = json.dumps(dict((k, v) for k, v in request.items() if k not in ("command", "button", "toggle")),
+                       sort_keys=True)
     md5.TransformFinalBlock(Array.CreateInstance(Byte, 0), 0, 0)
     gkey = hashlib.md5(("".join("%02x" % int(b) for b in md5.Hash) + extra).encode("utf-8")).hexdigest()
     request["key"] = gkey + ":" + text

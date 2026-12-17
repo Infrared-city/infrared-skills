@@ -183,6 +183,18 @@ def point_lonlat(site_lon: float, site_lat: float, x: float, y: float) -> Tuple[
     return float(lon), float(lat)
 
 
+def points_lonlat(site_lon: float, site_lat: float, xy: np.ndarray) -> np.ndarray:
+    """``(n, 2)`` Revit-frame metres -> ``(n, 2)`` lon/lat (``point_lonlat`` for many points).
+
+    ``unproject`` is linear in x and y around one origin (see ``from_lonlat``): three of its
+    points give every other one.
+    """
+    o = np.asarray(unproject(site_lon, site_lat, 0.0, 0.0), dtype=np.float64)
+    ex = np.asarray(unproject(site_lon, site_lat, 1.0, 0.0), dtype=np.float64) - o
+    ey = np.asarray(unproject(site_lon, site_lat, 0.0, 1.0), dtype=np.float64) - o
+    return o + np.asarray(xy, dtype=np.float64).reshape(-1, 2) @ np.vstack([ex, ey])
+
+
 def _move(flat: Sequence[float], affine: FrameAffine) -> np.ndarray:
     """Move a flat ``[x, y, z, ...]`` array through an affine (float64)."""
     if len(flat) == 0:

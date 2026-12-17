@@ -28,7 +28,7 @@ minimal) and `cookbook/sample-data/vienna-demo/` (real Vienna open data).
 
 | Source | Watch for |
 |---|---|
-| Rhino, Grasshopper | Set document units to metres — Rhino writes millimetres by default. Name layers and objects. |
+| Rhino, Grasshopper | Use the command `export` of the Infrared component ([recipes/rhino.md](recipes/rhino.md)). By hand: set document units to metres (Rhino writes millimetres by default), and name layers and objects. |
 | QGIS | Save as EPSG:4326. Delete a `surface` field from a buildings layer, or the buildings become ground polygons. |
 | ArcGIS | Shapefile truncates field names to 10 characters, hence `buildingto` / `buildingbo`. Write GeoJSON — there is no shapefile adapter. |
 | Blender | Scene unit metres, scale 1.0. Name every object. |

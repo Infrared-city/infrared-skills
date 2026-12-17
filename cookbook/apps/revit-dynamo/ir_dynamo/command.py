@@ -10,6 +10,7 @@ Words (any order, any case; see ``help_lines``)::
     svf | solar | sun-hours | daylight | wind | pwc | tcs | utci   the analysis
     pwc lawson-2001, tcs heat-stress                            PWC criterion, TCS subtype
     show-last | export-obj [all] | clear | set-key | help       the other actions
+    export geojson                                              Rhino: buildings as footprints
     select | select link                                        pick the elements in Revit
     ground | facades | both                                     the target
     months 6-8   hours 9-17   surfaces roofs   legend exact     values
@@ -35,6 +36,7 @@ HELP_WORDS = ("help", "?")
 SET_KEY_WORDS = ("set-key", "set-api-key", "api-key", "key")
 SHOW_LAST_WORDS = ("show-last", "show-latest", "last")
 EXPORT_WORDS = ("export-obj", "export", "obj")
+GEOJSON_WORDS = ("geojson", "footprints")  # export: the buildings as GeoJSON footprints (Rhino)
 SELECT_WORDS = ("select", "pick")
 CLEAR_WORDS = ("clear",)
 IGNORED_WORDS = ("keep",)  # until 2026-11-13 it kept the earlier result; now every result stays
@@ -66,7 +68,7 @@ ANALYSIS_WORDS = dict(
 # The fields each action other than an analysis takes; any other word is an error.
 ACTION_FIELDS = {
     "show-last": ("legend", "gradient"),
-    "export-obj": ("all", "lat", "lon", "scope"),
+    "export-obj": ("all", "lat", "lon", "scope", "export_format", "cost"),  # cost: the run button of Grasshopper
     "select": ("scope",),
     "clear": (),
     "set-key": (),
@@ -97,6 +99,7 @@ class Command:
     margin: str = ""  # metres around the selection; "": the default of the run
     grid: str = ""  # metres per facade cell; "": the default of the run
     radius: str = ""  # metres around lat and lon, without own buildings (Rhino)
+    export_format: str = ""  # export: "" (buildings as OBJ) or "geojson" (footprints, Rhino)
 
     @property
     def text(self) -> str:
@@ -109,7 +112,8 @@ class Command:
             return " ".join(["show-last"] + self._look())
         if self.action == "export-obj":
             scope = ["all"] * self.export_all + [self.scope] * bool(self.scope)
-            return " ".join(["export-obj"] + scope + self._place())
+            fmt = [self.export_format] * bool(self.export_format)
+            return " ".join(["export-obj"] + scope + fmt + self._place() + ["run"] * self.paid)
         row = _row(self.analysis)
         words = [self.analysis]
         if row.needs_wind:  # "wind 5 270": the analysis word with its speed and direction
@@ -199,6 +203,8 @@ def parse(line: Any) -> Command:
             put("action", "show-last", word)
         elif word in EXPORT_WORDS:
             put("action", "export-obj", word)
+        elif word in GEOJSON_WORDS:
+            put("export_format", "geojson", word)
         elif word in SELECT_WORDS:
             put("action", "select", word)
         elif word in CLEAR_WORDS:
@@ -252,6 +258,8 @@ def _resolve(found: Dict[str, Any]) -> Command:
         raise ValueError("'all' alone is not clear: write both (ground and facades) or surfaces all.")
     if found.get("scope") == "link":
         raise ValueError("link goes with select: select link picks elements inside a linked model.")
+    if found.pop("export_format", ""):
+        raise ValueError("geojson goes with export: export geojson writes the buildings as footprints.")
     row = settings.ANALYSES[found.pop("analysis")]
     label = row.key
     variant = found.pop("variant", "")
@@ -320,7 +328,8 @@ def _other_action(action: str, found: Dict[str, Any]) -> Command:
     allowed = ACTION_FIELDS[action]
     extra = [k for k in found if k not in allowed]
     if extra:
-        takes = ", ".join(allowed) if allowed else "nothing else"
+        shown = {"export_format": "geojson", "cost": "run"}  # the word of a field
+        takes = ", ".join(shown.get(a, a) for a in allowed) if allowed else "nothing else"
         raise ValueError(
             "%s takes %s; remove: %s." % (action, takes, ", ".join(k.replace("_", " ") for k in extra))
         )
@@ -329,4 +338,7 @@ def _other_action(action: str, found: Dict[str, Any]) -> Command:
     takes = {"export-obj": "model", "select": "link"}.get(action, "")
     if scope and scope != takes:
         raise ValueError("%s takes %s, not %s." % (action, takes, scope))
-    return Command(action, export_all=export_all, scope=scope, **_look_and_place(found))
+    export_format = found.pop("export_format", "")
+    paid = found.pop("cost", "preview") == "run"  # export: write the files (the run button of Grasshopper)
+    return Command(action, export_all=export_all, scope=scope, export_format=export_format, paid=paid,
+                   **_look_and_place(found))

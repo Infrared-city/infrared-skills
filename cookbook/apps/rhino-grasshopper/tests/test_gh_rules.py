@@ -126,3 +126,16 @@ def test_a_file_opened_again_forgets_the_last_solve() -> None:
     component.OnPingDocument = lambda: type("D", (), {"RuntimeID": 8})()
     same_document(component, state)
     assert "seen" not in state and "pressed" not in state and state["result"] == 1
+
+
+def test_the_export_is_written_by_one_press_or_a_change_to_run() -> None:
+    from ir_rhino7.rules import decide_export, export_hint
+
+    assert decide_export(True, False, True, None, "export", False)  # the press
+    assert not decide_export(True, True, True, None, "export", False)  # held: no second folder
+    assert not decide_export(True, None, True, None, "export", False)  # a file opened with True
+    assert not decide_export(False, None, None, None, "export run", True)  # a file opened with run
+    assert decide_export(False, None, None, "export", "export run", True)  # run typed
+    assert not decide_export(False, None, None, "export run", "export run", True)  # once
+    assert not decide_export(False, None, None, "svf", "export", False)  # no run: a preview
+    assert "run button" in export_hint(BUTTON) and "preview to False" in export_hint(True)

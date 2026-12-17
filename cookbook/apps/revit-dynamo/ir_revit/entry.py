@@ -166,6 +166,8 @@ def _run(command: Any, elements: Any = None) -> List[str]:
             lines = revit_selection.pick(_document(), in_link=cmd.scope == "link", progress=_progress)
         elif cmd.action == "show-last":
             lines = _show_last(cmd)
+        elif cmd.action == "export-obj" and cmd.export_format:
+            lines = ["Error: %s is in Rhino and Grasshopper only; Revit writes an OBJ: export-obj." % cmd.export_format]
         elif cmd.action == "export-obj":
             lines = _export(cmd, elements)
         elif cmd.action == "clear":

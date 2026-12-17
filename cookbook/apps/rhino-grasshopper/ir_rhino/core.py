@@ -23,6 +23,8 @@ RHINO_WORDS = (
     ("Model the site as a Toposolid to place them on it.", "Connect the terrain, or move the buildings to the ground."),
     ("or model the ground as a Toposolid.", "or connect the ground to the input terrain."),
     ("Check the project location (Manage > Location).", "Check the location (EarthAnchorPoint, or lat and lon)."),
+    ("the ground is Revit elevation 0. Model the site as a Toposolid, or", "the ground is the model z = 0. Connect "
+     "the terrain, or"),  # an export (ir_dynamo.obj_export)
 )
 
 

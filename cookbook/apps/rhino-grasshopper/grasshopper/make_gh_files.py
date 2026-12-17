@@ -79,7 +79,9 @@ EXAMPLES = (
     "pwc lawson-2001 context\n"
     "utci months jun-aug hours 12-15 legend 20-40\n"
     "tcs months 6-8 context\n"
-    "show-last legend trimmed"
+    "show-last legend trimmed\n"
+    "export\n"
+    "export geojson"
 )
 
 lines = []
@@ -175,14 +177,14 @@ def make(GH, kind, component_name, code_file, out_file, rhino):
     examples.NickName = "example commands (copy one line)"
     examples.UserText = EXAMPLES
     examples.Properties.Multiline = False
-    examples.Attributes.Bounds = System.Drawing.RectangleF(-60, 260, 340, 220)
+    examples.Attributes.Bounds = System.Drawing.RectangleF(-60, 260, 340, 260)
     log = _place(doc, GH.Kernel.Special.GH_Panel(), 860, 60)
     log.NickName = "log"
     log.Attributes.Bounds = System.Drawing.RectangleF(860, 60, 420, 340)
     note = _place(doc, GH.Kernel.Special.GH_Scribble(), -60, -90)
     note.Text = NOTE.format(rhino=rhino)
     note.Font = System.Drawing.Font("Arial", 9.0)
-    inputs_note = _place(doc, GH.Kernel.Special.GH_Scribble(), -60, 510)
+    inputs_note = _place(doc, GH.Kernel.Special.GH_Scribble(), -60, 550)
     inputs_note.Text = INPUT_NOTE
     inputs_note.Font = System.Drawing.Font("Arial", 9.0)
 

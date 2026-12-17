@@ -46,10 +46,11 @@ import numpy as np
 from ir_dynamo import command as command_line
 from ir_dynamo import summary
 from ir_rhino7.rules import (
-    BUTTON, decide_button, for_toggle, preview_input, run_input, same_document, to_run_hint, with_preview,
+    BUTTON, decide_button, decide_export, for_toggle, preview_input, run_input, same_document, to_run_hint,
+    with_preview,
 )
 
-from . import gh_inputs, gh_results, help_text, own_inputs, rhino_doc, saved, shapes
+from . import gh_export, gh_inputs, gh_results, help_text, own_inputs, rhino_doc, saved, shapes
 from .site import Site
 
 STATE_KEY = "infrared-gh-v1"  # change it when the kept state changes shape
@@ -226,7 +227,7 @@ def _solve(ghenv: Any, geometry: Any, command: Any, trees: Any, ground: Any, mat
         return _nothing(component, "error", ["Command error: %s" % error])
     if cmd.action == "help":
         return None, None, [], [], help_text.help_lines()
-    if cmd.action not in ("analysis", "show-last"):
+    if cmd.action not in ("analysis", "show-last", "export-obj"):
         return None, None, [], [], ["%s is not in the Grasshopper version yet." % cmd.action]
 
     from ir_dynamo import env
@@ -243,6 +244,12 @@ def _solve(ghenv: Any, geometry: Any, command: Any, trees: Any, ground: Any, mat
     except ValueError as error:
         return _nothing(component, "no location", head + ["Error: %s" % error])
     raw = gh_inputs.read(doc, geometry, trees, ground, material, more)
+    if cmd.action == "export-obj":  # files for the platform upload: free, written by a press of run
+        write = decide_export(button, was, pressed, seen, text, cmd.paid)
+        if not button:
+            state["seen"] = text
+        message, lines = gh_export.solve(state, cmd, raw, site, write, gh_export.document_name(component), toggle)
+        return _nothing(component, message, lines)
     if not raw["buildings"] and not cmd.radius:
         return _nothing(component, "no geometry", head + [own_inputs.NO_GEOMETRY % raw["describe"]])
     try:

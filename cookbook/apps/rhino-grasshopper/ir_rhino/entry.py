@@ -20,11 +20,11 @@ from typing import Any, Dict, Iterable, List, Optional
 
 from ir_dynamo import command as command_line
 
-from . import core, gh, gh_results, help_text, rhino_doc, saved, shapes
+from . import core, gh, gh_results, help_text, platform_files, rhino_doc, saved, shapes
 from .site import model_to_site_m, site_m_to_model
 
 LOG_FILE = os.path.join(os.path.expanduser("~"), ".infrared", "rhino-runs.log")
-NOT_YET = ("export-obj", "clear", "select", "set-key")
+NOT_YET = ("clear", "select", "set-key")
 _START = [0.0]
 
 
@@ -76,7 +76,12 @@ def _run(command: Any, objects: Optional[Iterable[Any]], doc: Any) -> List[str]:
     _progress("command: %s" % cmd.text)
     try:
         doc = doc or rhino_doc.active_doc()
-        lines = _show_last(cmd, text, doc) if cmd.action == "show-last" else _analysis(cmd, objects, doc)
+        if cmd.action == "show-last":
+            lines = _show_last(cmd, text, doc)
+        elif cmd.action == "export-obj":
+            lines = _export(cmd, objects, doc)
+        else:
+            lines = _analysis(cmd, objects, doc)
     except (ValueError, RuntimeError, OSError) as error:
         lines = ["Error: %s" % error]
     return core.finish(cmd, lines)
@@ -121,6 +126,24 @@ def _analysis(cmd: Any, objects: Optional[Iterable[Any]], doc: Any) -> List[str]
         kept = gh_results.keep(cmd, outs, lines, site, key)  # saved before it is drawn
         return kept["lines"][1:] + kept["legend"] + _draw(doc, kept)
     return lines
+
+
+def _export(cmd: Any, objects: Optional[Iterable[Any]], doc: Any) -> List[str]:
+    """Write the buildings as files for the platform upload (``platform_files``). Free, no key."""
+    from ir_dynamo import env
+
+    env.setup()  # the SDK gives the longitude and latitude
+    site = rhino_doc.read_site(doc, float(cmd.lat) if cmd.lat else None, float(cmd.lon) if cmd.lon else None)
+    buildings, notes = rhino_doc.collect(doc, objects, cmd.scope)
+    if not buildings:
+        return notes + ["No building geometry found. Select the buildings (solids, polysurfaces, meshes), "
+                        "or add the word model to export every object."]
+    if cmd.export_all:
+        notes.append("Note: all is for the Revit categories; Rhino writes every object it is given.")
+    buildings_m = {k: model_to_site_m(v, site).tolist() for k, v in buildings.items()}
+    stem = platform_files.safe_stem(getattr(doc, "Path", "") or getattr(doc, "Name", "") or "")
+    export = platform_files.build(buildings_m, {}, site.lon, site.lat, stem, cmd.export_format == "geojson")
+    return [core.rhino_words(line) for line in platform_files.write(export, platform_files.folder_for(stem))] + notes
 
 
 def _draw(doc: Any, kept: Dict[str, Any]) -> List[str]:

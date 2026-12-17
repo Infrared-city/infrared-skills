@@ -48,6 +48,23 @@ def decide_button(was, pressed, running, kept, complete):
     return "show" if kept else "preview"
 
 
+def decide_export(button, was, pressed, seen, text, paid):
+    """True when this solve writes the export files (free): a press of the ``run`` input, or,
+    without it, a command that changes to one with ``run`` (``decide``; not when a file opens)."""
+    if button:
+        return bool(pressed) and was is False
+    return bool(paid) and seen is not None and seen != text
+
+
+def export_hint(preview):
+    """How to write the export files, for the lines of an export that is not written yet."""
+    if preview == BUTTON:
+        return "Press the run button to write the files (free)."
+    if preview is not None:
+        return "Set preview to False to write the files (free)."
+    return "Add the word run to the command to write the files (free)."
+
+
 def same_document(component, state):
     """Forget the last solve when the file was opened again in the same Rhino session: the state
     of a component lives as long as Rhino, and a file that opens must not pay."""

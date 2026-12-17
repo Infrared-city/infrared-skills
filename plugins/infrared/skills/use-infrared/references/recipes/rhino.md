@@ -65,6 +65,20 @@ A component of an earlier version keeps working: `ground` + `material`, the `pre
 
 Each paid run writes two files to `~/.infrared/results`: the result, and a CSV (x, y, z in model units, and the value). The log gives the paths and the server job ids. The same geometry, inputs, command and SDK version show the kept result again for free, also after a restart. A new `legend` or `gradient` is free too. To run the same inputs again, delete the file. `show-last` draws the last result.
 
+### Export for the platform
+
+The command `export` writes the files that the platform upload takes ([`../platform-byo-upload.md`](../platform-byo-upload.md)). It is free: no API call and no key.
+
+| File | What |
+|---|---|
+| `<name>-buildings.obj` | The buildings in metres, one object `building_model`, and the terrain as `ground_<id>`: the same file as `export-obj` in Revit. It has no place on the map: the log gives the longitude and latitude to drag it to. |
+| `<name>-buildings.geojson` | With `export geojson`, in place of the OBJ: the footprints with `height_m`. The platform places them, and each building becomes one prism. No terrain. |
+| `<name>-trees.geojson` | The trees with `height` and `crownDiameter`. A tree type gives `archetype` (`conifer` is `conical`). |
+| `<name>-ground.geojson` | The `gnd_*` areas with `material`. |
+| `<name>-weather.epw` | A copy of the `epw` input. |
+
+The files go to a new folder, `Documents\Infrared\<name>-<date>-<time>`; `<name>` is the name of the `.gh` or `.3dm` file. The public buildings, trees and ground are not written: the platform reads them itself. In Grasshopper the component first lists the files and the warnings (the platform keeps 500 trees and 500 ground polygons); one press of `run` writes them. The Rhino call writes them at once, from the buildings only.
+
 ## 3. Commands
 
 The same command line as the Revit app. Words in any order:
@@ -73,7 +87,7 @@ The same command line as the Revit app. Words in any order:
 - Target: `ground`, `facades` or `both`. Values: `months 6-8`, `hours 8-18`, `gradient`, `legend exact` (or `trimmed`, `platform`, or your own range: `legend 0-20`), `grid 1` (metres for each facade cell, default 2).
 - `radius 300`: without own buildings, the public buildings in a square of 300 m on each side of the location.
 - The area is always the default: the selection and 30 m (ground) or 5 m (facades); with `context`, about 500 m wide for the same cost. `margin` is not in the Rhino version: it gives a warning and the default area.
-- `context`: add the public buildings around the site. `help`: every word.
+- `context`: add the public buildings around the site. `export` (`export geojson`): files for the platform. `help`: every word.
 - Location: the EarthAnchorPoint of the model (`EarthAnchorPoint` command). Without it, add `lat 48.2085 lon 16.3721` (the position of the model origin).
 - **Without the word `run` it is a free preview.** It prints the cost and the warnings.
 
@@ -84,7 +98,7 @@ The same command line as the Revit app. Words in any order:
 3. **Read the warnings and say them.** They come first in the output: the location, flat ground sheets left out, a ground covered by buildings, far weather stations.
 4. After a run, the mesh is on the layer `Infrared`, and earlier results of the same target are hidden. Explain the values from the lines `Result values on …` and the legend bins. Interpretation: [`../interpretation/`](../interpretation/).
 5. The values are in the CSV that the log names. Read that file; do not run again to get the numbers.
-6. Not in this version: `export-obj`, `clear`, `select`, `set-key`. The Rhino call (not the component) also has no input for trees, terrain, ground materials or an EPW file. Do not offer them.
+6. Not in this version: `clear`, `select`, `set-key`. The Rhino call (not the component) also has no input for trees, terrain, ground materials or an EPW file. Do not offer them.
 
 ## 5. Where it runs
 

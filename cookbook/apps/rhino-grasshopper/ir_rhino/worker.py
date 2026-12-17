@@ -39,7 +39,9 @@ import numpy as np
 from ir_dynamo import command as command_line
 from ir_dynamo import summary
 
-from . import core, gh, gh_results, help_text, layer_shapes, own_inputs, rhino_doc, saved, shapes
+from ir_rhino7.rules import BUTTON, export_hint
+
+from . import core, gh, gh_results, help_text, layer_shapes, own_inputs, platform_files, rhino_doc, saved, shapes
 from .site import site_from_anchor
 
 KEPT = "kept.pkl"
@@ -134,7 +136,7 @@ def _results(job: str, kept: Dict[str, Any], response: Dict[str, Any]) -> None:
     _layers(job, kept, response)
 
 
-def prepare(request: Dict[str, Any], job: str) -> Tuple[Any, Any, Any, Any, List[str]]:
+def prepare(request: Dict[str, Any], job: str, need_buildings: bool = True) -> Tuple[Any, Any, Any, Any, List[str]]:
     """``(cmd, site, buildings_m, own, notes)``; ValueError with the line to show."""
     text = str(request.get("command") or "").strip()
     cmd = shapes.with_look(command_line.parse(text), text)
@@ -146,7 +148,7 @@ def prepare(request: Dict[str, Any], job: str) -> Tuple[Any, Any, Any, Any, List
     )
     raw = dict(request, buildings=read_meshes(job, "buildings", request.get("buildings") or []),
                terrain=read_meshes(job, "terrain", request.get("terrain") or []))
-    if not raw["buildings"] and not cmd.radius:
+    if need_buildings and not raw["buildings"] and not cmd.radius:
         raise ValueError((own_inputs.NO_GEOMETRY % request.get("describe", "nothing"))[len("Error: "):])
     return (cmd, site) + own_inputs.assemble(raw, site)
 
@@ -169,7 +171,7 @@ def handle(request: Dict[str, Any], job: str, state: str) -> Dict[str, Any]:
         return dict(response, lines=["Command error: %s" % error], message="error")
     if cmd.action == "help":
         return dict(response, lines=help_text.help_lines())
-    if cmd.action not in ("analysis", "show-last"):
+    if cmd.action not in ("analysis", "show-last", "export-obj"):
         return dict(response, lines=["%s is not in the Grasshopper version yet." % cmd.action])
 
     from ir_dynamo import env
@@ -181,6 +183,8 @@ def handle(request: Dict[str, Any], job: str, state: str) -> Dict[str, Any]:
         if not kept:
             return dict(response, lines=["There is no saved result in %s yet." % saved.FOLDER], message="no result")
         return _show(job, kept, [], response)
+    if cmd.action == "export-obj":
+        return _export(request, job, response)
     try:
         cmd, site, buildings_m, own, notes = prepare(request, job)
     except ValueError as error:
@@ -222,6 +226,25 @@ def handle(request: Dict[str, Any], job: str, state: str) -> Dict[str, Any]:
     kept = gh_results.keep(cmd, outs, lines, site, key)
     _save_kept(state, kept)
     return _show(job, kept, notes, response)
+
+
+def _export(request: Dict[str, Any], job: str, response: Dict[str, Any]) -> Dict[str, Any]:
+    """The word export: what would be written (a preview), or the files written (mode run)."""
+    try:
+        cmd, site, buildings_m, own, notes = prepare(request, job, need_buildings=False)
+        stem = platform_files.safe_stem(request.get("document") or "")
+        export = platform_files.build(buildings_m, own, site.lon, site.lat, stem, cmd.export_format == "geojson")
+        if request.get("mode") == "run":
+            lines, message = platform_files.write(export, platform_files.folder_for(stem)), "written"
+        else:
+            toggle = BUTTON if request.get("button") else request.get("toggle")
+            lines = platform_files.preview(export) + [export_hint(toggle)]
+            message = "export: %d file(s)" % (len(export.texts) + len(export.copies))
+    except (ValueError, OSError) as error:
+        return dict(response, lines=["Command: %s" % request.get("command"), "Error: %s" % core.rhino_words(str(error))],
+                    message="error")
+    lines = ["Command: %s" % cmd.text] + [core.rhino_words(line) for line in lines] + notes
+    return dict(response, lines=lines, message=message)
 
 
 def main(job: str, state: str) -> int:
