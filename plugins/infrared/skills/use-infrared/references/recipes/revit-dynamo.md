@@ -1,6 +1,6 @@
 # Recipe: Infrared SDK in Revit 2026 (Dynamo)
 
-Use the Python SDK (`infrared-sdk` 1.0.0) from a Dynamo Python node in Revit 2026. There is no plugin to install: the user unzips a folder and opens one `.dyn` file.
+Use the Python SDK (`infrared-sdk`) from a Dynamo Python node in Revit 2026. The SDK version is in one place: `PINNED_SDK` in `ir_dynamo/env.py`. There is no plugin to install: the user unzips a folder and opens one `.dyn` file.
 
 The working script is the cookbook app [`cookbook/apps/revit-dynamo`](https://github.com/Infrared-city/infrared-skills/tree/main/cookbook/apps/revit-dynamo). Start from it. Do not write a new graph from zero. Its README is the user guide; this page is for the agent.
 
@@ -16,7 +16,7 @@ API detail: https://infrared.city/docs/sdk/ (agents: https://infrared.city/docs/
 - `pwc` (pedestrian wind comfort) and `tcs` (thermal comfort statistics) take a criterion or subtype as the next word. Without it, the first one is used:
   - `pwc`: `lawson-lddc` (default), `lawson-2001`, `lawson-1970`, `davenport`, `nen-8100-comfort`, `nen-8100-safety`, `vdi-3787`. Example: `pwc lawson-2001`.
   - `tcs`: `thermal-comfort` (default), `heat-stress`, `cold-stress`. Example: `tcs heat-stress`.
-- Not in the script: the interior analyses (daylight factor, energy balance) and own sensor points. Do not offer them in Revit.
+- Not in the script: the interior analyses (daylight factor, energy balance) and own sensor points. The SDK has them, but this script does not support them yet. If they are added later, daylight factor carries the Beta label and energy carries the label "validated against EnergyPlus".
 - The result is a coloured surface in the model, a legend in a drafting view, and a status text in a Watch node.
 
 ## 2. Install
@@ -32,23 +32,21 @@ python scripts/install_dynamo.py
 ```
 
 The script is beside this page, in `skills/use-infrared/scripts/`. It downloads
-`cookbook/apps/revit-dynamo`, runs `build_libs.py` (about 50 MB of wheels), deletes an earlier
+`cookbook/apps/revit-dynamo` at the release tag of the plugin, runs `build_libs.py` (about 60 MB of
+wheels from `requirements-lock.txt`, each checked against its sha256 hash), deletes an earlier
 install, unzips the libs into `%APPDATA%\Infrared\revit-dynamo` and prints the path of the `.dyn`.
 Close Dynamo and Revit first: an open graph holds the files of an earlier install.
 Options: `--source` a local app folder, `--zip` a built zip, `--target` another libs folder,
-`--ref` a branch or tag, `--force` a target folder that is not an Infrared install.
+`--ref` another tag or branch, `--force` a target folder that is not an Infrared install.
 
 On macOS or Linux there is no libs folder, so the script builds the zip and stops
 (`--zip-out` names the file). The wheels are Windows wheels on every host, so the zip is the same.
 The user copies it to the Windows machine and unzips it into `%APPDATA%\Infrared\revit-dynamo`.
 
-**By hand.** The same three steps:
-
-1. On any machine with Python 3.9 or later and pip, run `python build_libs.py` in the app folder. It downloads the wheels of `infrared-sdk[geodata]==1.0.0` for Python 3.9 on Windows x64 and writes `build/infrared-dynamo-libs.zip` (about 50 MB).
-2. Unzip it into `%APPDATA%\Infrared\revit-dynamo` (the libs folder). The folder must hold `ir_dynamo`, `ir_revit`, `dynamo` and the SDK packages.
-3. Open `dynamo/IR_Analysis.dyn` in Dynamo. The stub reads the libs from `%APPDATA%\Infrared\revit-dynamo`; the `INFRARED_DYNAMO_LIBS` environment variable names another folder.
-
-The zip holds Windows x64 packages only. The script refuses an SDK other than 1.0.0.
+**By hand.** See "Install" in the app README (`python build_libs.py`, then unzip). The zip holds
+Windows x64 packages only. `ir_dynamo.env.setup` refuses an SDK other than `PINNED_SDK`. To move
+to another SDK version, change `PINNED_SDK`, run `python build_libs.py --lock` and commit
+`requirements-lock.txt`.
 
 ## 3. API key and location
 
@@ -132,7 +130,7 @@ selection in the same model again.
 2. Converts to the SDK frame: metres, x east, y north, origin at the south-west corner of the polygon bounding box, turned by true north. The polygon is the box of the result elements plus the margin; the `Area:` line gives its size.
 3. `preview_area` (free) or `run_area_and_wait` (paid). Wind speed takes the three steps instead (`run_area`, poll, `merge_area_jobs(strategy="directional_blend")`): the default merge leaves seams where the wind tiles overlap. Revit does not respond during the run: 30 seconds to 5 minutes.
 4. Places the ground grid by the SDK rule (row 0 is the south edge, `bounds` gives the place, the cell centre is at `(col + 0.5, row + 0.5)` cells from the south-west corner). A "Grid alignment check" line in the Watch text compares this rule with a one-cell shift.
-5. Colours each cell with the SDK renderer (`render_grid_image_local` and the platform colour registry): one pixel per cell.
+5. Colours each cell with the SDK renderer (`render_grid_image_local` and the platform colour registry): one pixel per cell. A facade cell is drawn from `result.columns.render_buffers()`: `surface_cells.py` cuts the outline triangles on the cell lines (the SDK has no cell triangles since 1.3).
 6. Draws the result and the legend, saves the result for `show-last`, and writes the status text to the Watch node and to the log.
 
 ## 6. Results in Revit
@@ -144,10 +142,7 @@ selection in the same model again.
 - **Materials.** One material per colour, for example `Infrared svf 08AEC4` or `Infrared pwc lawson-lddc 0000FF`. A smooth scale has up to 256 colours, so up to 256 materials.
 - **Legend.** A drafting view per result, named "Infrared legend - <target> - <command> (<time>)" (Project Browser > Views > Drafting Views). Each run has its own view; `show-last` redraws the view of its result, so it can stay on a sheet. Under the swatches it has the run: the command, the location and true north, the weather station, the date and time. The Revit API cannot create a Legend view.
 - **PWC classes.** The PWC result is a comfort class per cell (A, B, C, ... S). The legend shows one swatch per class with its name (for example "A Frequent Sitting"), the first class on top, and no range; `legend` and `gradient` do not apply. The Watch text gives the share of cells in each class. TCS is a percentage of time (0 to 100 %) on the colour scale of its subtype.
-- **Colour range** (the `legend` word):
-  - `trimmed` (the default): the 2nd to 98th percentile of the values, so the variation is visible (for example the wind wake behind a building). For UTCI and wind speed a line gives the platform's fixed range.
-  - `platform`: the fixed range of the platform where it has one (wind speed 0 to 20 m/s, UTCI -40 to 46 °C), else the 2nd to 98th percentile. Revit then shows the colours of the platform. A 5 m/s wind shows in blue only; a summer UTCI run is one or two colours.
-  - `exact`: the minimum and maximum of the result.
+- **Colour range** (the `legend` word): `trimmed` (default, 2nd to 98th percentile), `platform` (the fixed platform range where there is one) or `exact`. See "Colours" in the app README.
 - **Another range, free.** The command `show-last legend exact` (or `trimmed`, `gradient`). The saved results are in `~/.infrared/revit-dynamo-last-result.json`, one entry per target and per Revit document.
 - **Delete a result.** Select the shape in a 3D view and delete it. Delete the legend drafting view in the Project Browser. Manage > Purge Unused removes the `Infrared ...` materials.
 

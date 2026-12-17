@@ -103,7 +103,8 @@ Choose one way.
 
 **Ask your agent.** With the Infrared plugin installed (see the repository README), type
 `/infrared:dynamo-install`, or say "install the Infrared script for Revit". The agent runs
-`install_dynamo.py` from the skill: it gets this folder, builds the libs and unzips them into
+`install_dynamo.py` from the skill: it gets this folder at the release tag of the plugin, builds
+the libs and unzips them into
 `%APPDATA%\Infrared\revit-dynamo`. Close Dynamo and Revit first. You need Python 3.9 or later on
 the machine. On a Mac the agent only builds the zip: you copy it to the Windows machine.
 
@@ -118,7 +119,8 @@ and delete the folder first: old `.dyn` files and modules stay there if you do n
 python build_libs.py
 ```
 
-The script writes `build/infrared-dynamo-libs.zip` (about 50 MB). Unzip it as above.
+The script installs the wheels of `requirements-lock.txt` (each checked against its sha256 hash)
+and writes `build/infrared-dynamo-libs.zip` (about 60 MB). Unzip it as above.
 
 Then open `dynamo/IR_Analysis.dyn` in Dynamo.
 Dynamo opens the file in Manual run mode. Nothing runs until you press Run.
@@ -345,7 +347,9 @@ The full text of each run is also in `.infrared\revit-dynamo-runs.log` in your u
   line follows if a shift fits better.
 - Dynamo in Revit 2026 uses Python 3.9. So this folder uses Python 3.9 syntax.
   This is the reason it does not follow the 3.11+ rule of the rest of this repository.
-- The SDK is pinned to `infrared-sdk` 1.0.0. The script refuses any other version.
+- The SDK version is `PINNED_SDK` in `ir_dynamo/env.py`, the one place of it. The script refuses
+  any other version. `build_libs.py` installs it from `requirements-lock.txt` (fixed versions and
+  sha256 hashes).
 - The area must stay below 100 000 m in each direction.
 - The weather comes from the public station catalog: the station nearest to the project location, within 50 km. The Watch text names it, for example `Weather: station Wien-Innere.Stadt, AUT (110340, TMYx), 1.2 km from the site.`, and asks you to check the location when it is more than 20 km away. Solar, UTCI, PWC and TCS read weather; SVF, sun hours, daylight and wind do not.
 - The Revit code (`ir_revit/`) is not covered by the automated tests. They cover

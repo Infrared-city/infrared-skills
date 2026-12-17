@@ -29,7 +29,7 @@ Range (``RANGE_MODES``, the modes of ``infrared_sdk.legend``):
   inflow shows in the three lowest (blue) colours only.
 
 The kernel colours a grid over the registry ``steps`` if the config has them,
-else over the 2nd to 98th percentile of the grid's finite cells (SDK 1.0.0
+else over the 2nd to 98th percentile of the grid's finite cells (the SDK renderer
 has no key for a fixed range there). So:
 
 * a config with ``steps``: in the two measured modes the ``steps`` of a copy
