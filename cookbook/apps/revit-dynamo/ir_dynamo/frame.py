@@ -1,42 +1,40 @@
-"""The site frame: Revit metres <-> SDK metres, through the SDK kernel.
+"""The site frame: Revit metres <-> SDK metres, through the SDK local frame.
 
 Two frames meet here.
 
 * Revit frame: metres, x east, y north (true north), origin = the project
   site location (``site_lon``, ``site_lat``). The Revit side builds it.
-* SDK frame: metres, origin = south-west corner of the run polygon.
+* SDK frame: metres, origin = south-west corner of the run polygon
+  (``polygon_origin``).
 
 They are not a plain translation: the east-west scale depends on the latitude
-of each origin. The kernel gives the exact affine, so no degree maths is
-written here.
+of each origin. A point moves through lon/lat with the public SDK functions
+(``local_to_lon_lat_points``, then ``lon_lat_to_local_points``), so no degree
+maths is written here.
 
-NOTE: every kernel call of ir_dynamo is in this file. The functions used
-(``infrared_sdk.tiling.reanchor``, ``infrared_sdk.tiling.tiles.TileService`` and
-``infrared_sdk.ground_materials.cleaning.project_polygon_to_meters``) are not
-documented public API. They are pinned to infrared-sdk 1.0.0. A later SDK
-swap touches only this file.
+Every SDK frame call of ir_dynamo is in this file. It uses only the public API
+of infrared-sdk 1.3 (``infrared_sdk.local_to_lon_lat`` and the other local
+frame functions, and ``InfraredClient.preview_area`` for the tile count).
 """
 
 from __future__ import annotations
 
-import logging
 from dataclasses import dataclass
-from typing import Dict, List, Sequence, Tuple
+from typing import Any, Dict, List, Sequence, Tuple
 
 import numpy as np
-from infrared_sdk.ground_materials.cleaning import project_polygon_to_meters
-from infrared_sdk.tiling.tiles import TileService
-from infrared_sdk.tiling.reanchor import (
-    FrameAffine,
-    frame_affine,
-    reanchor_coordinates,
-    unproject,
+from infrared_sdk import (
+    local_to_lon_lat,
+    local_to_lon_lat_points,
+    lon_lat_to_local,
+    lon_lat_to_local_points,
+    polygon_origin,
 )
 
 
 @dataclass(frozen=True)
 class SiteFrame:
-    """The run area and the maps between the two frames.
+    """The run area and the origins of the two frames.
 
     Attributes
     ----------
@@ -48,8 +46,6 @@ class SiteFrame:
         GeoJSON polygon of the run area (WGS84, lon/lat).
     size_m : tuple of float
         (east-west, north-south) size of the polygon in SDK metres.
-    to_sdk, to_revit : FrameAffine
-        The exact affine in each direction.
     """
 
     site_lon: float
@@ -58,8 +54,24 @@ class SiteFrame:
     origin_lat: float
     polygon: Dict
     size_m: Tuple[float, float]
-    to_sdk: FrameAffine
-    to_revit: FrameAffine
+
+    @property
+    def site(self) -> Tuple[float, float]:
+        return (self.site_lon, self.site_lat)
+
+    @property
+    def origin(self) -> Tuple[float, float]:
+        return (self.origin_lon, self.origin_lat)
+
+
+def _ring_size_m(ring: Sequence[Sequence[float]]) -> Tuple[Tuple[float, float], float, float]:
+    """``(origin, width, height)`` of a lon/lat ring, in metres at its SW corner."""
+    polygon = {"type": "Polygon", "coordinates": [[list(p) for p in ring]]}
+    origin = polygon_origin(polygon)
+    meters = lon_lat_to_local_points(origin, [p[:2] for p in ring])
+    width = float(meters[:, 0].max() - meters[:, 0].min())
+    height = float(meters[:, 1].max() - meters[:, 1].min())
+    return (float(origin[0]), float(origin[1])), width, height
 
 
 def make_frame(
@@ -85,37 +97,29 @@ def make_frame(
     corners = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
     ring: List[List[float]] = []
     for x, y in corners:
-        lon, lat = unproject(site_lon, site_lat, x, y)
+        lon, lat = local_to_lon_lat((site_lon, site_lat), x, y)
         ring.append([lon, lat])
     ring.append(list(ring[0]))
     polygon = {"type": "Polygon", "coordinates": [ring]}
-    meters, origin_lon, origin_lat = project_polygon_to_meters(polygon)
-    xs = [p[0] for p in meters]
-    ys = [p[1] for p in meters]
+    (origin_lon, origin_lat), width, height = _ring_size_m(ring)
     return SiteFrame(
         site_lon=site_lon,
         site_lat=site_lat,
         origin_lon=origin_lon,
         origin_lat=origin_lat,
         polygon=polygon,
-        size_m=(max(xs) - min(xs), max(ys) - min(ys)),
-        to_sdk=frame_affine(site_lon, site_lat, origin_lon, origin_lat),
-        to_revit=frame_affine(origin_lon, origin_lat, site_lon, site_lat),
+        size_m=(width, height),
     )
 
 
 def to_lonlat(frame: SiteFrame, x: float, y: float) -> Tuple[float, float]:
     """A point of the Revit frame (metres) as ``(lon, lat)``."""
-    lon, lat = unproject(frame.site_lon, frame.site_lat, float(x), float(y))
-    return float(lon), float(lat)
+    return point_lonlat(frame.site_lon, frame.site_lat, x, y)
 
 
-def tile_count(polygon: Dict, analysis_type: str) -> int:
-    """The number of tiles (billed jobs) the SDK cuts ``polygon`` into."""
-    service = TileService(
-        polygon=polygon, logger=logging.getLogger("ir_dynamo"), analysis_type=analysis_type
-    )
-    return sum(1 for row in service.generate_tiles_for_polygon() for tile in row if not tile.empty)
+def tile_count(client: Any, polygon: Dict, analysis_type: str) -> int:
+    """The number of tiles the SDK cuts ``polygon`` into (the free fast preview)."""
+    return int(client.preview_area(polygon, analysis_type=analysis_type).tile_count)
 
 
 FILL_REACH_M = 1100.0  # more than two tiles: the search always finds the next tile count
@@ -123,7 +127,12 @@ FILL_SAFETY_M = 1.0
 
 
 def fill_buffer(
-    site_lon: float, site_lat: float, bbox_m: Sequence[float], buffer_m: float, analysis_type: str
+    site_lon: float,
+    site_lat: float,
+    bbox_m: Sequence[float],
+    buffer_m: float,
+    analysis_type: str,
+    client: Any,
 ) -> float:
     """The largest margin that costs the same number of tiles as ``buffer_m``.
 
@@ -131,13 +140,14 @@ def fill_buffer(
     polygon the selection sits in that corner of its tile, and the public
     buildings the SDK reads lie mostly north and east of it. A polygon that
     fills the tile puts the selection in the middle, for the same cost.
+    ``client`` gives the tile count (``preview_area``, free).
     """
 
     def count(buffer: float) -> int:
         frame = make_frame(site_lon, site_lat, bbox_m, buffer)
         try:
-            return tile_count(frame.polygon, analysis_type)
-        except ValueError:  # over the tile limit of the SDK
+            return tile_count(client, frame.polygon, analysis_type)
+        except ValueError:  # a polygon the SDK refuses
             return -1
 
     base = count(buffer_m)
@@ -155,33 +165,29 @@ def fill_buffer(
 
 def point_lonlat(site_lon: float, site_lat: float, x: float, y: float) -> Tuple[float, float]:
     """``(lon, lat)`` of a Revit-frame point (metres east and north of the site)."""
-    lon, lat = unproject(site_lon, site_lat, x, y)
+    lon, lat = local_to_lon_lat((site_lon, site_lat), float(x), float(y))
     return float(lon), float(lat)
 
 
-def _move(flat: Sequence[float], affine: FrameAffine) -> np.ndarray:
-    """Move a flat ``[x, y, z, ...]`` array through an affine (float64)."""
-    if len(flat) == 0:
+def _move(
+    flat: Sequence[float], source: Tuple[float, float], target: Tuple[float, float]
+) -> np.ndarray:
+    """Move a flat ``[x, y, z, ...]`` array from one local frame to another (float64)."""
+    xyz = np.asarray(flat, dtype=np.float64).reshape(-1)
+    if xyz.size == 0:
         return np.zeros(0, dtype=np.float64)
-    return np.asarray(reanchor_coordinates(flat, affine), dtype=np.float64)
+    lonlat = local_to_lon_lat_points(source, xyz.reshape(-1, 3))
+    return np.asarray(lon_lat_to_local_points(target, lonlat), dtype=np.float64).reshape(-1)
 
 
 def points_to_sdk(frame: SiteFrame, flat_xyz: Sequence[float]) -> np.ndarray:
     """Flat Revit-frame ``[x, y, z, ...]`` to the SDK frame."""
-    return _move(flat_xyz, frame.to_sdk)
+    return _move(flat_xyz, frame.site, frame.origin)
 
 
 def points_to_revit(frame: SiteFrame, flat_xyz: Sequence[float]) -> np.ndarray:
     """Flat SDK-frame ``[x, y, z, ...]`` to the Revit frame."""
-    return _move(flat_xyz, frame.to_revit)
-
-
-def tile_to_site(positions: np.ndarray, anchor_xy: Sequence[float]) -> np.ndarray:
-    """Tile-local f32 positions plus the tile anchor: SDK-frame float64 ``(n, 3)``."""
-    xyz = np.asarray(positions, dtype=np.float64).reshape(-1, 3).copy()
-    xyz[:, 0] += anchor_xy[0]
-    xyz[:, 1] += anchor_xy[1]
-    return xyz
+    return _move(flat_xyz, frame.origin, frame.site)
 
 
 def grid_cell_m(bounds: Sequence[float], shape: Tuple[int, int]) -> Tuple[float, float]:
@@ -199,17 +205,14 @@ def grid_cell_m(bounds: Sequence[float], shape: Tuple[int, int]) -> Tuple[float,
         [min_lon, max_lat],
     ]
     ring.append(list(ring[0]))
-    meters, _, _ = project_polygon_to_meters({"type": "Polygon", "coordinates": [ring]})
-    width = max(p[0] for p in meters) - min(p[0] for p in meters)
-    height = max(p[1] for p in meters) - min(p[1] for p in meters)
+    _, width, height = _ring_size_m(ring)
     return width / shape[1], height / shape[0]
 
 
 def grid_corner_sdk(frame: SiteFrame, bounds: Sequence[float]) -> Tuple[float, float]:
     """The SW corner of a ground grid (its ``bounds``) in the SDK frame, in metres.
 
-    The kernel affine from a frame anchored at that corner to the SDK frame
-    moves the point (0, 0). Row 0 of the grid is the south edge.
+    Row 0 of the grid is the south edge.
     """
-    shift = frame_affine(bounds[0], bounds[1], frame.origin_lon, frame.origin_lat)
-    return float(shift.shift_x), float(shift.shift_y)
+    x, y = lon_lat_to_local(frame.origin, float(bounds[0]), float(bounds[1]))
+    return float(x), float(y)

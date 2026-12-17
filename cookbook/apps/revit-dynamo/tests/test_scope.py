@@ -7,7 +7,8 @@ from typing import Any
 
 import numpy as np
 import pytest
-from boxes import box_soup
+from boxes import box_soup, surface_result
+from infrared_sdk import lon_lat_to_local_points, polygon_origin
 
 from ir_dynamo import frame, grid_check, payloads, results, run, summary
 from ir_revit import revit_filters, revit_legend, revit_results, revit_selection
@@ -16,20 +17,33 @@ LON, LAT = 16.3701, 48.1983
 BOX = (-10.0, -10.0, 10.0, 10.0)
 
 
+class _TileClient:
+    """``preview_area`` with 512 m tiles from the SW corner (the SDK grid of svf)."""
+
+    def preview_area(self, polygon: Any, analysis_type: str) -> Any:
+        ring = polygon["coordinates"][0]
+        meters = lon_lat_to_local_points(polygon_origin(polygon), [p[:2] for p in ring])
+        size = meters.max(axis=0) - meters.min(axis=0)
+        count = int(np.ceil(size[0] / 512.0) * np.ceil(size[1] / 512.0))
+        return SimpleNamespace(tile_count=count)
+
+
 def test_the_context_margin_fills_the_tile_for_the_same_cost() -> None:
-    kind = "sky-view-factors"
+    kind, client = "sky-view-factors", _TileClient()
     small = frame.make_frame(LON, LAT, BOX, 30.0)
-    margin = frame.fill_buffer(LON, LAT, BOX, 30.0, kind)
+    margin = frame.fill_buffer(LON, LAT, BOX, 30.0, kind, client)
     filled = frame.make_frame(LON, LAT, BOX, margin)
-    assert frame.tile_count(small.polygon, kind) == frame.tile_count(filled.polygon, kind) == 1
+    count = frame.tile_count
+    assert count(client, small.polygon, kind) == count(client, filled.polygon, kind) == 1
     assert 490.0 < filled.size_m[0] < 512.0  # one more metre of margin is a second tile
     wide = frame.make_frame(LON, LAT, BOX, margin + 8.0)
-    assert frame.tile_count(wide.polygon, kind) > 1
+    assert count(client, wide.polygon, kind) > 1
 
 
 class _Client:
     def preview_area(self, polygon: Any, **kw: Any) -> Any:
-        self.buildings = kw["buildings"]
+        if "buildings" in kw:  # the tile count of fill_buffer sends none
+            self.buildings = kw["buildings"]
         return SimpleNamespace(
             tile_count=1, would_bill_jobs=1, estimated_cost_tokens=10, sensor_count=None
         )
@@ -131,23 +145,12 @@ def test_the_public_buildings_come_back_only_when_asked() -> None:
 
 
 def _facade_result() -> Any:
-    # Two surfaces of two buildings, two cells each, one triangle per cell.
-    tri = np.array([0, 0, 0, 1, 0, 0, 0, 0, 1], dtype=np.float32)
-    far = tri + np.array([500, 0, 0] * 3, dtype=np.float32)
-    tris = SimpleNamespace(
-        cell_offsets=np.arange(5),
-        drawn=np.ones(4),
-        anchors=np.array([[5.0, 6.0]]),
-        positions=(np.concatenate([tri, far, tri, tri]),),
-    )
-    values = np.array([10.0, 20.0, 30.0, 40.0])
-    cols = SimpleNamespace(
-        ids=("b1/0", "link7-22/0"),
-        triangles=tris,
-        cell_offsets=np.array([0, 2, 4]),
-        physical_values=lambda a, b: values[a:b],
-    )
-    return SimpleNamespace(columns=cols)
+    # Three surfaces, one triangle in each cell. The cell of value 20 is 500 m east.
+    def wall(x: float, cells: int) -> Any:
+        tris = [[(i, 0), (i + 1, 0), (i, 1)] for i in range(cells)]
+        return ((x, 6.0, 0.0), (1, 0, 0), (0, 0, 1), cells, 1, tris)
+
+    return surface_result([wall(5.0, 1), wall(505.0, 1), wall(5.0, 2)], [10.0, 20.0, 30.0, 40.0])
 
 
 def test_facade_cells_outside_the_area_are_left_out() -> None:

@@ -5,6 +5,8 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
+from boxes import surface_result
+
 from ir_dynamo import frame, results
 
 F = frame.make_frame(16.371, 48.208, (-10.0, -10.0, 10.0, 10.0), 5.0)
@@ -40,34 +42,37 @@ def test_ground_points_skip_no_data_and_land_in_the_revit_frame() -> None:
 
 
 def _facade_result(values=(10.0, np.nan, 30.0)):
-    # 3 cells with 1 triangle each; one group; the tile sits at (5, 6) in the SDK frame.
-    tri = np.array([0, 0, 0, 1, 0, 0, 0, 0, 1], dtype=np.float32)
-    tris = SimpleNamespace(
-        cell_offsets=np.array([0, 1, 2, 3]),
-        drawn=np.array([1, 1, 1]),
-        anchors=np.array([[5.0, 6.0]]),
-        positions=(np.tile(tri, 3),),
+    # One wall at (5, 6) in the SDK frame: 3 cells of 1 m along x, 1 m high.
+    # The outline is the rectangle as 2 triangles: the diagonal cuts every cell.
+    rect = [[(0, 0), (3, 0), (3, 1)], [(0, 0), (3, 1), (0, 1)]]
+    wall = ((5, 6, 0), (1, 0, 0), (0, 0, 1), 3, 1, rect)
+    return surface_result([wall], list(values))
+
+
+def _area(flat: list) -> float:
+    xyz = np.asarray(flat).reshape(-1, 3, 3)
+    return float(
+        np.linalg.norm(np.cross(xyz[:, 1] - xyz[:, 0], xyz[:, 2] - xyz[:, 0]), axis=1).sum() / 2
     )
-    cols = SimpleNamespace(
-        triangles=tris,
-        cell_offsets=np.array([0, 3]),
-        physical_values=lambda a, b: np.array(values[a:b], dtype=np.float64),
-    )
-    return SimpleNamespace(columns=cols)
 
 
 def test_facade_triangles_drop_cells_without_value() -> None:
     out = results.facade_triangles(F, _facade_result(), z_offset=1.0)
     assert out["kind"] == "triangles"
-    assert out["values"] == [10.0, 30.0]
-    assert len(out["triangles"]) == 2 * 9
+    assert sorted(set(out["values"])) == [10.0, 30.0]
+    assert len(out["triangles"]) == 9 * len(out["values"])
+    assert _area(out["triangles"]) == pytest.approx(2.0, abs=1e-3)  # 2 cells of 1 m2
     assert (out["legend_min"], out["legend_max"]) == (10.0, 30.0)
     # SDK (5, 6, 0) is (5 - 15, 6 - 15) = (-10, -9) in the Revit frame; z gets the offset.
-    assert out["triangles"][:3] == pytest.approx([-10.0, -9.0, 1.0], abs=1e-3)
+    xyz = np.asarray(out["triangles"]).reshape(-1, 3)
+    assert np.min(np.abs(xyz - [-10.0, -9.0, 1.0]).sum(axis=1)) < 1e-3
+    # No piece of the cell without a value (x from -9 to -8) is drawn.
+    centre_x = xyz.reshape(-1, 3, 3).mean(axis=1)[:, 0]
+    assert not ((centre_x > -9.0) & (centre_x < -8.0)).any()
 
 
-def test_facade_without_triangles_raises() -> None:
-    with pytest.raises(RuntimeError, match="no cell triangles"):
+def test_facade_without_columns_raises() -> None:
+    with pytest.raises(RuntimeError, match="no facade cells"):
         results.facade_triangles(F, SimpleNamespace(columns=None))
 
 

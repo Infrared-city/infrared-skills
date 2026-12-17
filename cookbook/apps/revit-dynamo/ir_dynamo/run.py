@@ -220,7 +220,7 @@ def run_analysis(
         bbox = meshes.soup_bbox(buildings_m)
         buffer = DEFAULT_BUFFER_M[surface] if buffer_m is None else float(buffer_m)
         if fetch_context and buffer_m is None:
-            buffer = frame_mod.fill_buffer(site_lon, site_lat, bbox, buffer, row.sdk_type)
+            buffer = frame_mod.fill_buffer(site_lon, site_lat, bbox, buffer, row.sdk_type, client)
         frame = frame_mod.make_frame(site_lon, site_lat, bbox, buffer)
         buildings, ground, sampler, z_offset, warnings, draw = _scene(
             frame, buildings_m, terrain_m, bbox, buffer, row.no_terrain, surface == "ground"

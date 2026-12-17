@@ -20,9 +20,10 @@ from __future__ import annotations
 from typing import Any, Dict, Optional, Sequence, Tuple
 
 import numpy as np
-from infrared_sdk.legend import legend_range
+from infrared_sdk import legend_range
 
 from . import frame as frame_mod
+from . import surface_cells
 from . import terrain as terrain_mod
 
 
@@ -91,26 +92,25 @@ def facade_triangles(
 ) -> Dict[str, Any]:
     """The walls and roofs of a ``SurfaceAnalysisResult``: the triangles of each valid cell.
 
-    Needs a run with ``emit_cell_tris=True`` (``payloads.build_payload`` sets it).
+    The cells come from ``result.columns.render_buffers()`` (``surface_cells``).
     ``box_m``:
     ``(width, height)`` of the run area in the SDK frame; a triangle with its
     centre outside is left out (a public building past the edge of the area).
     The result has ``"left_out"``: the number of triangles of each kind.
     """
-    columns = result.columns
-    tris = None if columns is None else columns.triangles
-    if tris is None:
-        raise RuntimeError("The result has no cell triangles. Run again with emit_cell_tris.")
+    columns = getattr(result, "columns", None)
+    if columns is None:
+        raise RuntimeError("The result has no facade cells.")
+    try:
+        buffers = columns.render_buffers()
+    except ValueError as error:
+        raise RuntimeError("The result has no surface outline (%s)." % error)
+    xyz, cells = surface_cells.cell_triangles(buffers)
     values = np.asarray(columns.physical_values(0, int(columns.cell_offsets[-1])), dtype=np.float64)
-    per_cell = np.diff(np.asarray(tris.cell_offsets, dtype=np.int64))
-    keep = np.isfinite(values) & (np.asarray(tris.drawn) > 0) & (per_cell > 0)
+    tri_values = values[cells] if len(cells) else np.zeros(0)
+    keep = np.isfinite(tri_values)
+    xyz, tri_values = xyz[keep], tri_values[keep]
     left_out = {"outside": 0}
-    # One array of vertices for all groups, each group moved by its tile anchor.
-    groups = [frame_mod.tile_to_site(pos, tris.anchors[g]) for g, pos in enumerate(tris.positions)]
-    xyz = np.concatenate(groups) if groups else np.zeros((0, 3))
-    tri_keep = np.repeat(keep, per_cell)
-    tri_values = np.repeat(values, per_cell)[tri_keep]
-    xyz = xyz.reshape(-1, 3, 3)[tri_keep]
     if box_m is not None and len(xyz):
         centre = xyz.mean(axis=1)
         inside = (

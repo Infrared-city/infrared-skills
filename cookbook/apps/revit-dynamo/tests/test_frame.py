@@ -43,8 +43,10 @@ def test_round_trip_revit_sdk_revit() -> None:
 def test_sdk_frame_is_not_a_plain_translation() -> None:
     # The scale is the cosine ratio of the two origin latitudes (a tiny, real change).
     f = make()
-    assert f.to_sdk.scale_x != 1.0
-    assert f.to_sdk.scale_x == pytest.approx(1.0, abs=1e-4)
+    a, b = frame.points_to_sdk(f, [0.0, 0.0, 0.0, 1000.0, 0.0, 0.0]).reshape(2, 3)
+    scale_x = (b[0] - a[0]) / 1000.0
+    assert scale_x != 1.0
+    assert scale_x == pytest.approx(1.0, abs=1e-4)
 
 
 def test_empty_array() -> None:

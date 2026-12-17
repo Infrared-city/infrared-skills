@@ -6,7 +6,11 @@ import os
 import sys
 from typing import Optional
 
-PINNED_SDK = "1.0.0"
+# The one place of the SDK version: build_libs.py, the lock file check and setup() read it.
+# TODO(sdk-1.3.0): when infrared-sdk 1.3.0 is on PyPI, change this one line to
+#     PINNED_SDK = "1.3.0"
+# then run "python build_libs.py --lock" and commit requirements-lock.txt.
+PINNED_SDK = "1.3.0rc6"
 KEY_ENV = "INFRARED_API_KEY"
 # The key file is written by the Revit-side password dialog.
 KEY_FILE = os.path.join(os.path.expanduser("~"), ".infrared", "api_key.txt")

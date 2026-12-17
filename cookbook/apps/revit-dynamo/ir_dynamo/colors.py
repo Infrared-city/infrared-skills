@@ -56,7 +56,7 @@ from .legend_notes import one_colour_note
 from .png import decode_png  # noqa: F401  (part of this module's API)
 
 try:  # the SDK is there in a real run; the pure functions work without it
-    from infrared_sdk.legend import legend_range, registry_fixed_range
+    from infrared_sdk import legend_range, registry_fixed_range
 except ImportError:  # pragma: no cover
 
     def registry_fixed_range(analysis_type: str, variant: Optional[str] = None) -> Any:

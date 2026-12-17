@@ -34,12 +34,8 @@ WEATHER_RADIUS_KM = 50
 
 
 def _surface_fields(surfaces: str, grid_m: float) -> Dict[str, Any]:
-    # emit_cell_tris gives one drawable triangle list for each cell.
-    return {
-        "analysis_surfaces": surfaces,
-        "surface_grid_size": grid_m,
-        "emit_cell_tris": True,
-    }
+    # The cells are drawn from the render buffers of the result (surface_cells).
+    return {"analysis_surfaces": surfaces, "surface_grid_size": grid_m}
 
 
 FAR_STATION_KM = 20.0  # farther than this: the line asks to check the location
