@@ -4,9 +4,10 @@ Run it on the Windows machine that has Revit, with any Python 3.9 or later:
 
     python install_dynamo.py
 
-It gets the app folder ``cookbook/apps/revit-dynamo`` from GitHub, runs its
-``build_libs.py`` (the wheels of ``infrared-sdk[geodata]==1.0.0`` for Python 3.9
-on Windows x64, about 50 MB) and unzips the result into
+It gets the app folder ``cookbook/apps/revit-dynamo`` from GitHub, at the release tag
+of this plugin, runs its ``build_libs.py`` (the wheels of its ``requirements-lock.txt``:
+``infrared-sdk[geodata]`` and its dependencies for Python 3.9 on Windows x64, each with
+a sha256 hash, about 60 MB) and unzips the result into
 ``%APPDATA%\\Infrared\\revit-dynamo``. The zip holds ``ir_revit``, ``ir_dynamo``,
 ``dynamo`` and the SDK packages, so one folder holds all of it.
 
@@ -19,7 +20,8 @@ the Windows machine and unzips it into ``%APPDATA%\\Infrared\\revit-dynamo``. Th
 Windows wheels on every host, so a build on macOS is the same zip.
 
 Options:
-    --ref REF       branch, tag or commit of infrared-skills (default: main)
+    --ref REF       tag, branch or commit of infrared-skills (default: the release tag of
+                    this plugin, ``v`` + the version in ``.claude-plugin/plugin.json``)
     --source PATH   a local ``revit-dynamo`` folder; no download
     --zip PATH      a built ``infrared-dynamo-libs.zip``; no download, no pip
     --target PATH   another libs folder (default: ``%APPDATA%\\Infrared\\revit-dynamo``)
@@ -31,6 +33,7 @@ Options:
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import shutil
 import subprocess
@@ -48,6 +51,8 @@ MARKERS = ("ir_revit", "ir_dynamo", "dynamo")
 ENTRY = Path("dynamo") / "IR_Analysis.dyn"
 STAMP = ".infrared-dynamo-install"
 IGNORE = shutil.ignore_patterns("build", "__pycache__", "*.pyc", "tests")
+# scripts -> use-infrared -> skills -> the plugin folder.
+PLUGIN_JSON = Path(__file__).resolve().parents[3] / ".claude-plugin" / "plugin.json"
 
 
 def say(message: str) -> None:
@@ -103,6 +108,19 @@ def default_target() -> Optional[Path]:
 # --- the app folder ---------------------------------------------------------
 
 
+def default_ref() -> str:
+    """The release tag of this plugin: ``v`` + the version of its plugin.json.
+
+    The default is a fixed tag, not a branch: the code that runs here is the code
+    of the plugin version that the user installed.
+    """
+    try:
+        version = json.loads(PLUGIN_JSON.read_text(encoding="utf-8"))["version"]
+    except (OSError, ValueError, KeyError):
+        raise SystemExit("No version in %s. Give --ref <tag>." % PLUGIN_JSON)
+    return "v%s" % version
+
+
 def safe_members(archive: tarfile.TarFile, prefix: str) -> Iterator[tarfile.TarInfo]:
     """The files of the app folder, with no path that leaves the folder."""
     for member in archive.getmembers():
@@ -117,13 +135,19 @@ def safe_members(archive: tarfile.TarFile, prefix: str) -> Iterator[tarfile.TarI
 
 def download_app(ref: str, into: Path) -> Path:
     """Write cookbook/apps/revit-dynamo of one ref into ``into``."""
+    import urllib.error
     import urllib.request
 
     url = ARCHIVE_URL % ref
     say("Download %s" % url)
     tar_path = into / "repo.tar.gz"
-    with urllib.request.urlopen(url, timeout=300) as response:
-        tar_path.write_bytes(response.read())
+    try:
+        with urllib.request.urlopen(url, timeout=300) as response:
+            tar_path.write_bytes(response.read())
+    except urllib.error.HTTPError as error:
+        raise SystemExit(
+            "GitHub has no ref %s (HTTP %d). Give --ref <tag or branch>." % (ref, error.code)
+        )
     app = into / "revit-dynamo"
     app.mkdir()
     with tarfile.open(tar_path) as archive:
@@ -140,7 +164,7 @@ def build_zip(app: Path) -> Path:
     script = app / "build_libs.py"
     if not script.is_file():
         raise SystemExit("No build_libs.py in %s." % app)
-    say("Build the libs zip (this downloads about 50 MB of wheels)")
+    say("Build the libs zip (this downloads about 60 MB of wheels)")
     subprocess.run([sys.executable, "build_libs.py"], cwd=str(app), check=True)
     zip_path = app / "build" / ZIP_NAME
     if not zip_path.is_file():
@@ -226,7 +250,7 @@ def verify(target: Path) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--ref", default="main")
+    parser.add_argument("--ref")
     parser.add_argument("--source", type=Path)
     parser.add_argument("--zip", dest="zip_path", type=Path)
     parser.add_argument("--target", type=Path)
@@ -257,7 +281,7 @@ def main() -> None:
                 app = Path(work) / "revit-dynamo"
                 shutil.copytree(options.source, app, ignore=IGNORE)
             else:
-                app = download_app(options.ref, Path(work))
+                app = download_app(options.ref or default_ref(), Path(work))
             zip_path = build_zip(app)
         if build_only:
             out = options.zip_out or Path.cwd() / ZIP_NAME

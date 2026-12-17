@@ -15,8 +15,9 @@ words of the user in the command line without a check.
 python3 "${CLAUDE_PLUGIN_ROOT}/skills/use-infrared/scripts/install_dynamo.py" [the options above]
 ```
 
-On Windows the command is `python`, not `python3`. The run needs some minutes: it downloads
-about 50 MB of wheels. Before you start, tell the user to close Dynamo and Revit, because an
+On Windows the command is `python`, not `python3`. Without `--ref`, the installer gets the
+release tag of this plugin (`v` + the version in `.claude-plugin/plugin.json`). The run needs
+some minutes: it downloads about 60 MB of wheels, each checked against its sha256 hash. Before you start, tell the user to close Dynamo and Revit, because an
 open graph holds the files of an earlier install.
 
 ## 2. Read the result
@@ -26,8 +27,10 @@ open graph holds the files of an earlier install.
   message holds its path. Tell the user to copy it to the Windows machine with Revit and to unzip
   it into `%APPDATA%\Infrared\revit-dynamo`. The build is the same zip on every host.
 - **"is in use":** Dynamo or Revit is open. Ask the user to close both, then run the command again.
-- **"holds other files":** the target folder is not an Infrared install. Ask the user before you
-  run the command again with `--force`.
+- **"is not an Infrared install and it holds files":** the target folder is not an Infrared
+  install. Ask the user before you run the command again with `--force`.
+- **"GitHub has no ref":** the release tag of this plugin is not on GitHub yet. Ask the user
+  which tag or branch to use, then run the command again with `--ref <tag or branch>`.
 - **"The archive of \<ref\> holds no cookbook/apps/revit-dynamo":** the script is not in that ref yet.
   Run the command again with `--ref <branch>`.
 
