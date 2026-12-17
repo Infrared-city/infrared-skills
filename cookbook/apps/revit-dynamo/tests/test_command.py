@@ -158,3 +158,26 @@ def test_select_picks_in_revit() -> None:
         c.parse("svf link")
     with pytest.raises(ValueError, match="cannot run together"):
         c.parse("select svf")
+
+
+SECRET = "sk_test_DoNotShowThis0123456789abcdef"
+
+
+@pytest.mark.parametrize("line", ["key %s" % SECRET, "set-key %s" % SECRET, "%s api-key" % SECRET])
+def test_words_with_set_key_are_refused_and_never_shown(line: str) -> None:
+    with pytest.raises(c.KeyInCommandError) as caught:
+        c.parse(line)
+    assert str(caught.value) == c.KEY_REFUSED
+    assert SECRET.lower() not in str(caught.value).lower()
+    assert c.shown(line) == c.KEY_LINE_SHOWN
+
+
+def test_set_key_alone_is_the_key_dialog() -> None:
+    assert c.parse("set-key").action == "set-key"
+    assert c.shown("set-key") == "set-key"
+
+
+def test_a_long_unknown_word_is_not_shown() -> None:
+    with pytest.raises(ValueError) as caught:
+        c.parse("svf %s" % SECRET)
+    assert SECRET.lower() not in str(caught.value).lower()

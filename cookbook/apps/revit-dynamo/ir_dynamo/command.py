@@ -152,7 +152,39 @@ def vocabulary() -> List[str]:
     )
 
 
+KEY_REFUSED = (
+    "set-key takes no other words. The words after it are not read and not shown. Type "
+    "set-key alone, then paste the API key in the dialog. Never type the key in the command node."
+)
+KEY_LINE_SHOWN = "(a line with set-key and other words: not shown)"
+LONG_WORD = 32  # longer than every word of the vocabulary: it can be an API key, not shown
+
+
+class KeyInCommandError(ValueError):
+    """A set-key word with other words, which can be an API key. The text never holds them."""
+
+
+def _words(line: Any) -> List[str]:
+    return [w for w in re.split(r"[\s,;]+", str(line or "").strip().lower()) if w]
+
+
+def has_key_words(line: Any) -> bool:
+    """True when the line has a set-key word and other words (they can be an API key)."""
+    words = _words(line)
+    return len(words) > 1 and any(w in SET_KEY_WORDS for w in words)
+
+
+def shown(line: Any) -> str:
+    """The line for the Watch node or the log: a fixed text when it can hold an API key."""
+    return KEY_LINE_SHOWN if has_key_words(line) else str(line or "").strip()
+
+
 def _unknown(word: str) -> ValueError:
+    if len(word) >= LONG_WORD:
+        return ValueError(
+            "Unknown word of %d characters (not shown: it can be an API key). Type help to "
+            "see every word. Give the API key with set-key alone, in the dialog." % len(word)
+        )
     close = difflib.get_close_matches(word, vocabulary(), n=1, cutoff=0.6)
     hint = " Did you mean %r?" % close[0] if close else ""
     return ValueError("Unknown word %r.%s Type help to see every word." % (word, hint))
@@ -166,9 +198,11 @@ def parse(line: Any) -> Command:
     ValueError
         With the word that is wrong and what to write instead.
     """
-    words = [w for w in re.split(r"[\s,;]+", str(line or "").strip().lower()) if w]
+    words = _words(line)
     if not words:
         raise ValueError("The command is empty. Type help to see every word.")
+    if has_key_words(line):
+        raise KeyInCommandError(KEY_REFUSED)
     if any(w in HELP_WORDS for w in words):
         return Command("help")
     found: Dict[str, Any] = {}

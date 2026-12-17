@@ -70,3 +70,13 @@ def test_an_error_you_can_fix_is_a_line(monkeypatch: pytest.MonkeyPatch, calls: 
     monkeypatch.setattr(entry, "_analysis", fail)
     lines = entry.run(command="svf")
     assert lines[1:3] == ["Warnings (1):", "  Error: Give both lat and lon, or neither."]
+
+
+def test_a_key_after_set_key_is_not_in_the_watch_lines_or_the_log(calls: List[Any]) -> None:
+    secret = "sk_test_DoNotShowThis0123456789abcdef"
+    lines = entry.run(command="key %s" % secret)
+    assert not calls
+    assert lines[0].startswith("Command error: set-key takes no other words.")
+    assert all(secret.lower() not in line.lower() for line in lines)
+    with open(entry.LOG_FILE, encoding="utf-8") as handle:
+        assert secret.lower() not in handle.read().lower()

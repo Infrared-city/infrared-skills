@@ -91,7 +91,8 @@ def run(command: Any = "", elements: Any = None, **old: Any) -> List[str]:
     if live is not None and live.strip() != str(command or "").strip():
         # Dynamo runs a marked node with the earlier text first (see dynamo_rerun).
         _progress(
-            "skipped: Dynamo gave the earlier text %r, the command node has %r" % (command, live)
+            "skipped: Dynamo gave the earlier text %r, the command node has %r"
+            % (command_line.shown(command), command_line.shown(live))
         )
         _mark_for_rerun()
         return [
@@ -153,7 +154,7 @@ def _run(command: Any, elements: Any = None) -> List[str]:
     try:
         cmd = command_line.parse(text)
     except ValueError as error:
-        return ["Command error: %s" % error, "Command: %s" % text]
+        return ["Command error: %s" % error, "Command: %s" % command_line.shown(text)]
     if cmd.action == "help":
         return command_help.help_lines()
     _progress("command: %s" % cmd.text)
