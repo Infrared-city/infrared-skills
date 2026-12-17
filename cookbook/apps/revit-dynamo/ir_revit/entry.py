@@ -154,7 +154,10 @@ def _run(command: Any, elements: Any = None) -> List[str]:
     try:
         cmd = command_line.parse(text)
     except ValueError as error:
-        return ["Command error: %s" % error, "Command: %s" % command_line.shown(text)]
+        return [
+            "Command error: %s" % command_line.hide_long_words(error),
+            "Command: %s" % command_line.shown(text),
+        ]
     if cmd.action == "help":
         return command_help.help_lines()
     _progress("command: %s" % cmd.text)

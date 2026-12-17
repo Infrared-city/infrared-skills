@@ -174,9 +174,19 @@ def has_key_words(line: Any) -> bool:
     return len(words) > 1 and any(w in SET_KEY_WORDS for w in words)
 
 
+_LONG_RUN = re.compile(r"[^\s,;]{%d,}" % LONG_WORD)
+
+
+def hide_long_words(text: Any) -> str:
+    """The text with each word of ``LONG_WORD`` or more characters replaced: it can be an
+    API key. A parse error can hold a value of the line (``lat <value> is not a number``)."""
+    return _LONG_RUN.sub(lambda m: "(%d characters, not shown)" % len(m.group()), str(text))
+
+
 def shown(line: Any) -> str:
-    """The line for the Watch node or the log: a fixed text when it can hold an API key."""
-    return KEY_LINE_SHOWN if has_key_words(line) else str(line or "").strip()
+    """The line for the Watch node or the log: a fixed text when it can hold an API key,
+    and no long word (a key pasted alone, or as a value)."""
+    return KEY_LINE_SHOWN if has_key_words(line) else hide_long_words(str(line or "").strip())
 
 
 def _unknown(word: str) -> ValueError:

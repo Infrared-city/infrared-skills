@@ -15,9 +15,6 @@ from ir_dynamo import targets
 
 FILE = os.path.join(os.path.expanduser("~"), ".infrared", "revit-dynamo-last-result.json")
 LOCK_WAIT_S = 60.0
-# A lock this old is from a Revit that is gone: a save takes seconds, and this is
-# longer than LOCK_WAIT_S, so a window that waits never takes a lock that is in use.
-LOCK_STALE_S = 300.0
 
 
 def already(outs: Dict[str, Dict[str, Any]], here: str) -> List[str]:
@@ -53,82 +50,70 @@ def load() -> Any:
         return None  # the next save writes the file again
 
 
-def _take_lock() -> Tuple[str, str]:
+def _lock_path() -> str:
+    """The file that the lock of the system is on (msvcrt on Windows, flock on other
+    systems). The system frees the lock when the process ends, also when Revit stops,
+    so no lock is left behind and no window removes the lock of another one. The file
+    stays. Its name is not the ".lock" of the versions before 2026-12-17."""
+    return FILE + ".oslock"
+
+
+def _try_lock(handle: int) -> bool:
+    """Take the lock of the system on the first byte of the lock file; False when busy."""
+    try:
+        if os.name == "nt":
+            import msvcrt
+
+            os.lseek(handle, 0, os.SEEK_SET)
+            msvcrt.locking(handle, msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        return True
+    except OSError:
+        return False
+
+
+def _unlock(handle: int) -> None:
+    try:
+        if os.name == "nt":
+            import msvcrt
+
+            os.lseek(handle, 0, os.SEEK_SET)
+            msvcrt.locking(handle, msvcrt.LK_UNLCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(handle, fcntl.LOCK_UN)
+    except OSError:
+        pass  # closing the file frees the lock too
+    finally:
+        os.close(handle)
+
+
+def _take_lock() -> Tuple[str, Optional[int]]:
     """Hold the saved file while this process reads it and writes it again.
 
     Two Revit windows of one user that save at the same time would both read the old
     file and then write their own result over the other one. The lock makes the second
-    one wait. A lock older than ``LOCK_STALE_S`` is from a Revit that is gone.
+    one wait, for ``LOCK_WAIT_S`` at most.
 
-    Gives the state and the mark this process wrote in the lock file: "held" (free it
-    later), "busy" (another window has it: do not write) or "none" (this system gives
-    no lock file: write, and let the write say what is wrong).
+    Gives the state and the open lock file: "held" (give it to ``_unlock`` later),
+    "busy" (another window has it: do not write) or "none" (this system gives no lock
+    file: write, and let the write say what is wrong).
     """
-    lock = FILE + ".lock"
-    mark = "%d %.3f" % (os.getpid(), time.time())
+    try:
+        handle = os.open(_lock_path(), os.O_RDWR | os.O_CREAT)
+    except OSError:
+        return "none", None  # no folder, or no rights: the write says what is wrong
     end = time.time() + LOCK_WAIT_S
-    while True:
-        try:
-            handle = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-        except OSError as error:
-            if not isinstance(error, FileExistsError):
-                return "none", ""  # no folder, or no rights: the write says what is wrong
-            try:
-                if time.time() - os.path.getmtime(lock) > LOCK_STALE_S:
-                    _drop_stale(lock)
-                    continue
-            except OSError:
-                pass
-            if time.time() >= end:
-                return "busy", ""  # another Revit holds it: _save_last does not write
-            time.sleep(0.1)
-            continue
-        try:
-            # The mark says whose lock this is. A window that takes a lock it reads as
-            # old writes its own mark, and the first window then stops before the write.
-            os.write(handle, mark.encode("utf-8"))
-        finally:
+    while not _try_lock(handle):
+        if time.time() >= end:
             os.close(handle)
-        return "held", mark
-
-
-def _drop_stale(lock: str) -> None:
-    """Delete the lock of a Revit that is gone, and only that lock.
-
-    The rename is one step: a second window that reads the same old lock finds no
-    file with that name. (A remove and a new lock are two steps, and both windows
-    would hold the lock.) The age is read again after the rename, because another
-    window can make a new lock between the first read and the rename. A new lock
-    goes back to its name.
-    """
-    stale = "%s.stale.%d.%d" % (lock, os.getpid(), int(time.time() * 1000))
-    os.rename(lock, stale)
-    if time.time() - os.path.getmtime(stale) > LOCK_STALE_S:
-        os.remove(stale)
-        return
-    try:
-        os.rename(stale, lock)  # it is the lock of a window that works now
-    except OSError:
-        os.remove(stale)
-
-
-def _lock_mark() -> str:
-    """The mark in the lock file now, or "" when there is no lock to read."""
-    try:
-        with open(FILE + ".lock", "r", encoding="utf-8") as handle:
-            return handle.read().strip()
-    except OSError:
-        return ""
-
-
-def _free_lock(mark: str) -> None:
-    """Remove this process's lock. A lock another window took is left to that window."""
-    if _lock_mark() != mark:
-        return
-    try:
-        os.remove(FILE + ".lock")
-    except OSError:
-        pass
+            return "busy", None  # another Revit holds it: save does not write
+        time.sleep(0.1)
+    return "held", handle
 
 
 def save(entries: List[Dict[str, Any]]) -> Optional[str]:
@@ -147,17 +132,14 @@ def save(entries: List[Dict[str, Any]]) -> Optional[str]:
         os.makedirs(os.path.dirname(FILE), exist_ok=True)
     except OSError as error:
         return str(error) or error.__class__.__name__
-    state, mark = _take_lock()
+    state, handle = _take_lock()
     if state == "busy":
         # Writing without the lock would take the result of the other window with it.
         return "another Revit window is saving a result; it did not end in %.0f s" % LOCK_WAIT_S
     try:
-        with open(temp, "w", encoding="utf-8") as handle:
-            json.dump(targets.merge_entries(load(), entries), handle)
-        if state == "held" and _lock_mark() != mark:
-            # This save was slower than LOCK_STALE_S and another window took the lock.
-            # That window read the file and wrote it again: this write would delete it.
-            raise OSError("another Revit window took the lock and saved first")
+        # The old file is read under the lock: a result another window saved is kept.
+        with open(temp, "w", encoding="utf-8") as handle_out:
+            json.dump(targets.merge_entries(load(), entries), handle_out)
         os.replace(temp, FILE)
         return None
     except (OSError, TypeError, ValueError) as error:
@@ -167,5 +149,5 @@ def save(entries: List[Dict[str, Any]]) -> Optional[str]:
             pass
         return str(error) or error.__class__.__name__
     finally:
-        if state == "held":
-            _free_lock(mark)
+        if handle is not None:
+            _unlock(handle)

@@ -181,3 +181,9 @@ def test_a_long_unknown_word_is_not_shown() -> None:
     with pytest.raises(ValueError) as caught:
         c.parse("svf %s" % SECRET)
     assert SECRET.lower() not in str(caught.value).lower()
+
+
+def test_a_long_word_is_not_shown_and_a_short_one_is() -> None:
+    assert SECRET not in c.shown("svf lat %s" % SECRET)
+    assert c.shown("svf lat %s" % SECRET).startswith("svf lat (%d characters" % len(SECRET))
+    assert c.shown("svf ground months 6-8 run") == "svf ground months 6-8 run"

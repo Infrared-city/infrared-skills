@@ -80,3 +80,22 @@ def test_a_key_after_set_key_is_not_in_the_watch_lines_or_the_log(calls: List[An
     assert all(secret.lower() not in line.lower() for line in lines)
     with open(entry.LOG_FILE, encoding="utf-8") as handle:
         assert secret.lower() not in handle.read().lower()
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "sk_test_DoNotShowThis0123456789abcdef",  # the key alone
+        "svf lat sk_test_DoNotShowThis0123456789abcdef lon 16.37",  # a value error
+        "svf months sk_test_DoNotShowThis0123456789abcdef",
+    ],
+)
+def test_a_pasted_key_is_not_in_the_watch_lines_or_the_log(calls: List[Any], line: str) -> None:
+    secret = "sk_test_DoNotShowThis0123456789abcdef"
+    lines = entry.run(command=line)
+    assert not calls
+    assert lines[0].startswith("Command error:")
+    assert all(secret.lower() not in text.lower() for text in lines)
+    assert "not shown" in "\n".join(lines)
+    with open(entry.LOG_FILE, encoding="utf-8") as handle:
+        assert secret.lower() not in handle.read().lower()

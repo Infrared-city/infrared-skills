@@ -10,7 +10,7 @@ The file follows the platform upload rules (skill page ``platform-byo-upload.md`
   terrain element, ``ground_<id>``: the names stop the platform from
   classifying by shape. One object because the platform splits each object
   into connected parts and gives a raised part with nothing under it a floor
-  at z = 0 (forge-kit ``base-caps.ts``, meant for buildings on a slope). With
+  at z = 0 (the platform does this for buildings on a slope). With
   one object per element, the walls of a bay window that starts on an upper
   floor are such a part, and the platform draws their outline on the ground.
   In one object they connect to the walls below them. A comment line
@@ -22,7 +22,7 @@ The file follows the platform upload rules (skill page ``platform-byo-upload.md`
   that is less than ``MIN_ABOVE_GROUND_M`` above the ground after that (a
   ground-floor slab, a pad) is left out too;
 * Z up, +Y true north: the platform takes Z as up unless another axis is
-  1.5 times shallower (forge-kit ``obj-orient.ts``). A Y-up file of a tall
+  1.5 times shallower. A Y-up file of a tall
   building lies on its side there;
 * the platform guesses the vertical SIGN from point density: the denser end
   is the ground. A Revit building cut at the ground has a dense roof and a
