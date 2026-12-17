@@ -1,0 +1,11 @@
+# One format and lint baseline for the repository.
+# 100 is the length the code is written at: 99% of the lines are 102 or shorter.
+line-length = 100
+# The Dynamo code runs on CPython 3.9.12 (Revit 2026), and install_dynamo.py on
+# Python 3.9 or later. ruff checks the syntax of all files for Python 3.9.
+target-version = "py39"
+
+[lint]
+# An explicit rule set, so that "ruff check is clean" does not change with the ruff
+# version: the pycodestyle errors that are not style (E4, E7, E9) and Pyflakes (F).
+select = ["E4", "E7", "E9", "F"]

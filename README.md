@@ -24,7 +24,7 @@
 ## New in 1.0
 
 - **SDK 1.0, Python and TypeScript.** The skill and every example use `infrared-sdk` 1.0 and `@infrared-city/infrared-sdk` 1.0. The notebooks, scripts and apps ran against the live API.
-- **Start from your goal.** A router sends you to the right path: Grasshopper, notebook, web app, app for many users, or backend.
+- **Start from your goal.** A router sends you to the right path: Grasshopper, Revit (Dynamo), notebook, web app, app for many users, or backend.
 - **Ten case-study notebooks.** Real sites, basemaps, 3D facades, design variants. Your own model first, public data as the fallback.
 - **Web apps in minutes.** A map with a Run button, a 3D facade viewer, and a Cloudflare Worker that keeps your API key secret. Plus a FastAPI backend.
 - **Fast by design.** One page on how to get the most speed: upload once, let the SDK poll, preview first, threads and workers, what one account can do.
@@ -37,7 +37,7 @@ Using SDK 0.5.x? Use branch [`sdk-0.5.x`](https://github.com/Infrared-city/infra
 
 Tools to build with the [Infrared SDK](https://infrared.city/docs/sdk/) (urban microclimate: wind, sun, daylight, thermal comfort).
 
-1. An **agent skill** (`use-infrared`). It teaches your coding agent the SDK in Python and TypeScript, for scripts, web apps, and Grasshopper.
+1. An **agent skill** (`use-infrared`). It teaches your coding agent the SDK in Python and TypeScript, for scripts, web apps, Grasshopper and Revit (Dynamo).
 2. A **cookbook**. Notebooks, scripts, and small apps. Each one answers one question about a real site.
 
 The skill links to the docs site for API detail. It does not copy it.
@@ -87,6 +87,7 @@ Get an API key at <https://infrared.city>. Set it as `INFRARED_API_KEY`. Never p
 | Goal | SDK | Go to |
 |---|---|---|
 | Grasshopper or Rhino component | Python in Rhino 8 | [grasshopper](plugins/infrared/skills/use-infrared/references/recipes/grasshopper.md), [geometry and drawing](plugins/infrared/skills/use-infrared/references/recipes/grasshopper-geometry-and-drawing.md), [pitfalls](plugins/infrared/skills/use-infrared/references/recipes/grasshopper-pitfalls.md) |
+| Revit 2026 script (Dynamo, no plugin) | Python in Dynamo (CPython 3.9) | [revit-dynamo](plugins/infrared/skills/use-infrared/references/recipes/revit-dynamo.md), [pitfalls](plugins/infrared/skills/use-infrared/references/recipes/revit-dynamo-pitfalls.md), [apps/revit-dynamo](cookbook/apps/revit-dynamo) |
 | Analysis, study or notebook for yourself | Python | [python/quickstart](plugins/infrared/skills/use-infrared/references/python/quickstart.md), [00_quickstart](cookbook/notebooks/00_quickstart.ipynb) |
 | Web app for yourself (browser, map, 3D facades) | TypeScript in the browser | [typescript/quickstart](plugins/infrared/skills/use-infrared/references/typescript/quickstart.md), [map-grid](plugins/infrared/skills/use-infrared/references/typescript/map-grid.md), [facades-3d](plugins/infrared/skills/use-infrared/references/typescript/facades-3d.md), [apps/map-grid](cookbook/apps/map-grid), [apps/facades-3d](cookbook/apps/facades-3d) |
 | Web app for many users (sign-in, secret key) | TypeScript front end + Cloudflare Worker proxy | [cloudflare-proxy](plugins/infrared/skills/use-infrared/references/typescript/cloudflare-proxy.md), [apps/cloudflare-proxy](cookbook/apps/cloudflare-proxy), [persistence-and-users](plugins/infrared/skills/use-infrared/references/recipes/persistence-and-users.md) |

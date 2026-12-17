@@ -6,7 +6,7 @@ Case studies for the [Infrared SDK](https://infrared.city/docs/sdk/). Each one a
 |---|---|
 | [`notebooks/`](notebooks/) | Ten Python notebooks, 00 to 09. Start here. |
 | [`scripts/`](scripts/) | Three short Python scripts: `quickstart.py`, `own_geometry.py`, `comfort.py`. Each prints the preview cost and asks y/N. `--yes` skips the question. |
-| [`apps/`](apps/) | Runnable apps: map grid, 3D facades, Cloudflare key proxy (TypeScript), FastAPI backend (Python). |
+| [`apps/`](apps/) | Runnable apps: map grid, 3D facades, Cloudflare key proxy (TypeScript), FastAPI backend and the Revit 2026 Dynamo script (Python). |
 | [`sample-data/`](sample-data/) | GeoJSON models (Vienna scenarios, platform upload) used by the examples. |
 
 ## Run
