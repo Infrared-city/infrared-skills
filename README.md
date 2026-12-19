@@ -40,6 +40,10 @@ This repo helps you build with the [Infrared SDK](https://infrared.city/docs/sdk
 - **Share:** your own 3D viewer (CesiumJS, deck.gl), a hosted report page from a template that you can redesign, or your own web app. Reading costs nothing.
 - **AI agent first:** the SDK and this skill ([`AGENTS.md`](AGENTS.md)) are made so that an AI agent drives the whole flow: build, edit, compare, share.
 
+<p align="center">
+  <img src="docs/assets/saved-city.svg" alt="One city in storage, with its base and the variants of a site. The platform, a web app, CAD tools, an AI assistant and a headless agent read and write it." width="720" />
+</p>
+
 ```python
 project = client.project("out/vienna")            # a folder, or your storage
 project.update(payloads=[svf], city=polygon, buildings=buildings, trees=trees)
