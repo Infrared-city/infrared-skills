@@ -33,9 +33,12 @@ This repo helps you build with the [Infrared SDK](https://infrared.city/docs/sdk
 
 ## The saved city
 
-**Build your city once. Change one part. Pay only for the area near the change.**
+**The saved city is a smart way to keep your city: its inputs, its results and every version, in your storage or in ours.**
 
-A saved city keeps your city and all its results in one place. You build it once (the version `live`). You save each change as a **variant**, for example `park`: only the area near the change is computed again. You compare the variants and make the best one the new `live`. Statistics, GIS files, a 3D viewer and a report page cost nothing.
+- **Where:** your own storage (a folder, or your own S3-type bucket), or your Infrared storage in our cloud.
+- **What you do with it:** manage large sites, edit sub-areas, make design variants. You pay only for what changed. Compare the variants, then promote the best one.
+- **Share:** your own 3D viewer (CesiumJS, deck.gl), a hosted report page from a template that you can redesign, or your own web app. Reading costs nothing.
+- **AI agent first:** the SDK and this skill ([`AGENTS.md`](AGENTS.md)) are made so that an AI agent drives the whole flow: build, edit, compare, share.
 
 ```python
 project = client.project("out/vienna")            # a folder, or your storage
@@ -51,7 +54,7 @@ Read more in the [SDK docs](https://infrared.city/docs/sdk/): "The saved city".
 
 | New | What it gives you |
 |---|---|
-| **The saved city** | Build once, edit as variants, pay only for changes, compare and promote |
+| **The saved city** | Keep a large site in your storage or ours, edit sub-areas, make design variants, pay only for what changed, share them in your own views |
 | **A viewer and report pages** | The city as 3D Tiles for CesiumJS or deck.gl, and a hosted page for a client or a council |
 | **Building models** | Energy balance (validated against EnergyPlus) with heat wave and design loads; daylight factor in rooms (Beta) |
 | **View-out** (Beta) | What each facade sees: water, parks, landmarks |
