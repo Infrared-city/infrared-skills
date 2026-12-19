@@ -9,38 +9,62 @@
   <a href="https://infrared.city/docs/sdk/">SDK docs</a> &nbsp;·&nbsp;
   <a href="#try-it-in-five-minutes">Try it</a> &nbsp;·&nbsp;
   <a href="#install-the-plugin">Install</a> &nbsp;·&nbsp;
+  <a href="#the-saved-city">Saved city</a> &nbsp;·&nbsp;
   <a href="#what-do-you-want-to-build">Router</a> &nbsp;·&nbsp;
   <a href="#cookbook">Cookbook</a>
 </p>
 
 <p align="center">
-  <img alt="plugin 1.0.1" src="https://img.shields.io/badge/plugin-1.0.1-0b7285" />
+  <img alt="plugin 1.1.0" src="https://img.shields.io/badge/plugin-1.1.0-0b7285" />
   <a href="https://pypi.org/project/infrared-sdk/"><img alt="PyPI infrared-sdk" src="https://img.shields.io/pypi/v/infrared-sdk?label=infrared-sdk" /></a>
   <a href="https://www.npmjs.com/package/@infrared-city/infrared-sdk"><img alt="npm @infrared-city/infrared-sdk" src="https://img.shields.io/npm/v/@infrared-city/infrared-sdk?label=%40infrared-city%2Finfrared-sdk" /></a>
 </p>
 
 ---
 
-## New in 1.0
-
-- **SDK 1.0, Python and TypeScript.** The skill and every example use `infrared-sdk` 1.0 and `@infrared-city/infrared-sdk` 1.0. The notebooks, scripts and apps ran against the live API.
-- **Start from your goal.** A router sends you to the right path: Grasshopper, notebook, web app, app for many users, or backend.
-- **Ten case-study notebooks.** Real sites, basemaps, 3D facades, design variants. Your own model first, public data as the fallback.
-- **Web apps in minutes.** A map with a Run button, a 3D facade viewer, and a Cloudflare Worker that keeps your API key secret. Plus a FastAPI backend.
-- **Fast by design.** One page on how to get the most speed: upload once, let the SDK poll, preview first, threads and workers, what one account can do.
-- **Grasshopper, rewritten.** A non-blocking component, fast mesh drawing and facade textures.
-- **Docs for agents.** The skill links to <https://infrared.city/docs/sdk/> and its `llms.txt`, so agents read the current API.
-
-Using SDK 0.5.x? Use branch [`sdk-0.5.x`](https://github.com/Infrared-city/infrared-skills/tree/sdk-0.5.x). See [Compatibility](#compatibility).
-
 ## What this is
 
-Tools to build with the [Infrared SDK](https://infrared.city/docs/sdk/) (urban microclimate: wind, sun, daylight, thermal comfort).
+Infrared shows how wind, sun, heat and daylight act on a city. You give an area and its buildings. You get the results on a map.
 
-1. An **agent skill** (`use-infrared`). It teaches your coding agent the SDK in Python and TypeScript, for scripts, web apps, and Grasshopper.
-2. A **cookbook**. Notebooks, scripts, and small apps. Each one answers one question about a real site.
+This repo helps you build with the [Infrared SDK](https://infrared.city/docs/sdk/) (Python and TypeScript):
 
-The skill links to the docs site for API detail. It does not copy it.
+1. An **agent skill** (`use-infrared`). It teaches your coding agent the SDK, for scripts, web apps and Grasshopper.
+2. A **cookbook**. Notebooks, scripts and small apps. Each one answers one question about a real site.
+
+## The saved city
+
+**The saved city is a smart way to keep your city: its inputs, its results and every version, in your storage or in ours.**
+
+- **Where:** your own storage (a folder, or your own S3-type bucket), or your Infrared storage in our cloud.
+- **What you do with it:** manage large sites, edit sub-areas, make design variants. You pay only for what changed. Compare the variants, then promote the best one.
+- **Share:** your own 3D viewer (CesiumJS, deck.gl), a hosted report page from a template that you can redesign, or your own web app. Reading costs nothing.
+- **AI agent first:** the SDK and this skill ([`AGENTS.md`](AGENTS.md)) are made so that an AI agent drives the whole flow: build, edit, compare, share.
+
+<p align="center">
+  <img src="docs/assets/saved-city.svg" alt="One city in storage, with its base and the variants of a site. The platform, a web app, CAD tools, an AI assistant and a headless agent read and write it." width="720" />
+</p>
+
+```python
+project = client.project("out/vienna")            # a folder, or your storage
+project.update(payloads=[svf], city=polygon, buildings=buildings, trees=trees)
+park = [{"op": "add", "layer": "trees", "points": [[16.3705, 48.2098]], "height_m": 10}]
+project.update(variant="park", base="live", edits=park)   # only the changed area runs
+project.promote("park")                           # "park" becomes live
+```
+
+Read more in the [SDK docs](https://infrared.city/docs/sdk/): "The saved city".
+
+## What is new in SDK 1.3
+
+| New | What it gives you |
+|---|---|
+| **The saved city** | Keep a large site in your storage or ours, edit sub-areas, make design variants, pay only for what changed, share them in your own views |
+| **A viewer and report pages** | The city as 3D Tiles for CesiumJS or deck.gl, and a hosted page for a client or a council |
+| **Building models** | Energy balance (validated against EnergyPlus) with heat wave and design loads; daylight factor in rooms (Beta) |
+| **View-out** (Beta) | What each facade sees: water, parks, landmarks |
+| **Speed** | An edit runs only the changed area. The first jobs go out while the rest of the city is still planned |
+
+The skill (plugin 1.1) uses SDK 1.3. The cookbook still pins SDK 1.0.0.
 
 ## Try it in five minutes
 
@@ -49,8 +73,8 @@ You need an API key from <https://infrared.city>. Set it once: `export INFRARED_
 **Ask your coding agent.** Install the plugin (next section). Then ask, for example:
 
 - "Make a map of the sky view factor around Karlsplatz, Vienna."
+- "Save this district as a project. Add 40 trees as the variant park and compare it with live."
 - "Build me a small web app: I draw an area, press Run, and see thermal comfort on a map."
-- "Write a Grasshopper component that shows summer sun on my facades."
 
 **Run a notebook.**
 
@@ -96,7 +120,7 @@ Get an API key at <https://infrared.city>. Set it as `INFRARED_API_KEY`. Never p
 
 ## Cookbook
 
-Each notebook uses your own model first. Public data (Overture) is the fallback. Preview a run before you send it: the preview is free.
+Each notebook uses your own model first. Public data is the fallback.
 
 | | |
 |---|---|
@@ -122,25 +146,18 @@ See [`cookbook/README.md`](cookbook/README.md) for how to run them.
 
 - Guide: <https://infrared.city/docs/sdk/>
 - The whole guide as one Markdown file: <https://infrared.city/docs/sdk/sdk.md>
-- Page index: <https://infrared.city/docs/sdk/llms.txt> and <https://infrared.city/docs/sdk/1.0/llms.txt>
+- Page index: <https://infrared.city/docs/sdk/llms.txt>
 - Each page also exists as Markdown: add `index.md` to its URL.
 
 ## Compatibility
 
+Energy balance from SDK 1.0 or 1.1 gets HTTP 422: upgrade to 1.3. Using SDK 0.5.x? Use branch [`sdk-0.5.x`](https://github.com/Infrared-city/infrared-skills/tree/sdk-0.5.x).
+
 | Plugin | Python SDK | TypeScript SDK | Branch |
 |---|---|---|---|
+| 1.1.x | `infrared-sdk` 1.3.x | `@infrared-city/infrared-sdk` 1.3.x | `main` |
 | 1.0.x | `infrared-sdk` 1.0.x | `@infrared-city/infrared-sdk` 1.0.1+ | `main` |
 | 0.3.x | `infrared-sdk` 0.5.x | none | `sdk-0.5.x` (tag `sdk-0.5.x-final`, frozen) |
-
-## Layout
-
-```
-infrared-skills/
-├── plugins/infrared/skills/use-infrared/   # the agent skill (SKILL.md + references/)
-├── cookbook/                               # notebooks, scripts, apps, sample data
-├── AGENTS.md                               # for Codex, Copilot, Windsurf
-└── docs/assets/                            # README artwork
-```
 
 ## License
 

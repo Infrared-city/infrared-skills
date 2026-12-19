@@ -8,8 +8,8 @@ Runnable code: [`cookbook/apps/python-fastapi/`](../../../../../../cookbook/apps
 (`main.py` is about 200 lines). Copy it, then change it. This recipe tells you
 why the code has its shape, so that you keep it fast when you grow it.
 
-SDK guide (one Markdown file, good for agents): https://infrared.city/docs/sdk/1.0/sdk.md.
-Python reference: https://infrared.city/docs/sdk/1.0/python/sdk/index.md.
+SDK guide (one Markdown file, good for agents): https://infrared.city/docs/sdk/sdk.md.
+Python reference: https://infrared.city/docs/sdk/python/sdk/index.md.
 
 ## When to use this
 
@@ -146,7 +146,7 @@ comfort analyses read the ground. See "Your inputs" in the SDK guide.
 ### Public fallback
 
 ```python
-# needs: pip install "infrared-sdk[geodata]==1.0.0"
+# needs: pip install "infrared-sdk[geodata]>=1.3"
 buildings = client.buildings.get_area(polygon, analysis_type=analysis)
 result = client.run_area_and_wait(request, polygon, buildings=buildings)
 ```
@@ -316,7 +316,7 @@ railway domain
 For long runs that must survive a restart, use `run_area` (it returns a
 schedule you can save) or webhooks instead of a thread. See the Python
 reference for `run_area`, `check_area_state`, `merge_area_jobs` and
-https://infrared.city/docs/sdk/1.0/python/webhooks/index.md.
+https://infrared.city/docs/sdk/python/webhooks/index.md.
 
 ## Check before you call it done
 
