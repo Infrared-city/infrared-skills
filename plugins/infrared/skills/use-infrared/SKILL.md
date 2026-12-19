@@ -60,6 +60,15 @@ Interior models (daylight factor, energy balance) are for API and SDK users. The
 does not offer them yet. Sensors on facades, roofs and own points: [09](references/analyses/09-facade-terrain.md).
 Terrain and far shade: [11](references/analyses/11-terrain-and-context.md). Time windows: [03-time-period](references/03-time-period.md).
 
+## The saved city (SDK 1.3)
+
+For a city that the user changes again and again, do not run the whole area each time. Use a
+saved city: `client.project(...)`, `project.update(...)` once for the whole city (variant `live`),
+then `project.update(variant=..., base="live", edits=[...])`. Only the tiles near the edit run and
+are billed. `project.price(...)` is free. Reads (`stats`, `export_geotiff`, 3D Tiles, report pages)
+are free. Read the docs pages "The saved city" and "Edit, compare, promote" first
+(<https://infrared.city/docs/sdk/sdk.md>).
+
 ## What do you want to build?
 
 | Goal | SDK | Go to |
