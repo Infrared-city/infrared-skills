@@ -360,6 +360,8 @@ for 16-bit ground tiles. A nonzero mask means there is no reading.
 Apply the legend in a shader. See the [viewer recipes](results.md#saved-value-tiles)
 and the [iTwin alternative](platforms/itwin.md#draw-results).
 
+For a fast CesiumJS viewer, see the [fast viewer recipe](recipes/fast-saved-city-cesium-viewer.md).
+
 The SDK has no typed tile reader. A viewer reads the files directly.
 For tables, arrays or exports use [project reads](#read-and-export).
 

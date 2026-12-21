@@ -114,6 +114,7 @@ Beta and experimental models can change in a minor release.
 | Import a run with `take_over` or `takeOver` | [Import a finished run](references/saved-city.md#import-a-finished-run) |
 | Build an app | [Workflow](references/architecture-patterns.md#workflow), [backend and proxy](references/architecture-patterns.md#choose-where-to-run-the-sdk), [browser setup](references/architecture-patterns.md#browser-drawing) |
 | Share a report or build a viewer | [Reports](references/saved-city.md#create-a-report-page), [access](references/saved-city.md#give-read-access), [viewer](references/saved-city.md#build-your-own-viewer) |
+| Make a fast CesiumJS viewer for a saved city | [Fast viewer recipe](references/recipes/fast-saved-city-cesium-viewer.md) |
 
 Draw the inputs together. Check the site, units, north, heights, layers and time.
 After the run, read the warnings. Check the map against the model before you report numbers.
